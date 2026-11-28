@@ -5,6 +5,9 @@ import OrderTracking from "@/components/order-tracking";
 import { getOrderTrackingState } from "@/components/order-tracking-state.mjs";
 import NotificationDrawer from "@/components/notification-drawer";
 import OrderingNavbar from "@/components/ordering-navbar";
+import OrderingHeroBanner from "@/components/ordering-hero-banner";
+import OrderingModeBar from "@/components/ordering-mode-bar";
+import OrderingOfferBanner from "@/components/ordering-offer-banner";
 import orderingStyles from "@/components/ordering-responsive.module.css";
 import { useCatalogRefresh } from "@/lib/use-catalog-refresh";
 import { useOrderNotifications } from "@/lib/use-order-notifications";
@@ -172,47 +175,6 @@ function TakeawayContent() {
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [selectedSpicyFilter, setSelectedSpicyFilter] = useState("all");
   const [showScrollTop, setShowScrollTop] = useState(false);
-
-  // Hero banner infinite one-directional carousel state
-  const rawSlideParam = searchParams.get("slide");
-  const initialSlide = rawSlideParam !== null ? (Number(rawSlideParam) % 3) + 1 : 1;
-  const [currentSlide, setCurrentSlide] = useState(initialSlide);
-  const [isTransitioning, setIsTransitioning] = useState(true);
-  const isBannerPausedRef = useRef(false);
-
-  // Real-time Gesture & Touch Drag States (Dua Arah Manual + Auto-Loop Seamless)
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragOffset, setDragOffset] = useState(0);
-  const dragStartXRef = useRef(0);
-  const dragStartYRef = useRef(0);
-  const isTouchActiveRef = useRef(false);
-  const isDirectionDecidedRef = useRef(false);
-  const isScrollingVerticallyRef = useRef(false);
-  const dragStartTimeRef = useRef(0);
-  const hasDraggedRef = useRef(false);
-  const bannerContainerRef = useRef(null);
-
-  // Auto slide forward strictly in ONE DIRECTION (infinite loop satu arah saat didiamkan)
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (isBannerPausedRef.current || isDragging) return;
-      setIsTransitioning(true);
-      setCurrentSlide((prev) => (prev >= 4 ? 1 : prev + 1));
-    }, 6500); // Ritme santai: 5.25 detik baca + 1.25 detik animasi kurva lambat
-    return () => clearInterval(timer);
-  }, [isDragging]);
-
-  // Re-enable smooth transition setelah seamless teleport jump selesai
-  useEffect(() => {
-    if (!isTransitioning) {
-      const rId = requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setIsTransitioning(true);
-        });
-      });
-      return () => cancelAnimationFrame(rId);
-    }
-  }, [isTransitioning]);
 
   // Realtime Greeting State (Good Morning / Good Afternoon / Good Evening sesuai jam realtime)
   const [greetingInfo, setGreetingInfo] = useState(getGreetingByHour);
@@ -975,196 +937,6 @@ function TakeawayContent() {
     })),
   ];
 
-  // 3 Promo Banners bertema senada dengan aset studio unik (100% kloning referensi McDonald's)
-  const heroBanners = [
-    {
-      id: "banner-1",
-      badge: "LIMITED TIME",
-      badgeBg: "bg-[#FFBC0D]",
-      badgeText: "text-[#180A04]",
-      headlineWhite: "Big Flavor.",
-      headlineAccent: "Bigger Deals.",
-      headlineAccentColor: "text-[#FFBC0D]",
-      description: "Enjoy iconic meals at amazing prices!",
-      buttonText: "Order Now",
-      buttonBg: "bg-[#FFBC0D] hover:bg-[#E6BF00]",
-      buttonShadow: "shadow-[0_4px_16px_rgba(255,188,13,0.35)]",
-      buttonTextColor: "text-gray-950",
-      buttonArrowColor: "text-gray-950",
-      image: "/images/mie-elon-musk-combo-nobg.png",
-      imageAlt: "Paket Kombo Mie Elon Musk",
-      spotlightGradient:
-        "radial-gradient(circle, rgba(255, 120, 20, 0.35) 0%, rgba(255, 107, 0, 0.12) 45%, rgba(255, 107, 0, 0) 70%)",
-      itemId: "combat-a",
-    },
-    {
-      id: "banner-2",
-      badge: "EXTRA SPICY",
-      badgeBg: "bg-[#FFBC0D]",
-      badgeText: "text-[#180A04]",
-      headlineWhite: "Level Pedas.",
-      headlineAccent: "Nendang Puas.",
-      headlineAccentColor: "text-[#FFBC0D]",
-      description: "Sensasi mie pedas gurih Tesla Reactor dengan racikan bumbu khas Elon Musk!",
-      buttonText: "Order Now",
-      buttonBg: "bg-[#FFBC0D] hover:bg-[#E6BF00]",
-      buttonShadow: "shadow-[0_4px_16px_rgba(255,188,13,0.35)]",
-      buttonTextColor: "text-gray-950",
-      buttonArrowColor: "text-gray-950",
-      image: "/images/menu/tesla-reactor-hero.png",
-      imageAlt: "Tesla Reactor Mie Elon Musk",
-      spotlightGradient:
-        "radial-gradient(circle, rgba(255, 120, 20, 0.35) 0%, rgba(255, 107, 0, 0.12) 45%, rgba(255, 107, 0, 0) 70%)",
-      itemId: "tesla-reactor",
-    },
-    {
-      id: "banner-3",
-      badge: "CHEESY CRUNCH",
-      badgeBg: "bg-[#FFBC0D]",
-      badgeText: "text-[#180A04]",
-      headlineWhite: "Crispy Bite.",
-      headlineAccent: "Melty Cheese.",
-      headlineAccentColor: "text-[#FFBC0D]",
-      description: "Kelezatan Fusion Cheese Bites renyah keemasan isi keju lumer bikin nagih!",
-      buttonText: "Order Now",
-      buttonBg: "bg-[#FFBC0D] hover:bg-[#E6BF00]",
-      buttonShadow: "shadow-[0_4px_16px_rgba(255,188,13,0.35)]",
-      buttonTextColor: "text-gray-950",
-      buttonArrowColor: "text-gray-950",
-      image: "/images/menu/fusion-cheese-bites-hero.png",
-      imageAlt: "Fusion Cheese Bites Elon Musk",
-      spotlightGradient:
-        "radial-gradient(circle, rgba(255, 120, 20, 0.35) 0%, rgba(255, 107, 0, 0.12) 45%, rgba(255, 107, 0, 0) 70%)",
-      itemId: "fusion-cheese-bites",
-    },
-  ];
-
-  // Extended slides array untuk infinite seamless loop satu arah:
-  // [Clone of Last, Banner 1, Banner 2, Banner 3, Clone of First]
-  const extendedBanners = [
-    heroBanners[heroBanners.length - 1], // Clone Banner 3 (index 0)
-    ...heroBanners,                      // Banners asli (index 1, 2, 3)
-    heroBanners[0],                      // Clone Banner 1 (index 4)
-  ];
-
-  // Callback saat animasi geser selesai (teleport instant tanpa animasi)
-  const handleTransitionEnd = () => {
-    if (currentSlide >= extendedBanners.length - 1) {
-      // Sampai di clone Banner 1 pada ujung kanan -> lompat senyap ke Banner 1 asli (index 1)
-      setIsTransitioning(false);
-      setCurrentSlide(1);
-    } else if (currentSlide <= 0) {
-      // Sampai di clone Banner 3 pada ujung kiri -> lompat senyap ke Banner 3 asli (index 3)
-      setIsTransitioning(false);
-      setCurrentSlide(heroBanners.length);
-    }
-  };
-
-  // Gesture Handlers: Touch & Mouse Drag 1:1 real-time di kedua arah
-  const handleDragStart = (clientX, clientY) => {
-    dragStartXRef.current = clientX;
-    dragStartYRef.current = clientY;
-    dragStartTimeRef.current = Date.now();
-    isTouchActiveRef.current = true;
-    isDirectionDecidedRef.current = false;
-    isScrollingVerticallyRef.current = false;
-    hasDraggedRef.current = false;
-    isBannerPausedRef.current = true;
-  };
-
-  const handleDragMove = (clientX, clientY, e) => {
-    if (!isTouchActiveRef.current) return;
-
-    const deltaX = clientX - dragStartXRef.current;
-    const deltaY = clientY - dragStartYRef.current;
-
-    // Deteksi arah gerakan di 8px pertama: apakah scroll halaman vertikal atau geser banner horizontal
-    if (!isDirectionDecidedRef.current) {
-      if (Math.abs(deltaY) > 8 && Math.abs(deltaY) > Math.abs(deltaX)) {
-        // Pengguna scroll menu ke bawah/atas -> biarkan native scroll bekerja tanpa hambatan
-        isScrollingVerticallyRef.current = true;
-        isDirectionDecidedRef.current = true;
-        return;
-      }
-      if (Math.abs(deltaX) > 8 && Math.abs(deltaX) > Math.abs(deltaY)) {
-        // Pengguna menggeser banner secara horizontal -> kunci arah & aktifkan drag
-        isScrollingVerticallyRef.current = false;
-        isDirectionDecidedRef.current = true;
-        setIsDragging(true);
-        setIsTransitioning(false);
-      }
-    }
-
-    if (isScrollingVerticallyRef.current) return;
-
-    if (Math.abs(deltaX) > 8) {
-      hasDraggedRef.current = true;
-      if (e && e.cancelable && e.preventDefault) {
-        e.preventDefault();
-      }
-    }
-
-    // Gerakan 1:1 mengikuti ujung jari / kursor mouse secara presisi
-    setDragOffset(deltaX);
-  };
-
-  const handleDragEnd = () => {
-    if (!isTouchActiveRef.current) return;
-    isTouchActiveRef.current = false;
-
-    if (isDragging) {
-      const deltaTime = Math.max(Date.now() - dragStartTimeRef.current, 1);
-      const velocity = Math.abs(dragOffset) / deltaTime;
-      const containerWidth = bannerContainerRef.current?.offsetWidth || 380;
-      const swipeThreshold = Math.min(containerWidth * 0.16, 50);
-
-      setIsDragging(false);
-      setIsTransitioning(true);
-      setDragOffset(0);
-
-      // Cek apakah tarikan melampaui batas ambang atau swipe cepat
-      if (Math.abs(dragOffset) > swipeThreshold || velocity > 0.28) {
-        if (dragOffset < 0) {
-          // Geser ke kiri -> maju ke banner berikutnya (dua arah: maju)
-          setCurrentSlide((prev) => prev + 1);
-        } else {
-          // Geser ke kanan -> mundur ke banner sebelumnya (dua arah: mundur)
-          setCurrentSlide((prev) => prev - 1);
-        }
-      }
-      // Jika di bawah threshold, otomatis snap back halus ke slide saat ini
-    }
-
-    // Reset flag drag sedikit terlambat agar tidak memicu click saat touch dilepas
-    setTimeout(() => {
-      hasDraggedRef.current = false;
-    }, 150);
-
-    isBannerPausedRef.current = false;
-  };
-
-  // Global mouseup listener untuk drag desktop jika kursor keluar dari batas container
-  useEffect(() => {
-    const handleGlobalMouseUp = () => {
-      if (isTouchActiveRef.current) {
-        handleDragEnd();
-      }
-    };
-    window.addEventListener("mouseup", handleGlobalMouseUp);
-    return () => window.removeEventListener("mouseup", handleGlobalMouseUp);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDragging, dragOffset, currentSlide]);
-
-  // Navigasi titik dot yang selalu meluncur mulus
-  const goToDot = (dotIndex) => {
-    setIsTransitioning(true);
-    setCurrentSlide(dotIndex + 1);
-  };
-
-  // Indikator dot aktif yang selalu sinkron aman modulo (0, 1, atau 2)
-  const activeDotIndex =
-    ((currentSlide - 1) % heroBanners.length + heroBanners.length) % heroBanners.length;
-
   return (
     <>
       {/* One ordering interface; only its layout changes at laptop widths. */}
@@ -1200,228 +972,22 @@ function TakeawayContent() {
               onCart={() => navigateView("cart")}
             />
 
-            {/* Active Order Tracking Floating Banner (if order is active) */}
-            {trackedOrder && (
-              <div
-                onClick={() => navigateView("tracking")}
-                className="mb-2 bg-white border border-gray-200/90 hover:border-gray-300 rounded-2xl p-2.5 flex items-center justify-between cursor-pointer shadow-2xs active:scale-[0.99] transition-all"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                    <Flame className="w-4 h-4 text-amber-500 fill-amber-500 animate-pulse" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-xs font-semibold text-gray-900 leading-tight">
-                      {getOrderTrackingState(trackedOrder).title}
-                    </span>
-                    <span className="text-[10.5px] text-gray-500 font-normal">
-                      {trackedOrder.orderMode === "dine_in" ? `Meja Nomor ${trackedOrder.tableNumber}` : "Pickup Counter"} • Lihat status pesanan
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 text-gray-900 text-xs font-medium">
-                  <span>Lihat</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </div>
-              </div>
-            )}
+            {/* 1. STATUS PESANAN AKTIF & MODE PEMESANAN (Terintegrasi tanpa stroke) */}
+            <OrderingModeBar
+              mode={orderMode}
+              tableNumber={tableNumber}
+              trackedOrder={trackedOrder}
+              onOpenTracking={() => navigateView("tracking")}
+            />
 
-            {/* 2. ORDER MODE BADGE (Single Line Clean Capsule - Centered) */}
-            <div data-ordering="mode" className="mt-1 bg-gray-200/50 p-1 rounded-2xl flex items-center select-none shadow-2xs">
-              <div className="w-full bg-white text-gray-950 py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs">
-                <span className="relative w-4 h-4 flex items-center justify-center shrink-0">
-                  <Image src="/images/icon-takeaway-bag.png" alt="Takeaway" width={16} height={16} className="w-full h-full object-contain" />
-                </span>
-                <span className="font-bold text-gray-950 whitespace-nowrap">Takeaway</span>
-                <span className="text-gray-300 font-normal shrink-0">•</span>
-                <span className="text-amber-600 font-bold whitespace-nowrap">Pickup Counter</span>
-              </div>
-            </div>
+            {/* 4. HERO PROMO BANNER (Shopee layout on laptop; single carousel on mobile) */}
+            <OrderingHeroBanner
+              allItems={allItems}
+              onSelectProduct={handleOpenCustomize}
+              initialSlideParam={searchParams.get("slide")}
+            />
 
-            {/* 4. HERO PROMO BANNER CAROUSEL (Interactive Two-Way Touch/Mouse Drag & Infinite Forward Loop) */}
-            <div
-              ref={bannerContainerRef}
-              data-ordering="hero"
-              className={`mt-3 rounded-[24px] overflow-hidden shadow-xl border border-white/5 relative select-none bg-[#120502] touch-pan-y ${
-                isDragging ? "cursor-grabbing" : "cursor-grab"
-              }`}
-              onMouseEnter={() => {
-                isBannerPausedRef.current = true;
-              }}
-              onMouseLeave={() => {
-                if (isTouchActiveRef.current) {
-                  handleDragEnd();
-                }
-                isBannerPausedRef.current = false;
-              }}
-              onTouchStart={(e) => handleDragStart(e.touches[0].clientX, e.touches[0].clientY)}
-              onTouchMove={(e) => handleDragMove(e.touches[0].clientX, e.touches[0].clientY, e)}
-              onTouchEnd={handleDragEnd}
-              onTouchCancel={handleDragEnd}
-              onMouseDown={(e) => {
-                if (e.button !== 0) return;
-                handleDragStart(e.clientX, e.clientY);
-              }}
-              onMouseMove={(e) => {
-                if (isTouchActiveRef.current) {
-                  handleDragMove(e.clientX, e.clientY, e);
-                }
-              }}
-              onMouseUp={handleDragEnd}
-            >
-              {/* Sliding Track with Real-time 1:1 Gesture Drag & Slow Curved Auto-Motion */}
-              <div
-                onTransitionEnd={handleTransitionEnd}
-                className={`flex will-change-transform bg-[#120502] ${
-                  isDragging || !isTransitioning
-                    ? "transition-none"
-                    : "transition-transform duration-[1250ms] ease-[cubic-bezier(0.45,0.05,0.15,0.99)]"
-                }`}
-                style={{
-                  transform:
-                    isDragging && dragOffset !== 0
-                      ? `translate3d(calc(-${currentSlide * 100}% + ${dragOffset}px), 0, 0)`
-                      : `translate3d(-${currentSlide * 100}%, 0, 0)`,
-                }}
-              >
-                {extendedBanners.map((banner, index) => (
-                  <div
-                    key={`${banner.id}-${index}`}
-                    data-ordering="hero-slide"
-                    className="w-full shrink-0 relative bg-gradient-to-b from-[#180A04] via-[#120502] to-[#0A0201] text-white min-h-[222px] sm:min-h-[236px] flex items-center overflow-hidden pl-5 sm:pl-6 pr-0 pt-4 pb-6"
-                  >
-                    {/* Warm Ambient Spotlight Effect - Contained behind food so it never touches edges */}
-                    <div
-                      className="absolute top-1/2 -translate-y-1/2 pointer-events-none rounded-full"
-                      style={{
-                        right: "6%",
-                        width: "240px",
-                        height: "240px",
-                        background: banner.spotlightGradient,
-                        filter: "blur(28px)",
-                      }}
-                    />
-                    {/* Dark Grounding Tabletop Base */}
-                    <div className="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none z-10" />
-
-                    <div className="w-full h-full flex items-center justify-between relative z-10">
-                      {/* Left Text Column */}
-                      <div data-ordering="hero-copy" className="w-[40%] sm:w-[38%] pr-1 flex flex-col justify-center py-1 relative z-20">
-                        <span
-                          className={`${banner.badgeBg} ${banner.badgeText} font-bold text-[9px] sm:text-[9.5px] tracking-wider uppercase px-2 py-0.5 rounded-[4px] self-start inline-block mb-1.5 shadow-xs leading-tight`}
-                          style={{
-                            fontFamily:
-                              '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-                          }}
-                        >
-                          {banner.badge}
-                        </span>
-                        <h2
-                          className="text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] leading-[1.08] text-white"
-                          style={{
-                            fontFamily:
-                              '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-                          }}
-                        >
-                          {banner.headlineWhite}
-                        </h2>
-                        <h3
-                          className={`text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] leading-[1.08] ${banner.headlineAccentColor} mt-0.5`}
-                          style={{
-                            fontFamily:
-                              '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-                          }}
-                        >
-                          {banner.headlineAccent}
-                        </h3>
-                        <p
-                          className="text-[10px] sm:text-[10.5px] text-white/90 font-normal mt-1 leading-snug max-w-[155px]"
-                          style={{
-                            fontFamily:
-                              '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-                          }}
-                        >
-                          {banner.description}
-                        </p>
-
-                        {/* Order Now Pill Button */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            if (hasDraggedRef.current) {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              return;
-                            }
-                            const target =
-                              allItems.find(
-                                (i) =>
-                                  i.id === banner.itemId ||
-                                  i.id.endsWith(`-${banner.itemId}`) ||
-                                  i.id.includes(banner.itemId)
-                              ) || allItems[0];
-                            if (target) handleOpenCustomize(target);
-                          }}
-                          className={`mt-3 ${banner.buttonBg} ${banner.buttonTextColor || "text-gray-950"} pl-3.5 pr-1.5 py-1.5 rounded-full inline-flex items-center gap-2 ${banner.buttonShadow} active:scale-95 transition-all cursor-pointer select-none self-start group`}
-                        >
-                          <span
-                            className={`font-semibold text-[11px] sm:text-[11.5px] ${banner.buttonTextColor || "text-gray-950"} tracking-tight`}
-                            style={{
-                              fontFamily:
-                                '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-                            }}
-                          >
-                            {banner.buttonText}
-                          </span>
-                          <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-xs shrink-0 group-hover:translate-x-0.5 transition-transform">
-                            <ArrowRight className={`w-3 h-3 ${banner.buttonArrowColor || "text-gray-950"} stroke-[2.5]`} />
-                          </span>
-                        </button>
-                      </div>
-
-                      {/* Right Food Image / Placeholder */}
-                      <div data-ordering="hero-image" className="absolute -right-3 sm:-right-1 bottom-0 top-0 w-[65%] sm:w-[67%] flex items-center justify-end pointer-events-none z-10">
-                        <div
-                          className={`relative ${
-                            banner.image.endsWith(".svg")
-                              ? "w-28 h-28 sm:w-32 sm:h-32"
-                              : "w-[275px] h-[185px] sm:w-[325px] sm:h-[215px]"
-                          } drop-shadow-[0_18px_36px_rgba(0,0,0,0.75)]`}
-                        >
-                          <Image
-                            src={banner.image}
-                            alt={banner.imageAlt}
-                            fill
-                            priority={index === 1}
-                            draggable={false}
-                            className="object-contain object-right pointer-events-none select-none scale-105 sm:scale-110 origin-right"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Bottom Carousel Indicator Dots (3 Dots dengan animasi expand smooth) */}
-              <div className="absolute bottom-2 inset-x-0 flex items-center justify-center gap-1.5 z-20 pointer-events-auto">
-                {heroBanners.map((_, dotIndex) => (
-                  <button
-                    key={dotIndex}
-                    type="button"
-                    onClick={() => goToDot(dotIndex)}
-                    aria-label={`Pindah ke banner promo ${dotIndex + 1}`}
-                    className={`h-1.5 rounded-full transition-all duration-[750ms] ease-[cubic-bezier(0.45,0.05,0.15,0.99)] cursor-pointer ${
-                      activeDotIndex === dotIndex
-                        ? "w-6 bg-[#FFBC0D] shadow-[0_1px_4px_rgba(255,188,13,0.6)]"
-                        : "w-1.5 bg-white/40 hover:bg-white/70"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* 5. CIRCULAR CATEGORY ICONS ROW (Cloning persis screenshot bulatan kategori) */}
+            {/* 5. CIRCULAR CATEGORY ICONS ROW (Bulatan di HP; Kartu kategori lebar penuh di Laptop) */}
             <div className="mt-5">
               <div data-ordering="categories" className="flex items-center justify-between overflow-x-auto no-scrollbar gap-2.5 px-0.5 py-1">
                 {categoryChips.map((chip) => {
@@ -1429,6 +995,7 @@ function TakeawayContent() {
                   return (
                     <button
                       key={chip.id}
+                      data-active={isActive}
                       onClick={() => {
                         setActiveCircleCategory(chip.id);
                       }}
@@ -1502,7 +1069,7 @@ function TakeawayContent() {
                     key={item.id}
                     data-ordering="product-card"
                     onClick={() => handleOpenCustomize(item)}
-                    className="bg-white rounded-[20px] border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] p-2.5 sm:p-3 flex flex-col justify-between relative hover:border-gray-200 hover:shadow-[0_4px_14px_rgba(0,0,0,0.06)] transition-shadow duration-150 cursor-pointer group min-h-[178px]"
+                    className="bg-white rounded-[20px] shadow-[0_3px_12px_rgba(0,0,0,0.04)] p-2.5 sm:p-3 flex flex-col justify-between relative hover:shadow-[0_8px_22px_rgba(0,0,0,0.08)] hover:-translate-y-0.5 transition-all duration-150 cursor-pointer group min-h-[178px]"
                   >
 
                     {/* Centered Food Image */}
@@ -1531,8 +1098,8 @@ function TakeawayContent() {
                       {item.available === false && <p className="text-[10px] font-semibold text-red-600 mt-1">Tidak tersedia</p>}
                     </div>
 
-                    {/* Bottom Row: Price & Red Circular Plus Button */}
-                    <div className="flex items-center justify-between pt-1.5 mt-1 border-t border-gray-50">
+                    {/* Bottom Row: Price & Circular Plus Button */}
+                    <div className="flex items-center justify-between pt-1.5 mt-1">
                       <span className="font-bold text-[12px] sm:text-[12.5px] text-gray-900 tracking-tight">
                         {item.formattedPrice || `Rp${item.price.toLocaleString("id-ID")}`}
                       </span>
@@ -1577,61 +1144,11 @@ function TakeawayContent() {
               )}
             </div>
 
-            {/* 8. BOTTOM PROMOTIONAL CARD (Cloning persis kartu Exclusive Offer 30% OFF) */}
-            <div data-ordering="offer" className="mt-5 rounded-[22px] sm:rounded-[24px] bg-gradient-to-r from-[#FDE8AE] via-[#FCE096] to-[#FBD87F] p-4 sm:p-4.5 border border-[#F2CA6B]/70 shadow-sm relative overflow-hidden flex items-center justify-between">
-              {/* Left Column: Text & CTA */}
-              <div className="w-[48%] min-w-0 pr-1 z-10 flex flex-col items-start">
-                <span className="text-[9.5px] font-bold text-[#92400E] tracking-[0.08em] uppercase block leading-none">
-                  EXCLUSIVE OFFER
-                </span>
-                <h4 className="text-[18px] sm:text-[19px] font-bold text-[#1F1610] tracking-[-0.02em] leading-tight mt-1">
-                  Up to 30% OFF
-                </h4>
-                <p className="text-[10px] text-[#6B5A4E] font-medium leading-snug mt-0.5 line-clamp-2">
-                  Khusus paket kombo pilihan.
-                </p>
-
-                <button
-                  onClick={() => {
-                    const combatA = allItems.find((i) => i.id === "combat-a") || allItems[0];
-                    if (combatA) handleOpenCustomize(combatA);
-                  }}
-                  className="mt-2.5 bg-[#FFD400] hover:bg-[#E6BF00] active:scale-95 text-gray-950 font-bold text-[10.5px] pl-3.5 pr-1.5 py-1.5 rounded-full inline-flex items-center gap-1.5 shadow-[0_2px_8px_rgba(255,212,0,0.3)] transition-all cursor-pointer select-none"
-                >
-                  <span>Order Now</span>
-                  <span className="w-4 h-4 rounded-full bg-gray-950 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <ArrowRight className="w-2.5 h-2.5 stroke-[2.5]" />
-                  </span>
-                </button>
-              </div>
-
-              {/* Center-Right Large Prominent Food Image (100% Opacity, Sharp, Studio-grade) */}
-              <div className="absolute right-12 sm:right-14 top-1/2 -translate-y-1/2 w-[165px] sm:w-[185px] h-[105px] sm:h-[115px] z-10 pointer-events-none select-none flex items-center justify-center">
-                <Image
-                  src="/images/mie-elon-musk-combo-nobg.png"
-                  alt="Paket Kombo Mie Elon Musk"
-                  fill
-                  className="object-contain pointer-events-none select-none drop-shadow-[0_8px_16px_rgba(0,0,0,0.22)]"
-                  priority
-                />
-              </div>
-
-              {/* Big Circular Sticker Badge 30% OFF (Cloning 100% persis referensi asli) */}
-              <div
-                className="w-[70px] h-[70px] sm:w-[74px] sm:h-[74px] rounded-full bg-white shadow-[0_6px_18px_rgba(0,0,0,0.14)] flex flex-col items-center justify-center text-center select-none shrink-0 z-20 relative"
-                style={{
-                  fontFamily: '"Speedee", "Arial Black", "Impact", "Helvetica Neue", -apple-system, sans-serif',
-                }}
-              >
-                <div className="flex items-start justify-center leading-[0.82] text-[#B45309]">
-                  <span className="text-[34px] font-black tracking-[-0.05em]">30</span>
-                  <span className="text-[18px] font-black tracking-[-0.02em] mt-[1px] ml-[0.5px]">%</span>
-                </div>
-                <span className="text-[15px] font-black text-[#A31F1B] tracking-[0.04em] leading-[0.85] mt-[2px]">
-                  OFF
-                </span>
-              </div>
-            </div>
+            {/* 8. BOTTOM PROMOTIONAL CARD (Kartu ringkas di HP; Panggung kombo 1200px di Laptop) */}
+            <OrderingOfferBanner
+              allItems={allItems}
+              onSelectProduct={handleOpenCustomize}
+            />
 
             {/* 9. FLOATING BOTTOM CART BAR (Saat Ada Item di Keranjang) */}
             <div
