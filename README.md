@@ -1,70 +1,69 @@
+<div align="center">
+
 # Mie Elon Musk - Restaurant System
 
-Sistem manajemen restoran terpadu omnichannel berbasis web untuk **Mie Elon Musk Restaurant (Cikarang)**.
-Dibangun menggunakan **Next.js 14 App Router** (frontend) dan **Laravel 11 / PHP 8.4** (backend REST API) dengan database **MySQL / MariaDB** (`mie_elon_musk`). Mencakup kanal pemesanan mandiri pelanggan (**QR Dine-In** & **Takeaway** dengan tata letak responsif desktop/mobile), **Kitchen Display System (KDS)** multi-stasiun, **Kasir POS (Point of Sale)** bertema gelap, panel administrasi analitik & CRUD + arsip terpadu, serta otentikasi **Google OAuth** dengan siklus persetujuan staf dan alur logout aman.
+Sistem manajemen restoran terpadu berbasis web untuk **Mie Elon Musk Restaurant (Cikarang)** yang mencakup pemesanan mandiri pelanggan (**QR Dine-In** & **Takeaway**), **Kasir Point of Sale (POS)**, **Kitchen Display System (KDS)** multi-stasiun, serta **Panel Administrasi** terpusat.
 
----
+**Next.js 14 (App Router)** · **Laravel 11 (PHP 8.4)** · **MySQL / MariaDB** · **NextAuth Google OAuth**
 
-## Pratinjau Antarmuka Sistem
-
-### 1. Pemesanan Pelanggan — Tampilan Laptop / Desktop (`1200px`)
-Tata letak desktop mengadopsi grid kontainer `1200px` dengan status pesanan aktif ber-tracker 3 tahap (*Diterima → Dimasak → Siap*) & kartu mode pemesanan yang sejajar `2fr / 1fr` bersama Hero Carousel utama, dua kartu promo samping (*Full Stack* & *Starlink Blue*), kategori menu tanpa border stroke, serta grid menu 6 kolom.
-
-![Tampilan Pemesanan Pelanggan Desktop - Mie Elon Musk](docs/screenshots/ordering-desktop.jpg)
-
-### 2. Pemesanan Pelanggan — Tampilan Mobile / Smartphone
-Pada layar ponsel (`< 1024px`), tampilan tetap ringkas dengan kapsul mode pemesanan (*Takeaway • Pickup Counter* / *Dine-In • Meja*), carousel promo tunggal, strip kategori bulat, serta kartu menu 3 kolom yang nyaman dioperasikan satu tangan.
-
-<p align="center">
-  <img src="docs/screenshots/ordering-mobile.png" alt="Tampilan Pemesanan Pelanggan Mobile - Mie Elon Musk" width="340" />
-</p>
-
-### 3. Kasir Point of Sale (`/pos`)
-Antarmuka kasir bertema gelap modern (*POSFood Theme*) dengan pemilihan kategori menu, pengaturan mode `Dine-In` / `Takeaway` & nomor meja tamu (`Meja 07`), kalkulasi subtotal + Pajak Resto 10%, opsi pembayaran `Tunai (Cash)` maupun `QRIS Outlet`, serta pencetakan struk (`Print bills`).
-
-![Tampilan Kasir Point of Sale POS - Mie Elon Musk](docs/screenshots/pos-cashier-desktop.png)
-
-### 4. Kitchen Display System (`/kitchen`)
-Layar pantau dapur real-time untuk **Mie Elon Musk Cikarang** dengan ringkasan tiket aktif & terlambat, filter stasiun masak (*Semua Menu*, *Dapur Mie & Dimsum*, *Bar Minuman*), timer tunggu per tiket (`C-0005`, `C-0004`), checklist item pesanan, suara bel notifikasi, serta aksi `Selesai Masak`.
-
-![Tampilan Kitchen Display System KDS - Mie Elon Musk](docs/screenshots/kds-kitchen-desktop.png)
-
----
-
-## Berkas Dokumentasi & Diagram Resmi
-
-- **Master Flowchart (Markdown & Mermaid):** [`docs/FLOWCHART.md`](docs/FLOWCHART.md)
-- **Master Flowchart (High-Res PNG 300 DPI):** [`docs/flowchart/Flowchart_Sistem_Mie_Elon_Musk.png`](docs/flowchart/Flowchart_Sistem_Mie_Elon_Musk.png)
-- **Master Flowchart (Cetak PDF):** [`docs/flowchart/Flowchart_Sistem_Mie_Elon_Musk.pdf`](docs/flowchart/Flowchart_Sistem_Mie_Elon_Musk.pdf)
-- **Diagram Arsitektur Interaktif:** [`docs/architecture-diagram.html`](docs/architecture-diagram.html)
-- **Panduan CRUD & Sistem Arsip Admin:** [`docs/ADMIN_CRUD.md`](docs/ADMIN_CRUD.md)
-- **Setup Database Lokal & Layanan:** [`docs/XAMPP_SETUP.md`](docs/XAMPP_SETUP.md)
-- **Audit Alur Sistem & State Machine:** [`docs/SYSTEM_FLOW.md`](docs/SYSTEM_FLOW.md)
-- **Product Requirement Document (PRD):** [`docs/PRD.md`](docs/PRD.md)
-- **Entity Relationship Diagram (ERD):** [`docs/ERD.md`](docs/ERD.md)
+</div>
 
 ---
 
 ## Daftar Isi
 
 - [Pratinjau Antarmuka Sistem](#pratinjau-antarmuka-sistem)
+- [Dokumentasi & Diagram Resmi](#dokumentasi--diagram-resmi)
 - [Arsitektur Sistem](#arsitektur-sistem)
 - [Tech Stack](#tech-stack)
-- [Halaman dan Fitur Utama](#halaman-dan-fitur-utama)
-- [Alur Bisnis & Transaksi](#alur-bisnis--transaksi)
-- [Autentikasi Staf & Alur Logout Aman](#autentikasi-staf--alur-logout-aman)
+- [Halaman & Fitur Utama](#halaman--fitur-utama)
+- [Alur Status Pesanan & Autentikasi Staf](#alur-status-pesanan--autentikasi-staf)
 - [API Endpoints](#api-endpoints)
 - [Struktur Direktori](#struktur-direktori)
-- [Instalasi dan Menjalankan Lokal](#instalasi-dan-menjalankan-lokal)
+- [Instalasi & Menjalankan Lokal](#instalasi--menjalankan-lokal)
 - [Environment Variables](#environment-variables)
 - [Scripts Tersedia](#scripts-tersedia)
-- [Lisensi](#lisensi)
+- [Lisensi & Tim Pengembang](#lisensi--tim-pengembang)
+
+---
+
+## Pratinjau Antarmuka Sistem
+
+### Pemesanan Pelanggan — Desktop (`1200px`) & Mobile
+
+| Tampilan Desktop / Laptop (`>= 1024px`) | Tampilan Smartphone (`< 1024px`) |
+| :---: | :---: |
+| <img src="docs/screenshots/ordering-desktop.jpg" alt="Tampilan Pemesanan Pelanggan Desktop" width="600" /> | <img src="docs/screenshots/ordering-mobile.png" alt="Tampilan Pemesanan Pelanggan Mobile" width="210" /> |
+| Tata letak `1200px` bergrid `2fr / 1fr` dengan kartu pelacakan pesanan aktif 3 tahap (*Diterima → Dimasak → Siap*), kartu mode layanan, Hero Carousel 2:1 + kartu samping (*Full Stack* & *Starlink Blue*), kategori tanpa border stroke, dan grid menu 6 kolom. | Tampilan seluler ringkas yang tetap dipertahankan untuk pemesanan cepat satu tangan melalui kapsul mode pemesanan, hero carousel tunggal, strip kategori bulat, serta kartu produk 3 kolom. |
+
+### Operasional Restoran — Kasir POS & Layar Dapur KDS
+
+| Kasir Point of Sale (`/pos`) | Kitchen Display System (`/kitchen`) |
+| :---: | :---: |
+| <img src="docs/screenshots/pos-cashier-desktop.png" alt="Tampilan Kasir POS" width="430" /> | <img src="docs/screenshots/kds-kitchen-desktop.png" alt="Tampilan Layar Kitchen KDS" width="430" /> |
+| Antarmuka kasir bertema gelap (*POSFood Theme*) dengan filter kategori, mode `Dine-In` / `Takeaway`, pilihan meja (`Meja 07`), kalkulasi Subtotal + Pajak Resto 10%, pembayaran `Tunai (Cash)` / `QRIS Outlet`, dan fitur `Print bills`. | Layar pantau dapur multi-stasiun (*Semua Menu*, *Dapur Mie & Dimsum*, *Bar Minuman*) dengan ringkasan antrean & tiket terlambat, timer SLA per tiket (`C-0005`, `C-0004`), checklist item masak, bel notifikasi suara, serta tombol `Selesai Masak`. |
+
+---
+
+## Dokumentasi & Diagram Resmi
+
+| Dokumen | Tautan | Keterangan |
+|---|---|---|
+| **Master Flowchart (Markdown & Mermaid)** | [`docs/FLOWCHART.md`](docs/FLOWCHART.md) | Dokumentasi alur end-to-end berbasis Mermaid & ISO 5807 |
+| **Master Flowchart (PNG 300 DPI)** | [`docs/flowchart/Flowchart_Sistem_Mie_Elon_Musk.png`](docs/flowchart/Flowchart_Sistem_Mie_Elon_Musk.png) | Diagram resolusi tinggi untuk presentasi dan laporan |
+| **Master Flowchart (PDF Cetak)** | [`docs/flowchart/Flowchart_Sistem_Mie_Elon_Musk.pdf`](docs/flowchart/Flowchart_Sistem_Mie_Elon_Musk.pdf) | Dokumen flowchart siap cetak |
+| **Diagram Arsitektur Interaktif** | [`docs/architecture-diagram.html`](docs/architecture-diagram.html) | Visualisasi arsitektur layanan frontend, proxy & backend |
+| **Panduan CRUD & Sistem Arsip Admin** | [`docs/ADMIN_CRUD.md`](docs/ADMIN_CRUD.md) | Spesifikasi manajemen menu lintas kanal, soft delete & restore |
+| **Setup Database Lokal & Layanan** | [`docs/XAMPP_SETUP.md`](docs/XAMPP_SETUP.md) | Panduan konfigurasi database lokal dan port layanan |
+| **Audit Alur Sistem & State Machine** | [`docs/SYSTEM_FLOW.md`](docs/SYSTEM_FLOW.md) | Rincian siklus state pesanan, meja, stok & otorisasi |
+| **Product Requirement Document (PRD)** | [`docs/PRD.md`](docs/PRD.md) | Spesifikasi kebutuhan fungsional & non-fungsional sistem |
+| **Entity Relationship Diagram (ERD)** | [`docs/ERD.md`](docs/ERD.md) | Struktur tabel relasional database `mie_elon_musk` |
 
 ---
 
 ## Arsitektur Sistem
 
-```
+```text
 Pelanggan (Smartphone / Desktop / Kios)   Staf Kasir / Dapur / Admin
                  |                                    |
                  v                                    v
@@ -80,7 +79,7 @@ Pelanggan (Smartphone / Desktop / Kios)   Staf Kasir / Dapur / Admin
                                    |
                                    v
                      Next.js API Proxy (/api/*)
-                     - HMAC Signed Identity Proxy
+                     - Signed Identity & Session Guard
                                    |
                                    v
                    Laravel 11 Backend API (Port 8000)
@@ -93,115 +92,96 @@ Pelanggan (Smartphone / Desktop / Kios)   Staf Kasir / Dapur / Admin
                     - Soft Delete Archive & Menu Sync
 ```
 
-Frontend Next.js melayani antarmuka pelanggan maupun operasional staf dan meneruskan seluruh mutasi data terproteksi ke backend Laravel melalui internal proxy (`src/lib/backend-proxy.js`). Backend Laravel mengelola database `mie_elon_musk` untuk menjamin integritas katalog menu lintas kanal, transaksi pesanan, inventori bahan baku, status meja, arsip data, serta persetujuan akun staf.
+Frontend Next.js melayani antarmuka publik dan operasional staf, lalu meneruskan seluruh permintaan API ke backend Laravel melalui internal proxy (`src/lib/backend-proxy.js`). Backend Laravel menjaga integritas data katalog menu lintas kanal, transaksi pesanan, inventori bahan baku, status meja, arsip data, serta persetujuan akun staf di database `mie_elon_musk`.
 
 ---
 
 ## Tech Stack
 
-| Layer | Teknologi & Versi | Peran & Detail |
+| Layer | Teknologi | Peran & Detail |
 |---|---|---|
-| **Frontend** | Next.js 14 (`14.2.x`), React 18, Tailwind CSS | App Router, SSR/CSR, Responsive Ordering UI, POSFood & Admin UI |
-| **Backend API** | Laravel 11, PHP 8.4 | RESTful API, Eloquent lifecycle sync, Service Layer, Middleware auth |
+| **Frontend** | Next.js `14.2.x`, React `18.3`, Tailwind CSS | App Router, SSR/CSR, Responsive Ordering UI, POS & Admin UI |
+| **Backend API** | Laravel 11, PHP 8.4 | RESTful API, Eloquent lifecycle sync, Service Layer, Middleware Auth |
 | **Database** | MySQL 8 / MariaDB (`mie_elon_musk`) | Database lokal Laragon (`127.0.0.1:3307`) / XAMPP (`127.0.0.1:3306`) |
-| **Autentikasi** | NextAuth.js (`4.24.x`, Google OAuth 2.0) | Multi-role (`ADMIN`, `CASHIER`, `KITCHEN`), approval workflow |
+| **Autentikasi** | NextAuth.js `4.24.x` (Google OAuth 2.0) | Kontrol peran (`ADMIN`, `CASHIER`, `KITCHEN`) & persetujuan staf |
 | **Pengujian** | Playwright, ESLint (`next lint`), Artisan Test | Uji halaman E2E, uji sticky navbar & responsif viewport |
 
 ---
 
-## Halaman dan Fitur Utama
+## Halaman & Fitur Utama
 
-### 1. Halaman Publik & Pelanggan
-- `/` - **Landing Page Restoran:** Hero section Mie Elon Musk, menu unggulan, keunggulan restoran, testimoni, FAQ interaktif, dan footer resmi.
-- `/dine-in` - **Pemesanan QR Meja:** Scan QR meja (`/dine-in?meja=01..16`), bar status pesanan aktif + mode pemesanan terintegrasi, hero banner 2:1 di desktop, pemilihan level pedas & catatan, serta pelacakan status dapur real-time.
-- `/takeaway` - **Pemesanan Bawa Pulang:** Alur pesanan bungkus ke Pickup Counter dengan tampilan responsif laptop `1200px` dan tampilan HP yang ringkas.
-- `/kios` - **Kios Mandiri:** Mode pemesanan mandiri layar sentuh untuk lobby restoran.
-- `/cart` & `/checkout` - **Keranjang & Pembayaran:** Tinjau item terpilih, metode Tunai maupun QRIS, dan konfirmasi pesanan.
-- `/alur` - **Dokumentasi Alur Sistem:** Panduan visual alur operasional di dalam aplikasi.
+### 1. Kanal Publik & Pelanggan
 
-### 2. Halaman Operasional Staf (Terproteksi)
-- `/login` - **Portal Masuk Staf:** Otentikasi Google OAuth dengan deteksi status persetujuan akun staf dan notifikasi logout aman.
-- `/pos` - **Point of Sale (Kasir):**
-  - Antarmuka gelap modern (*POSFood Theme*) dengan filter kategori menu.
-  - Mode `Dine-In` dan `Takeaway` dengan sinkronisasi status meja real-time.
-  - Kalkulasi subtotal + Pajak Resto 10%, pilihan metode `Tunai (Cash)` & `QRIS Outlet`, serta `Print bills`.
-  - Fitur logout aman dari bilah navigasi samping.
-- `/kitchen` - **Kitchen Display System (KDS):**
-  - Filter stasiun masak (*Semua Menu*, *Dapur Mie & Dimsum*, *Bar Minuman*).
-  - Counter antrean & keterlambatan, timer memasak per tiket, serta checklist item per pesanan.
-  - Suara bel notifikasi pesanan masuk dan tombol rilis `Selesai Masak`.
-- `/admin` - **Panel Administrasi:**
-  - Ringkasan analitik penjualan, transaksi aktif, dan okupansi meja.
-  - CRUD penuh katalog menu lintas kanal, manajemen stok bahan, pengelolaan meja, sistem **Arsip & Restore/Purge**, serta persetujuan **Akun Staf**.
-- `/tables` - **Manajemen Meja & QR Generator:** Denah meja interaktif beserta pembuatan tautan/QR ke `/dine-in?meja=NN`.
+| Rute | Modul | Ringkasan Fitur |
+|---|---|---|
+| `/` | Landing Page | Hero section restoran, menu unggulan, testimoni, FAQ interaktif, dan footer |
+| `/dine-in` | QR Meja (`/dine-in?meja=01..16`) | Pemesanan langsung dari meja, tracker status pesanan real-time, pilihan level pedas & catatan |
+| `/takeaway` | Bawa Pulang | Pemesanan ke Pickup Counter dengan tampilan responsif laptop `1200px` dan mobile ringkas |
+| `/kios` | Kios Mandiri | Pemesanan layar sentuh mandiri untuk lobby restoran |
+| `/cart` & `/checkout` | Keranjang & Bayar | Tinjau item terpilih, metode `Tunai` atau `QRIS`, dan konfirmasi pembayaran |
+| `/alur` | Alur Operasional | Penjelasan visual alur penggunaan sistem |
+
+### 2. Kanal Operasional Staf (Terproteksi)
+
+| Rute | Modul | Ringkasan Fitur |
+|---|---|---|
+| `/login` | Portal Staf | Masuk via Google OAuth, status persetujuan akun `PENDING/APPROVED`, serta logout aman |
+| `/pos` | Kasir (*POSFood Theme*) | Order `Dine-In`/`Takeaway`, pilih meja, pajak 10%, pembayaran Tunai/QRIS, cetak struk |
+| `/kitchen` | Layar Dapur (*KDS*) | Filter stasiun masak (*Semua*, *Mie & Dimsum*, *Bar*), SLA timer, checklist item, bel pesanan |
+| `/admin` | Panel Administrasi | Analitik pendapatan, CRUD menu tersinkronisasi, stok, meja, arsip/restore, dan kelola akun staf |
+| `/tables` | Denah & QR Meja | Manajemen status meja dan pembuatan QR Code rute `/dine-in?meja=NN` |
 
 ---
 
-## Alur Bisnis & Transaksi
+## Alur Status Pesanan & Autentikasi Staf
 
-### Siklus Status Pesanan (Order State Lifecycle)
-```
-[DRAFT] -> Pelanggan / Kasir memilih menu
-   ↓
-[PENDING / PAID] -> Order tersimpan di database (Antrean Masuk)
-   ↓
-[COOKING] -> Tiket diproses KDS Dapur (per stasiun masak)
-   ↓
-[READY] -> Semua item pesanan selesai dimasak dan siap disajikan / diambil
-   ↓
-[COMPLETED] -> Pesanan selesai diserahkan kepada pelanggan
+### Siklus Status Pesanan
+```text
+[DRAFT] ──> [PENDING / PAID] ──> [COOKING] ──> [READY] ──> [COMPLETED]
+  Pilih       Tersimpan di         Diproses      Siap        Diserahkan
+  Menu        Antrean KDS          Dapur         Saji        ke Pelanggan
 ```
 
----
-
-## Autentikasi Staf & Alur Logout Aman
-
-Sistem menerapkan kontrol akses berbasis Google OAuth 2.0 dan persetujuan admin:
-
-1. **Pendaftaran & Persetujuan Staf:**
-   - Calon staf masuk lewat Google OAuth di `/login`.
-   - Akun baru tercatat dengan status `PENDING` dan diarahkan ke layar tunggu persetujuan.
-   - Admin membuka `/admin` untuk menyetujui akun serta menetapkan peran (`ADMIN`, `CASHIER`, atau `KITCHEN`).
-2. **Alur Logout Aman (*Safe Logout*):**
-   - Staf dapat keluar melalui kontrol **Logout** pada bilah navigasi.
-   - NextAuth menghapus sesi dan mengarahkan ke `/login?logged_out=1` dengan `prompt: 'select_account'` agar staf berikutnya dapat masuk tanpa konflik sesi Google.
+### Autentikasi & Keamanan Sesi Staf
+1. **Persetujuan Staf:** Calon staf masuk menggunakan Google OAuth di `/login`; akun baru berstatus `PENDING` hingga disetujui dan diberi peran (`ADMIN`, `CASHIER`, atau `KITCHEN`) oleh Admin di `/admin`.
+2. **Safe Logout Kasir:** Kontrol **Logout** menghapus sesi JWT NextAuth lalu mengarahkan ke `/login?logged_out=1` dengan `prompt: 'select_account'` agar pergantian akun staf berjalan bersih tanpa bentrok sesi Google.
 
 ---
 
 ## API Endpoints
 
-### Internal Proxy Routes (Next.js - Port 3000)
+### Internal Proxy Routes (Next.js — Port `3000`)
 
 | Method | Endpoint | Deskripsi |
 |---|---|---|
 | `GET`, `POST`, `PATCH`, `DELETE` | `/api/menu` | Katalog & manajemen menu restoran lintas kanal |
-| `GET`, `POST`, `PATCH` | `/api/orders` | Pembuatan pesanan baru & pembaruan status siklus pesanan |
+| `GET`, `POST`, `PATCH` | `/api/orders` | Pembuatan pesanan baru & pembaruan status pesanan |
 | `GET`, `POST`, `PATCH`, `DELETE` | `/api/tables` | Monitor, CRUD, dan pembaruan status meja restoran |
-| `GET`, `PATCH` | `/api/stock` | Cek ketersediaan dan mutasi stok bahan |
+| `GET`, `PATCH` | `/api/stock` | Cek ketersediaan dan pembaruan stok bahan |
 | `GET`, `POST`, `PATCH`, `DELETE` | `/api/accounts` | Daftar, persetujuan peran, dan penghapusan akun staf |
 | `GET`, `POST` | `/api/archive` | Daftar arsip soft-delete, restore, dan purge permanen |
 | `POST` | `/api/upload` | Unggah aset gambar menu |
 | `*` | `/api/auth/[...]` | Handler NextAuth.js Google OAuth & Session Management |
 
-### Backend REST API (Laravel 11 - Port 8000)
+### Backend REST API (Laravel 11 — Port `8000`)
 
-Dikelompokkan di [`backend/routes/api.php`](backend/routes/api.php) dengan middleware `RequireLocalDevelopment`, `SignedIdentity`, dan `StaffIdentity` sesuai hak akses peran:
+Didefinisikan di [`backend/routes/api.php`](backend/routes/api.php) dengan middleware `RequireLocalDevelopment`, `SignedIdentity`, dan `StaffIdentity`:
 
-| Method | Endpoint | Controller | Akses |
+| Method | Endpoint | Controller | Hak Akses |
 |---|---|---|---|
 | `POST`, `GET` | `/api/auth/google`, `/api/auth/me` | `StaffAuthController` | Signed Proxy Identity |
-| `GET`, `PATCH`, `DELETE` | `/api/accounts` | `StaffAuthController` | Admin |
-| `GET`, `POST` | `/api/archive`, `/api/archive/restore`, `/api/archive/purge` | `ArchiveController` | Admin |
-| `GET`, `POST`, `PATCH`, `DELETE` | `/api/menu` | `MenuController` | Publik (`GET`) / Admin (Mutasi) |
-| `GET`, `POST`, `PATCH` | `/api/orders` | `OrderController` | Publik (`POST`) / Admin, Kasir, Dapur (`GET`, `PATCH`) |
-| `GET`, `PATCH` | `/api/stock` | `StockController` | Publik (`GET`) / Admin, Dapur (`PATCH`) |
-| `GET`, `POST`, `PATCH`, `DELETE` | `/api/tables` | `TableController` | Publik (`GET`) / Admin, Kasir (`PATCH`) / Admin (`POST`, `DELETE`) |
+| `GET`, `PATCH`, `DELETE` | `/api/accounts` | `StaffAuthController` | `ADMIN` |
+| `GET`, `POST` | `/api/archive`, `/api/archive/restore`, `/api/archive/purge` | `ArchiveController` | `ADMIN` |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/menu` | `MenuController` | Publik (`GET`) · `ADMIN` (Mutasi) |
+| `GET`, `POST`, `PATCH` | `/api/orders` | `OrderController` | Publik (`POST`) · `ADMIN`, `CASHIER`, `KITCHEN` (`GET`, `PATCH`) |
+| `GET`, `PATCH` | `/api/stock` | `StockController` | Publik (`GET`) · `ADMIN`, `KITCHEN` (`PATCH`) |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/tables` | `TableController` | Publik (`GET`) · `ADMIN`, `CASHIER` (`PATCH`) · `ADMIN` (`POST`, `DELETE`) |
 
 ---
 
 ## Struktur Direktori
 
-```
+```text
 .
 ├── backend/                          # Laravel 11 REST API (Port 8000)
 │   ├── app/
@@ -209,15 +189,14 @@ Dikelompokkan di [`backend/routes/api.php`](backend/routes/api.php) dengan middl
 │   │   ├── Http/Middleware/          # RequireLocalDevelopment, SignedIdentity, StaffIdentity
 │   │   ├── Models/                   # Eloquent models & sinkronisasi kanal menu
 │   │   └── Services/                 # Business logic & kalkulasi pesanan
-│   ├── database/
-│   │   └── migrations/               # Skema tabel & audit fields database
+│   ├── database/migrations/          # Skema tabel & audit fields database
 │   └── routes/api.php                # Definisi seluruh endpoint backend
 │
 ├── docs/                             # Dokumentasi arsitektur, SOP & screenshot UI
 │   ├── flowchart/                    # Master Flowchart resmi (PNG 300 DPI & PDF)
 │   ├── screenshots/                  # Pratinjau UI Desktop, Mobile, POS & Kitchen (KDS)
 │   ├── system/                       # SRS, SAD, API Spec, ERD & Runbook
-│   ├── ADMIN_CRUD.md                 # Dokumentasi CRUD Admin & Archive
+│   ├── ADMIN_CRUD.md                 # Panduan CRUD Admin & Archive
 │   ├── ERD.md                        # Entity Relationship Diagram
 │   ├── FLOWCHART.md                  # Dokumentasi alur Mermaid & ISO 5807
 │   ├── PRD.md                        # Product Requirement Document
@@ -228,20 +207,8 @@ Dikelompokkan di [`backend/routes/api.php`](backend/routes/api.php) dengan middl
 ├── scripts/                          # Skrip backend helper, DB start & Playwright E2E
 │
 ├── src/
-│   ├── app/                          # Next.js 14 App Router
-│   │   ├── login/                    # Layar login staf Google OAuth & Safe Logout
-│   │   ├── admin/                    # Panel admin (Analitik, CRUD Menu, Arsip, Akun Staf)
-│   │   ├── alur/                     # Visualisasi alur operasional sistem
-│   │   ├── cart/ & checkout/         # Keranjang belanja & pembayaran
-│   │   ├── dine-in/                  # Pemesanan QR Meja pelanggan
-│   │   ├── kios/                     # Kios pemesanan mandiri
-│   │   ├── kitchen/                  # Kitchen Display System (KDS multi-stasiun)
-│   │   ├── pos/                      # Kasir POSFood (Kategori, Meja, Tunai, QRIS)
-│   │   ├── tables/                   # Denah meja & QR Code generator
-│   │   ├── takeaway/                 # Pemesanan bawa pulang
-│   │   ├── layout.jsx                # Root layout Next.js
-│   │   └── page.jsx                  # Landing page utama Mie Elon Musk
-│   ├── components/                   # Komponen UI modular (Hero, ModeBar, OfferBanner, KDS, dll.)
+│   ├── app/                          # Next.js 14 App Router (admin, alur, cart, checkout, dine-in, kios, kitchen, login, pos, tables, takeaway)
+│   ├── components/                   # Komponen UI modular (Hero, ModeBar, OfferBanner, Navbar, OrderTracking, dll.)
 │   └── lib/                          # Helper autentikasi, backend proxy & utilitas
 │
 ├── .env.example                      # Template environment variable frontend
@@ -250,72 +217,43 @@ Dikelompokkan di [`backend/routes/api.php`](backend/routes/api.php) dengan middl
 
 ---
 
-## Instalasi dan Menjalankan Lokal
+## Instalasi & Menjalankan Lokal
 
 ### Prasyarat
-- **Node.js:** v20.x atau v22.x
-- **PHP:** v8.4.x (`pdo_mysql`, `curl`, `mbstring`, `openssl`, `fileinfo`, `dom`, `xml`)
-- **Database:** MySQL 8 / MariaDB (Laragon lokal port `3307` atau XAMPP port `3306`)
+- **Node.js** `v20.x` / `v22.x`
+- **PHP** `v8.4.x` (`pdo_mysql`, `curl`, `mbstring`, `openssl`, `fileinfo`, `dom`, `xml`)
+- **Database** MySQL 8 / MariaDB (Laragon lokal port `3307` atau XAMPP port `3306`)
 
-### 1. Menyalakan Database Lokal & Migrasi
 ```bash
-# Menyalakan instance MySQL lokal (Laragon helper pada port 3307)
-npm run db:start
-
-# Menjalankan migrasi dan seed data awal ke database mie_elon_musk
-npm run db:migrate
-```
-*(Alternatif manual dengan XAMPP: aktifkan modul MySQL di XAMPP Control Panel pada port `3306`, buat database `mie_elon_musk`, sesuaikan `backend/.env`, lalu jalankan `php artisan migrate --seed` di folder `backend/`.)*
-
-### 2. Menjalankan Backend Laravel (Port 8000)
-```bash
-# Dari root proyek (otomatis memuat ekstensi PHP lokal & menjalankan serve di 127.0.0.1:8000)
-npm run dev:api
-```
-
-### 3. Menjalankan Frontend Next.js (Port 3000)
-```bash
-# Dari root proyek pada terminal terpisah
+# 1. Instal dependensi frontend & backend
 npm install
+composer install --working-dir=backend
+
+# 2. Nyalakan database lokal & jalankan migrasi awal
+npm run db:start
+npm run db:migrate
+
+# 3. Jalankan backend Laravel (Port 8000) dan frontend Next.js (Port 3000) di terminal terpisah
+npm run dev:api
 npm run dev
 ```
-Aplikasi dapat diakses melalui browser di `http://localhost:3000`.
+
+*(Alternatif manual dengan XAMPP: aktifkan MySQL pada port `3306`, buat database `mie_elon_musk`, sesuaikan `backend/.env`, lalu jalankan `php artisan migrate --seed` dari direktori `backend/`.)*
 
 ---
 
 ## Environment Variables
 
-Salin berkas template lingkungan frontend:
+Salin berkas template frontend sebelum menjalankan aplikasi:
+
 ```bash
 cp .env.example .env.local
 ```
 
-### Konfigurasi Frontend (`.env.local`)
-```env
-LARAVEL_API_URL=http://127.0.0.1:8000/api
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=[REDACTED]
-GOOGLE_CLIENT_ID=[REDACTED]
-GOOGLE_CLIENT_SECRET=[REDACTED]
-STAFF_PROXY_SECRET=[REDACTED]
-NEXT_PUBLIC_APP_NAME="Mie Elon Musk Cikarang"
-NEXT_PUBLIC_STORE_LOCATION="Cikarang, Jawa Barat"
-```
-
-### Konfigurasi Backend (`backend/.env`)
-```env
-APP_NAME="Mie Elon Musk API"
-APP_ENV=local
-APP_KEY=[REDACTED]
-APP_URL=http://127.0.0.1:8000
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3307
-DB_DATABASE=mie_elon_musk
-DB_USERNAME=restaurant
-DB_PASSWORD=[REDACTED]
-```
+| Berkas | Konfigurasi Utama |
+|---|---|
+| **`.env.local`** | `LARAVEL_API_URL=http://127.0.0.1:8000/api`, `NEXTAUTH_URL=http://localhost:3000`, `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `STAFF_PROXY_SECRET` |
+| **`backend/.env`** | `APP_URL=http://127.0.0.1:8000`, `DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3307`, `DB_DATABASE=mie_elon_musk` |
 
 ---
 
@@ -323,8 +261,8 @@ DB_PASSWORD=[REDACTED]
 
 | Perintah | Deskripsi |
 |---|---|
-| `npm run dev` | Menjalankan server development Next.js (Port 3000) |
-| `npm run dev:api` | Menjalankan backend REST API Laravel (Port 8000) |
+| `npm run dev` | Menjalankan server development Next.js (Port `3000`) |
+| `npm run dev:api` | Menjalankan backend REST API Laravel (Port `8000`) |
 | `npm run db:start` | Menyalakan server MySQL lokal proyek |
 | `npm run db:migrate` | Menjalankan migrasi schema & seed database backend |
 | `npm run build` | Melakukan kompilasi build produksi Next.js |
@@ -337,6 +275,15 @@ DB_PASSWORD=[REDACTED]
 
 ---
 
-## Lisensi
+## Lisensi & Tim Pengembang
 
-Dikembangkan oleh **Tubagus Iqbal Husaeni** (NIM: `312510036`, Kelas: `I253C`) untuk keperluan akademik program studi Teknik Informatika, Universitas Pelita Bangsa. Hak cipta dilindungi undang-undang.
+Proyek ini dikembangkan oleh **Kelompok 1** untuk memenuhi tugas Mata Kuliah **Pemrograman Web 1**, Program Studi Teknik Informatika, Universitas Pelita Bangsa.
+
+| No | Nama Anggota | Kelompok | Kelas | Mata Kuliah |
+| :---: |---|---| :---: |---|
+| 1 | **Tubagus Iqbal Husaeni** | Kelompok 1 | `I253E` | Pemrograman Web 1 |
+| 2 | **Muhammad Sopian Maulana** | Kelompok 1 | `I253E` | Pemrograman Web 1 |
+| 3 | **Aril Raihan** | Kelompok 1 | `I253E` | Pemrograman Web 1 |
+| 4 | **Muhammad Rohid** | Kelompok 1 | `I253E` | Pemrograman Web 1 |
+
+> Dikembangkan untuk keperluan akademik (**Kelompok 1 — Kelas I253E — Pemrograman Web 1**).
