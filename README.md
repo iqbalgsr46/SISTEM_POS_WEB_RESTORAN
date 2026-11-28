@@ -1,4 +1,4 @@
-# Mie Elon Musk - Restaurant Omnichannel System
+# Mie Elon Musk - Restaurant System
 
 Sistem manajemen restoran terpadu omnichannel berbasis web untuk **Mie Elon Musk Restaurant (Cikarang)**.
 Dibangun menggunakan **Next.js 14 App Router** (frontend) dan **Laravel 11 / PHP 8.4** (backend REST API) dengan database **MySQL / MariaDB** (`mie_elon_musk`). Mencakup kanal pemesanan mandiri pelanggan (**QR Dine-In** & **Takeaway** dengan tata letak responsif desktop/mobile), **Kitchen Display System (KDS)** multi-stasiun, **Kasir POS (Point of Sale)** bertema gelap, panel administrasi analitik & CRUD + arsip terpadu, serta otentikasi **Google OAuth** dengan siklus persetujuan staf dan alur logout aman.
