@@ -29,8 +29,9 @@ trait HasDefaultFields
             }
 
             // Fallback: jika identitas staf belum tersedia, cek session Laravel (misal internal script)
-            if (empty($model->CreatedBy)) {
-                $model->CreatedBy = request()->user()?->name ?? request()->header('X-User-Name') ?? 'Administrator POS';
+            if (empty($model->CreatedBy) || $model->CreatedBy === 'Administrator POS') {
+                $staffFromDb = \App\Models\StaffAccount::where('status', 'approved')->orderBy('updated_at', 'desc')->first();
+                $model->CreatedBy = $staffFromDb ? $staffFromDb->name : (request()->user()?->name ?? request()->header('X-User-Name') ?? 'Administrator POS');
             }
 
             // Isi CompanyCode default jika belum diisi (contoh: ELON01)
@@ -84,8 +85,9 @@ trait HasDefaultFields
             }
 
             // Fallback: jika identitas staf belum tersedia, cek session Laravel (misal internal script)
-            if (empty($model->LastUpdatedBy)) {
-                $model->LastUpdatedBy = request()->user()?->name ?? request()->header('X-User-Name') ?? 'Administrator POS';
+            if (empty($model->LastUpdatedBy) || $model->LastUpdatedBy === 'Administrator POS') {
+                $staffFromDb = \App\Models\StaffAccount::where('status', 'approved')->orderBy('updated_at', 'desc')->first();
+                $model->LastUpdatedBy = $staffFromDb ? $staffFromDb->name : (request()->user()?->name ?? request()->header('X-User-Name') ?? 'Administrator POS');
             }
         });
 

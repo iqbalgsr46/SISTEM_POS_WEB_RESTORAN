@@ -74,9 +74,9 @@ class MenuController extends Controller
             'available' => $item->stock->available,
             'station' => $item->station,
             'createdBy' => $item->CreatedBy ?? 'admin',
-            'createdDate' => $item->CreatedDate ? date('d M Y H:i', strtotime($item->CreatedDate)) : '-',
+            'createdDate' => $item->CreatedDate ? \Carbon\Carbon::parse($item->CreatedDate)->setTimezone('Asia/Jakarta')->format('d M Y H:i') : '-',
             'lastUpdatedBy' => $item->LastUpdatedBy ?? '-',
-            'lastUpdatedDate' => $item->LastUpdatedDate ? date('d M Y H:i', strtotime($item->LastUpdatedDate)) : '-',
+            'lastUpdatedDate' => $item->LastUpdatedDate ? \Carbon\Carbon::parse($item->LastUpdatedDate)->setTimezone('Asia/Jakarta')->format('d M Y H:i') : '-',
         ];
     }
 
