@@ -14,8 +14,7 @@ use Illuminate\Validation\ValidationException;
 class ArchiveController extends Controller
 {
     /**
-     * [PRESENTASI ARSIP]: Menampilkan daftar menu & meja yang sudah di-Soft Delete (onlyTrashed)
-     * Ambil semua data menu dan meja yang sedang diarsipkan (soft-deleted).
+     * Ambil semua data menu dan meja yang sedang diarsipkan (onlyTrashed / soft-deleted).
      */
     public function index(): JsonResponse
     {
@@ -53,8 +52,7 @@ class ArchiveController extends Controller
     }
 
     /**
-     * [PRESENTASI TAHAP RESTORE + SP]: Panggil Stored Procedure CALL sp_menu_archive(id, 0, actor) untuk mengaktifkan lagi menu
-     * Pulihkan data dari arsip.
+     * Pulihkan data dari arsip (memanggil Stored Procedure sp_menu_archive mode restore untuk menu lintas kanal).
      */
     public function restore(Request $request): JsonResponse
     {
@@ -95,8 +93,7 @@ class ArchiveController extends Controller
     }
 
     /**
-     * [PRESENTASI HAPUS PERMANEN]: Menghapus fisik data dari arsip (forceDelete) setelah demo selesai
-     * Hapus data secara permanen dari database.
+     * Hapus data arsip secara permanen dari database (forceDelete).
      */
     public function purge(Request $request): JsonResponse
     {

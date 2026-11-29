@@ -23,7 +23,6 @@ return new class extends Migration
             DB::unprepared("DROP PROCEDURE IF EXISTS {$proc}");
         }
 
-        // [PRESENTASI SP 1/4 - READ] Membaca menu aktif + stok + 7 default fields (dipanggil via: CALL sp_menu_read('dine_in'))
         // 1. SP READ: Membaca daftar menu aktif beserta stok dan 7 default audit fields
         DB::unprepared(<<<'SQL'
 CREATE PROCEDURE sp_menu_read(
@@ -57,8 +56,7 @@ BEGIN
 END
 SQL);
 
-        // [PRESENTASI SP 2/4 - CREATE] Menambah stok & menu baru + otomatis mengisi 7 Default Audit Fields di MySQL
-        // 2. SP CREATE: Menambah menu baru sekaligus mengisi 7 Default Audit Fields otomatis
+        // 2. SP CREATE: Menambah stok dan menu baru sekaligus mengisi 7 Default Audit Fields otomatis
         DB::unprepared(<<<'SQL'
 CREATE PROCEDURE sp_menu_create(
     IN p_channel VARCHAR(20),
@@ -99,8 +97,7 @@ BEGIN
 END
 SQL);
 
-        // [PRESENTASI SP 3/4 - UPDATE] Mengubah nama, harga, & stasiun lintas kanal + memperbarui LastUpdatedBy & LastUpdatedDate
-        // 3. SP UPDATE: Mengubah nama, harga & stasiun menu lintas kanal beserta audit LastUpdatedBy & LastUpdatedDate
+        // 3. SP UPDATE: Mengubah nama, harga, dan stasiun menu lintas kanal beserta audit LastUpdatedBy & LastUpdatedDate
         DB::unprepared(<<<'SQL'
 CREATE PROCEDURE sp_menu_update(
     IN p_id BIGINT UNSIGNED,
@@ -152,8 +149,7 @@ BEGIN
 END
 SQL);
 
-        // [PRESENTASI SP 4/4 - SOFT DELETE & RESTORE] Dipanggil live oleh MenuController::destroy (1) & ArchiveController::restore (0)
-        // 4. SP SOFT DELETE / RESTORE: Mengarsipkan (p_is_deleted = 1) atau memulihkan (p_is_deleted = 0) menu & 7 audit fields
+        // 4. SP SOFT DELETE / RESTORE: Mengarsipkan (p_is_deleted = 1) atau memulihkan (p_is_deleted = 0) menu lintas kanal
         DB::unprepared(<<<'SQL'
 CREATE PROCEDURE sp_menu_archive(
     IN p_id BIGINT UNSIGNED,

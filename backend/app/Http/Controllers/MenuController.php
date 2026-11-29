@@ -16,8 +16,7 @@ use Illuminate\Validation\ValidationException;
 class MenuController extends Controller
 {
     /**
-     * Ambil daftar menu aktif (deleted_at IS NULL) + 7 audit fields
-     * OPERASI READ (Membaca & Mengambil Data Menu dari Database)
+     * OPERASI READ (Membaca & Mengambil Data Menu Aktif dari Database)
      * Endpoint: GET /api/menu?channel=all|dine_in|takeaway|kios|pos
      */
     public function index(Request $request): JsonResponse
@@ -133,8 +132,7 @@ class MenuController extends Controller
     }
 
     /**
-     * [ Simpan menu & stok via DB::transaction; 7 Default Fields otomatis terisi Trait HasDefaultFields
-     * OPERASI CREATE (Menyimpan Menu Baru ke Database)
+     * OPERASI CREATE (Menyimpan Menu Baru & Stok ke Database dalam DB::transaction; 7 Default Fields terisi via HasDefaultFields)
      * Endpoint: POST /api/menu
      */
     public function store(Request $request): JsonResponse
@@ -197,8 +195,7 @@ class MenuController extends Controller
     }
 
     /**
-     * [PRESENTASI TAHAP UPDATE]: Kunci baris (lockForUpdate), update lintas kanal & picu Trigger history menu_items_au_audit
-     * OPERASI UPDATE (Mengubah Data Menu di Database)
+     * OPERASI UPDATE (Mengubah Data Menu Lintas Kanal dengan Row Locking & Trigger Audit Histori)
      * Endpoint: PATCH /api/menu
      */
     public function update(Request $request): JsonResponse
@@ -234,8 +231,7 @@ class MenuController extends Controller
     }
 
     /**
-     * [PRESENTASI TAHAP DELETE + SP]: Panggil Stored Procedure CALL sp_menu_archive(id, 1, actor) untuk Soft Delete lintas kanal
-     * OPERASI DELETE (Soft Delete / Arsipkan Menu dari Database)
+     * OPERASI DELETE (Soft Delete / Arsipkan Menu via Stored Procedure sp_menu_archive)
      * Endpoint: DELETE /api/menu
      */
     public function destroy(Request $request): JsonResponse

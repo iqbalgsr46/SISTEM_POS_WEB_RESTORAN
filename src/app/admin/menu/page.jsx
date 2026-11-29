@@ -261,7 +261,6 @@ export default function MenuAdminPage() {
     }
   };
 
-  // [PRESENTASI TAHAP CREATE & UPDATE - Frontend] Form admin kirim POST (tambah) / PATCH (edit) ke API /api/menu
   // OPERASI CREATE & UPDATE: Menyimpan data menu baru (POST) atau memperbarui menu (PATCH)
   const save = async (event) => {
     event.preventDefault();
@@ -294,7 +293,6 @@ export default function MenuAdminPage() {
     }
   };
 
-  // [PRESENTASI TAHAP DELETE / SOFT DELETE - Frontend] Tombol Hapus kirim DELETE ke /api/menu (memindahkan menu ke Arsip)
   // OPERASI DELETE: Melakukan soft delete / memindahkan menu ke arsip (DELETE)
   const archive = async (item) => {
     const targetScope =

@@ -33,8 +33,7 @@ trait HasDefaultFields
 
     public static function bootHasDefaultFields(): void
     {
-        // [PRESENTASI 7 DEFAULT FIELDS - CREATE] Otomatis mengisi CompanyCode, Status, IsDeleted, CreatedBy/Date & LastUpdatedBy/Date
-        // 1. EVENT CREATING: Berjalan otomatis saat data baru akan disimpan pertama kali (operasi CREATE / INSERT)
+        // 1. EVENT CREATING: Otomatis mengisi CompanyCode, Status, IsDeleted, CreatedBy/Date, dan LastUpdatedBy/Date
         static::creating(function ($model) {
             if (empty($model->CreatedBy) || $model->CreatedBy === 'Administrator POS') {
                 $model->CreatedBy = self::resolveStaffActor();
@@ -71,8 +70,7 @@ trait HasDefaultFields
             }
         });
 
-        // [PRESENTASI 7 DEFAULT FIELDS - UPDATE] Otomatis memperbarui LastUpdatedDate & LastUpdatedBy saat Edit
-        // 2. EVENT UPDATING: Berjalan otomatis saat ada perubahan data yang disimpan (operasi UPDATE)
+        // 2. EVENT UPDATING: Memperbarui LastUpdatedDate dan LastUpdatedBy saat ada perubahan data
         static::updating(function ($model) {
             // Perbarui LastUpdatedDate ke waktu saat pengeditan terjadi
             $model->LastUpdatedDate = now();
@@ -83,8 +81,7 @@ trait HasDefaultFields
             }
         });
 
-        // [PRESENTASI 7 DEFAULT FIELDS - SOFT DELETE & RESTORE] Sinkronkan IsDeleted (1/0) & Status (0/1)
-        // 3. EVENT DELETED & RESTORED: Khusus untuk model yang menggunakan SoftDeletes (operasi DELETE & RESTORE)
+        // 3. EVENT DELETED & RESTORED: Sinkronisasi IsDeleted (1/0) dan Status (0/1) untuk SoftDeletes
         if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
             // Saat data dihapus (Soft Delete):
             static::deleted(function ($model) {
