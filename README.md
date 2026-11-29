@@ -29,12 +29,20 @@ Sistem manajemen restoran terpadu berbasis web untuk **Mie Elon Musk Restaurant 
 
 ## Pratinjau Antarmuka Sistem
 
-### Pemesanan Pelanggan — Desktop (`1200px`) & Mobile
+### Tampilan Mobile — Landing Page (`/`) & Pemesanan Pelanggan
 
-| Tampilan Desktop / Laptop (`>= 1024px`) | Tampilan Smartphone (`< 1024px`) |
+| Landing Page Restoran (`/`) | Pemesanan Pelanggan Mobile (`/takeaway` & `/dine-in`) |
 | :---: | :---: |
-| <img src="docs/screenshots/ordering-desktop.jpg" alt="Tampilan Pemesanan Pelanggan Desktop" width="600" /> | <img src="docs/screenshots/ordering-mobile.png" alt="Tampilan Pemesanan Pelanggan Mobile" width="210" /> |
-| Tata letak `1200px` bergrid `2fr / 1fr` dengan kartu pelacakan pesanan aktif 3 tahap (*Diterima → Dimasak → Siap*), kartu mode layanan, Hero Carousel 2:1 + kartu samping (*Full Stack* & *Starlink Blue*), kategori tanpa border stroke, dan grid menu 6 kolom. | Tampilan seluler ringkas yang tetap dipertahankan untuk pemesanan cepat satu tangan melalui kapsul mode pemesanan, hero carousel tunggal, strip kategori bulat, serta kartu produk 3 kolom. |
+| <img src="docs/screenshots/landing-mobile.png" alt="Landing Page Mobile Mie Elon Musk" width="240" /> | <img src="docs/screenshots/ordering-mobile.png" alt="Pemesanan Pelanggan Mobile Mie Elon Musk" width="240" /> |
+| Halaman utama (*Landing Page*) bergaya visual khas Mie Elon Musk dengan hero produk unggulan, lencana *100% Resmi Halal MUI*, marquee berjalan, dan highlight menu populer. | Tampilan pemesanan seluler (`< 1024px`) yang ringkas dengan kapsul mode pemesanan, hero carousel tunggal, strip kategori bulat, serta kartu menu 3 kolom. |
+
+### Pemesanan Pelanggan — Tampilan Laptop / Desktop (`1200px`)
+
+<p align="center">
+  <img src="docs/screenshots/ordering-desktop.jpg" alt="Tampilan Pemesanan Pelanggan Desktop 1200px" width="800" />
+</p>
+
+Tata letak desktop bergrid `1200px` (`2fr / 1fr`) dengan kartu pelacakan pesanan aktif 3 tahap (*Diterima → Dimasak → Siap*) & kartu mode layanan di baris atas, Hero Carousel 2:1 + kartu samping (*Full Stack* & *Starlink Blue*), kategori menu tanpa border stroke, serta grid produk 6 kolom.
 
 ### Operasional Restoran — Kasir POS & Layar Dapur KDS
 
