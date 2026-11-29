@@ -73,6 +73,10 @@ class MenuController extends Controller
             'formattedPrice' => 'Rp'.number_format($item->price, 0, ',', '.'),
             'available' => $item->stock->available,
             'station' => $item->station,
+            'createdBy' => $item->CreatedBy ?? 'admin',
+            'createdDate' => $item->CreatedDate ? date('d M Y H:i', strtotime($item->CreatedDate)) : '-',
+            'lastUpdatedBy' => $item->LastUpdatedBy ?? '-',
+            'lastUpdatedDate' => $item->LastUpdatedDate ? date('d M Y H:i', strtotime($item->LastUpdatedDate)) : '-',
         ];
     }
 

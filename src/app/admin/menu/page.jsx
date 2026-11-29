@@ -267,6 +267,10 @@ export default function MenuAdminPage() {
             <th className="px-4 py-3 font-medium">Harga</th>
             <th className="px-4 py-3 font-medium">Stasiun</th>
             <th className="px-4 py-3 font-medium">Stok</th>
+            <th className="px-4 py-3 font-medium">Dibuat Oleh</th>
+            <th className="px-4 py-3 font-medium">Tanggal Dibuat</th>
+            <th className="px-4 py-3 font-medium">Diperbarui Oleh</th>
+            <th className="px-4 py-3 font-medium">Tanggal Diperbarui</th>
             <th className="px-4 py-3 font-medium">Tindakan</th>
           </tr>
         </thead>
@@ -310,6 +314,12 @@ export default function MenuAdminPage() {
                 {item.available ? 'Tersedia' : 'Habis'}
               </button>
             </td>
+
+            {/* Kolom Terpisah untuk Audit */}
+            <td className="px-4 py-3.5 text-xs text-slate-700 whitespace-nowrap">{item.createdBy || 'Administrator POS'}</td>
+            <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">{item.createdDate || '-'}</td>
+            <td className="px-4 py-3.5 text-xs text-slate-700 whitespace-nowrap">{item.lastUpdatedBy || '-'}</td>
+            <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">{item.lastUpdatedDate || '-'}</td>
 
             {/* Tombol Tindakan: Edit (UPDATE) dan Hapus (DELETE) */}
             <td className="px-4 py-3.5">

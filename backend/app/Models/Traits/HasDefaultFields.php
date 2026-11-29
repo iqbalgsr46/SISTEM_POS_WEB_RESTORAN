@@ -13,6 +13,26 @@ trait HasDefaultFields
     {
         // 1. EVENT CREATING: Berjalan otomatis saat data baru akan disimpan pertama kali (operasi CREATE / INSERT)
         static::creating(function ($model) {
+            // Dapatkan penanda identitas staf dari header X-Staff-Identity (token JWT yang ditandatangani staff-auth-core)
+            $staffIdentity = request()->header('X-Staff-Identity');
+
+            // Tentukan nama user yang membuat data
+            // Mendukung tiga lapisan identitas: API claim dari NextAuth -> Laravel session -> fallback
+            if (! empty($staffIdentity)) {
+                $parts = explode('.', $staffIdentity);
+                if (count($parts) >= 2) {
+                    $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
+                    if (is_array($payload) && ! empty($payload['name'])) {
+                        $model->CreatedBy = $payload['name'];
+                    }
+                }
+            }
+
+            // Fallback: jika identitas staf belum tersedia, cek session Laravel (misal internal script)
+            if (empty($model->CreatedBy)) {
+                $model->CreatedBy = request()->user()?->name ?? request()->header('X-User-Name') ?? 'Administrator POS';
+            }
+
             // Isi CompanyCode default jika belum diisi (contoh: ELON01)
             if (empty($model->CompanyCode)) {
                 $model->CompanyCode = config('app.company_code', 'ELON01');
@@ -28,11 +48,6 @@ trait HasDefaultFields
             // Set IsDeleted = 0 (Data aktif / belum dihapus)
             if (! isset($model->IsDeleted)) {
                 $model->IsDeleted = 0;
-            }
-
-            // Set CreatedBy = 'admin' (pencatat user pembuat data)
-            if (empty($model->CreatedBy)) {
-                $model->CreatedBy = 'admin';
             }
 
             // Set CreatedDate = waktu detik ini saat data dibuat
@@ -54,9 +69,23 @@ trait HasDefaultFields
             // Perbarui LastUpdatedDate ke waktu saat pengeditan terjadi
             $model->LastUpdatedDate = now();
 
-            // Catat siapa yang terakhir mengedit (default: 'admin')
+            // Catat siapa yang terakhir mengedit
             if (empty($model->LastUpdatedBy)) {
-                $model->LastUpdatedBy = 'admin';
+                $staffIdentity = request()->header('X-Staff-Identity');
+                if (! empty($staffIdentity)) {
+                    $parts = explode('.', $staffIdentity);
+                    if (count($parts) >= 2) {
+                        $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
+                        if (is_array($payload) && ! empty($payload['name'])) {
+                            $model->LastUpdatedBy = $payload['name'];
+                        }
+                    }
+                }
+            }
+
+            // Fallback: jika identitas staf belum tersedia, cek session Laravel (misal internal script)
+            if (empty($model->LastUpdatedBy)) {
+                $model->LastUpdatedBy = request()->user()?->name ?? request()->header('X-User-Name') ?? 'Administrator POS';
             }
         });
 
