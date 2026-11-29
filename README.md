@@ -43,6 +43,13 @@ Sistem manajemen restoran terpadu berbasis web untuk **Mie Elon Musk Restaurant 
 | <img src="docs/screenshots/pos-cashier-desktop.png" alt="Tampilan Kasir POS" width="430" /> | <img src="docs/screenshots/kds-kitchen-desktop.png" alt="Tampilan Layar Kitchen KDS" width="430" /> |
 | Antarmuka kasir bertema gelap (*POSFood Theme*) dengan filter kategori, mode `Dine-In` / `Takeaway`, pilihan meja (`Meja 07`), kalkulasi Subtotal + Pajak Resto 10%, pembayaran `Tunai (Cash)` / `QRIS Outlet`, dan fitur `Print bills`. | Layar pantau dapur multi-stasiun (*Semua Menu*, *Dapur Mie & Dimsum*, *Bar Minuman*) dengan ringkasan antrean & tiket terlambat, timer SLA per tiket (`C-0005`, `C-0004`), checklist item masak, bel notifikasi suara, serta tombol `Selesai Masak`. |
 
+### Autentikasi Staf & Panel Administrasi (`/login` & `/admin`)
+
+| Portal Login Staf (`/login`) | Panel Admin — Kelola Menu (`/admin`) |
+| :---: | :---: |
+| <img src="docs/screenshots/staff-login.png" alt="Portal Login Staf Google OAuth" width="430" /> | <img src="docs/screenshots/admin-menu.png" alt="Panel Admin Kelola Menu" width="430" /> |
+| Gerbang masuk staf untuk akses **POS**, **Kitchen**, dan **Admin** menggunakan akun Google, lengkap dengan alur tunggu persetujuan admin sebelum mengakses sistem. | Panel administrasi terpusat untuk kelola katalog menu lintas kanal, stok bahan, meja, pesanan, laporan, arsip soft-delete, dan persetujuan akun staf. |
+
 ---
 
 ## Dokumentasi & Diagram Resmi
