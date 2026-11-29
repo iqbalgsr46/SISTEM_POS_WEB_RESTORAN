@@ -9,29 +9,35 @@ use Illuminate\Support\Facades\DB;
 // Trait ini bekerja otomatis menggunakan event lifecycle model Laravel (creating, updating, deleted, restored)
 trait HasDefaultFields
 {
-    public static function bootHasDefaultFields(): void
+    /**
+     * Ambil nama aktor staf yang sedang login dari header X-Staff-Identity (atau fallback akun approved).
+     */
+    public static function resolveStaffActor(): string
     {
-        // 1. EVENT CREATING: Berjalan otomatis saat data baru akan disimpan pertama kali (operasi CREATE / INSERT)
-        static::creating(function ($model) {
-            // Dapatkan penanda identitas staf dari header X-Staff-Identity (token JWT yang ditandatangani staff-auth-core)
-            $staffIdentity = request()->header('X-Staff-Identity');
-
-            // Tentukan nama user yang membuat data
-            // Mendukung tiga lapisan identitas: API claim dari NextAuth -> Laravel session -> fallback
-            if (! empty($staffIdentity)) {
-                $parts = explode('.', $staffIdentity);
-                if (count($parts) >= 2) {
-                    $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
-                    if (is_array($payload) && ! empty($payload['name'])) {
-                        $model->CreatedBy = $payload['name'];
-                    }
+        $staffIdentity = request()->header('X-Staff-Identity');
+        if (! empty($staffIdentity)) {
+            $parts = explode('.', $staffIdentity);
+            if (count($parts) >= 2) {
+                $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
+                if (is_array($payload) && ! empty($payload['name'])) {
+                    return mb_substr(trim((string) $payload['name']), 0, 32);
                 }
             }
+        }
 
-            // Fallback: jika identitas staf belum tersedia, cek session Laravel (misal internal script)
+        $staffFromDb = \App\Models\StaffAccount::where('status', 'approved')->orderBy('updated_at', 'desc')->first();
+        $fallback = $staffFromDb ? $staffFromDb->name : (request()->user()?->name ?? request()->header('X-User-Name') ?? 'Administrator POS');
+
+        return mb_substr(trim((string) $fallback), 0, 32);
+    }
+
+    public static function bootHasDefaultFields(): void
+    {
+        // [PRESENTASI 7 DEFAULT FIELDS - CREATE] Otomatis mengisi CompanyCode, Status, IsDeleted, CreatedBy/Date & LastUpdatedBy/Date
+        // 1. EVENT CREATING: Berjalan otomatis saat data baru akan disimpan pertama kali (operasi CREATE / INSERT)
+        static::creating(function ($model) {
             if (empty($model->CreatedBy) || $model->CreatedBy === 'Administrator POS') {
-                $staffFromDb = \App\Models\StaffAccount::where('status', 'approved')->orderBy('updated_at', 'desc')->first();
-                $model->CreatedBy = $staffFromDb ? $staffFromDb->name : (request()->user()?->name ?? request()->header('X-User-Name') ?? 'Administrator POS');
+                $model->CreatedBy = self::resolveStaffActor();
             }
 
             // Isi CompanyCode default jika belum diisi (contoh: ELON01)
@@ -65,32 +71,19 @@ trait HasDefaultFields
             }
         });
 
+        // [PRESENTASI 7 DEFAULT FIELDS - UPDATE] Otomatis memperbarui LastUpdatedDate & LastUpdatedBy saat Edit
         // 2. EVENT UPDATING: Berjalan otomatis saat ada perubahan data yang disimpan (operasi UPDATE)
         static::updating(function ($model) {
             // Perbarui LastUpdatedDate ke waktu saat pengeditan terjadi
             $model->LastUpdatedDate = now();
 
             // Catat siapa yang terakhir mengedit
-            if (empty($model->LastUpdatedBy)) {
-                $staffIdentity = request()->header('X-Staff-Identity');
-                if (! empty($staffIdentity)) {
-                    $parts = explode('.', $staffIdentity);
-                    if (count($parts) >= 2) {
-                        $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
-                        if (is_array($payload) && ! empty($payload['name'])) {
-                            $model->LastUpdatedBy = $payload['name'];
-                        }
-                    }
-                }
-            }
-
-            // Fallback: jika identitas staf belum tersedia, cek session Laravel (misal internal script)
             if (empty($model->LastUpdatedBy) || $model->LastUpdatedBy === 'Administrator POS') {
-                $staffFromDb = \App\Models\StaffAccount::where('status', 'approved')->orderBy('updated_at', 'desc')->first();
-                $model->LastUpdatedBy = $staffFromDb ? $staffFromDb->name : (request()->user()?->name ?? request()->header('X-User-Name') ?? 'Administrator POS');
+                $model->LastUpdatedBy = self::resolveStaffActor();
             }
         });
 
+        // [PRESENTASI 7 DEFAULT FIELDS - SOFT DELETE & RESTORE] Sinkronkan IsDeleted (1/0) & Status (0/1)
         // 3. EVENT DELETED & RESTORED: Khusus untuk model yang menggunakan SoftDeletes (operasi DELETE & RESTORE)
         if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
             // Saat data dihapus (Soft Delete):

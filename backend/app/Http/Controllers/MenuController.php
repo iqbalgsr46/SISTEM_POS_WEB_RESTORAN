@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MenuItem;
 use App\Models\Stock;
+use App\Models\Traits\HasDefaultFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ use Illuminate\Validation\ValidationException;
 class MenuController extends Controller
 {
     /**
+     * Ambil daftar menu aktif (deleted_at IS NULL) + 7 audit fields
      * OPERASI READ (Membaca & Mengambil Data Menu dari Database)
      * Endpoint: GET /api/menu?channel=all|dine_in|takeaway|kios|pos
      */
@@ -131,6 +133,7 @@ class MenuController extends Controller
     }
 
     /**
+     * [ Simpan menu & stok via DB::transaction; 7 Default Fields otomatis terisi Trait HasDefaultFields
      * OPERASI CREATE (Menyimpan Menu Baru ke Database)
      * Endpoint: POST /api/menu
      */
@@ -194,6 +197,7 @@ class MenuController extends Controller
     }
 
     /**
+     * [PRESENTASI TAHAP UPDATE]: Kunci baris (lockForUpdate), update lintas kanal & picu Trigger history menu_items_au_audit
      * OPERASI UPDATE (Mengubah Data Menu di Database)
      * Endpoint: PATCH /api/menu
      */
@@ -230,6 +234,7 @@ class MenuController extends Controller
     }
 
     /**
+     * [PRESENTASI TAHAP DELETE + SP]: Panggil Stored Procedure CALL sp_menu_archive(id, 1, actor) untuk Soft Delete lintas kanal
      * OPERASI DELETE (Soft Delete / Arsipkan Menu dari Database)
      * Endpoint: DELETE /api/menu
      */
@@ -249,10 +254,15 @@ class MenuController extends Controller
         DB::transaction(function () use ($data, $syncAll) {
             $item = MenuItem::query()->lockForUpdate()->findOrFail($data['id']);
             if ($syncAll && $item->stock_id) {
-                // Hapus di seluruh kanal via instance model agar event deleted terpanggil untuk setiap baris
-                MenuItem::where('stock_id', $item->stock_id)
-                    ->get()
-                    ->each(fn ($sibling) => $sibling->delete());
+                if (DB::getDriverName() === 'mysql') {
+                    // Eksekusi Stored Procedure arsip lintas kanal (IsDeleted = 1, Status = 0, deleted_at, LastUpdatedBy)
+                    DB::statement('CALL sp_menu_archive(?, 1, ?)', [$item->id, HasDefaultFields::resolveStaffActor()]);
+                } else {
+                    // Hapus di seluruh kanal via instance model agar event deleted terpanggil untuk setiap baris
+                    MenuItem::where('stock_id', $item->stock_id)
+                        ->get()
+                        ->each(fn ($sibling) => $sibling->delete());
+                }
             } else {
                 $item->delete();
             }

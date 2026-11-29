@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MenuItem;
 use App\Models\RestaurantTable;
+use App\Models\Traits\HasDefaultFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,7 @@ use Illuminate\Validation\ValidationException;
 class ArchiveController extends Controller
 {
     /**
+     * [PRESENTASI ARSIP]: Menampilkan daftar menu & meja yang sudah di-Soft Delete (onlyTrashed)
      * Ambil semua data menu dan meja yang sedang diarsipkan (soft-deleted).
      */
     public function index(): JsonResponse
@@ -51,6 +53,7 @@ class ArchiveController extends Controller
     }
 
     /**
+     * [PRESENTASI TAHAP RESTORE + SP]: Panggil Stored Procedure CALL sp_menu_archive(id, 0, actor) untuk mengaktifkan lagi menu
      * Pulihkan data dari arsip.
      */
     public function restore(Request $request): JsonResponse
@@ -64,10 +67,15 @@ class ArchiveController extends Controller
             if ($data['type'] === 'menu') {
                 $item = MenuItem::onlyTrashed()->lockForUpdate()->findOrFail($data['id']);
                 if ($item->stock_id) {
-                    MenuItem::onlyTrashed()
-                        ->where('stock_id', $item->stock_id)
-                        ->get()
-                        ->each(fn ($sibling) => $sibling->restore());
+                    if (DB::getDriverName() === 'mysql') {
+                        // Eksekusi Stored Procedure pulihkan arsip lintas kanal (IsDeleted = 0, Status = 1, deleted_at = NULL)
+                        DB::statement('CALL sp_menu_archive(?, 0, ?)', [$item->id, HasDefaultFields::resolveStaffActor()]);
+                    } else {
+                        MenuItem::onlyTrashed()
+                            ->where('stock_id', $item->stock_id)
+                            ->get()
+                            ->each(fn ($sibling) => $sibling->restore());
+                    }
                 } else {
                     $item->restore();
                 }
@@ -87,6 +95,7 @@ class ArchiveController extends Controller
     }
 
     /**
+     * [PRESENTASI HAPUS PERMANEN]: Menghapus fisik data dari arsip (forceDelete) setelah demo selesai
      * Hapus data secara permanen dari database.
      */
     public function purge(Request $request): JsonResponse
