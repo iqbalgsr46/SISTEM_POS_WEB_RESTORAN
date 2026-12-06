@@ -38,6 +38,8 @@ class OrderService
                 'customer_phone' => $data['customerPhone'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'status' => OrderStatus::Cooking,
+                'accepted_at' => now(),
+                'cooking_at' => now(),
                 'payment_method' => $data['paymentMethod'],
                 // Payment verification belongs to the future cashier/payment integration.
                 'payment_status' => 'PENDING',
@@ -52,11 +54,31 @@ class OrderService
             $order->update(['ticket_number' => $prefix.'-'.str_pad((string) $order->id, 4, '0', STR_PAD_LEFT)]);
             $order->items()->createMany($items);
 
-            $table?->update([
-                'status' => 'occupied',
-                'active_ticket' => $order->ticket_number,
-                'occupied_at' => $table->occupied_at ?? now(),
-            ]);
+            if ($table) {
+                $wasOccupied = $table->status === 'occupied';
+                $table->update([
+                    'status' => 'occupied',
+                    'active_ticket' => $order->ticket_number,
+                    'occupied_at' => $table->occupied_at ?? now(),
+                ]);
+                if (! $wasOccupied) {
+                    DB::table('table_occupancy_logs')->insert([
+                        'restaurant_table_id' => $table->id,
+                        'order_id' => $order->id,
+                        'occupancy_status' => 'occupied',
+                        'guest_count' => $order->guest_count,
+                        'started_at' => now(),
+                        'is_simulation' => (bool) $order->is_simulation,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                        'CompanyCode' => 'ELON01',
+                        'Status' => 1,
+                        'IsDeleted' => 0,
+                        'CreatedBy' => $order->CreatedBy ?? 'SYSTEM',
+                        'CreatedDate' => now(),
+                    ]);
+                }
+            }
 
             return $order->load(['items', 'restaurantTable']);
         }, attempts: 3);
@@ -112,7 +134,21 @@ class OrderService
             }
 
             $wasTerminal = $order->status->isTerminal();
-            $order->update(['status' => $nextStatus]);
+            $updateFields = ['status' => $nextStatus];
+            if ($nextStatus === OrderStatus::Cooking) {
+                $updateFields['accepted_at'] = $order->accepted_at ?? now();
+                $updateFields['cooking_at'] = $order->cooking_at ?? now();
+            } elseif ($nextStatus === OrderStatus::Ready) {
+                $updateFields['accepted_at'] = $order->accepted_at ?? now();
+                $updateFields['cooking_at'] = $order->cooking_at ?? now();
+                $updateFields['ready_at'] = $order->ready_at ?? now();
+            } elseif ($nextStatus === OrderStatus::Completed) {
+                $updateFields['accepted_at'] = $order->accepted_at ?? now();
+                $updateFields['cooking_at'] = $order->cooking_at ?? now();
+                $updateFields['ready_at'] = $order->ready_at ?? now();
+                $updateFields['completed_at'] = $order->completed_at ?? now();
+            }
+            $order->update($updateFields);
             if (in_array($nextStatus, [OrderStatus::Ready, OrderStatus::Completed], true)) {
                 $order->items()->update(['ready' => true]);
             }
@@ -125,6 +161,21 @@ class OrderService
                     'active_ticket' => $remainingOrder?->ticket_number,
                     'occupied_at' => $remainingOrder ? $table->occupied_at : null,
                 ]);
+                if (! $remainingOrder) {
+                    $openLogs = DB::table('table_occupancy_logs')
+                        ->where('restaurant_table_id', $table->id)
+                        ->whereNull('ended_at')
+                        ->get(['id', 'started_at']);
+                    $now = now();
+                    foreach ($openLogs as $log) {
+                        $mins = max(1, (int) round((strtotime((string) $now) - strtotime((string) $log->started_at)) / 60));
+                        DB::table('table_occupancy_logs')->where('id', $log->id)->update([
+                            'ended_at' => $now,
+                            'duration_minutes' => $mins,
+                            'updated_at' => $now,
+                        ]);
+                    }
+                }
             }
 
             return $order->load(['items', 'restaurantTable']);

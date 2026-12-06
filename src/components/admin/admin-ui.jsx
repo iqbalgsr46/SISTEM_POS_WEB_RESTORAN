@@ -13,8 +13,8 @@ export function AdminShell({ title, description, children, action }) {
   return <section className="min-w-0 space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-base font-semibold tracking-tight text-slate-800">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">{description}</p>}
+        <h1 className="text-base font-semibold tracking-tight text-slate-800 dark:text-white">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500 dark:text-slate-400">{description}</p>}
       </div>
       {action && <div className="flex max-w-full flex-wrap items-center gap-2">{action}</div>}
     </div>
@@ -40,7 +40,7 @@ export function Field({ label, children, hint, className = '' }) {
 }
 
 export function EmptyState({ children }) {
-  return <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-5 py-8 text-center text-xs text-neutral-500">{children}</div>;
+  return <div className="rounded-xl border border-dashed border-neutral-300 dark:border-slate-700 bg-white dark:bg-slate-900/60 px-5 py-8 text-center text-xs text-neutral-500 dark:text-slate-400">{children}</div>;
 }
 
 export function useAdminResource(path) {

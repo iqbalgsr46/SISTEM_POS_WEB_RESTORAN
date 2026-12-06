@@ -19,6 +19,9 @@ return new class extends Migration
 
     public function up(): void
     {
+        if (DB::getDriverName() !== 'mysql') {
+            return;
+        }
         if (! Schema::hasTable('menu_item_histories')) {
             Schema::create('menu_item_histories', function (Blueprint $table) {
                 $table->id();
@@ -70,6 +73,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() !== 'mysql') {
+            return;
+        }
         DB::unprepared('DROP TRIGGER IF EXISTS menu_items_ai_audit');
         DB::unprepared('DROP TRIGGER IF EXISTS menu_items_au_audit');
         Schema::dropIfExists('menu_item_histories');

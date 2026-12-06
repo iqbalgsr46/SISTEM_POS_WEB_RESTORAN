@@ -16,14 +16,23 @@ class Order extends Model
 
     protected $fillable = [
         'public_id', 'ticket_number', 'source', 'restaurant_table_id', 'customer_name',
-        'customer_phone', 'notes', 'status', 'payment_method', 'payment_status',
-        'subtotal', 'service_fee', 'tax_amount', 'total_amount',
+        'customer_phone', 'guest_count', 'notes', 'cancel_reason', 'status', 'payment_method', 'payment_status',
+        'subtotal', 'service_fee', 'tax_amount', 'total_amount', 'refund_amount', 'is_simulation',
+        'accepted_at', 'cooking_at', 'ready_at', 'completed_at',
         'CompanyCode', 'Status', 'IsDeleted', 'CreatedBy', 'CreatedDate', 'LastUpdatedBy', 'LastUpdatedDate',
     ];
 
     protected function casts(): array
     {
-        return ['source' => OrderSource::class, 'status' => OrderStatus::class];
+        return [
+            'source' => OrderSource::class,
+            'status' => OrderStatus::class,
+            'is_simulation' => 'boolean',
+            'accepted_at' => 'datetime',
+            'cooking_at' => 'datetime',
+            'ready_at' => 'datetime',
+            'completed_at' => 'datetime',
+        ];
     }
 
     public function items(): HasMany
