@@ -4,6 +4,9 @@ import ExcelJS from 'exceljs';
 import { buildRingkasanWorkbook, buildRingkasanFilename } from './ringkasan-excel-export';
 import { buildRingkasanCsvContent, buildRingkasanReportFilename } from './ringkasan-csv-export';
 import { buildRingkasanPdfBytes } from './ringkasan-pdf-export';
+import { buildPenjualanWorkbook, buildPenjualanFilename } from './penjualan-excel-export';
+import { buildPenjualanCsvContent } from './penjualan-csv-export';
+import { buildPenjualanPdfBytes } from './penjualan-pdf-export';
 
 import { loadLogoJpegBytes, triggerDownload } from './report-formatters';
 
@@ -467,7 +470,66 @@ const SECTION_EXPORT_HANDLERS = {
       return 'Export PDF Ringkasan berhasil diunduh.';
     },
   },
+  penjualan: {
+    xlsx: async ({ period, filters, meta, data, exportedBy }) => {
+      await exportPenjualanExcel({ period, filters, meta, data, exportedBy });
+      return 'Export Excel Penjualan (02_Penjualan) berhasil diunduh.';
+    },
+    csv: ({ period, filters, meta, data }) => {
+      exportPenjualanCsv({ period, filters, meta, data });
+      return 'Export CSV Penjualan berhasil diunduh.';
+    },
+    pdf: async ({ period, filters, meta, data, exportedBy }) => {
+      await exportPenjualanPdf({ period, filters, meta, data, exportedBy });
+      return 'Export PDF Penjualan berhasil diunduh.';
+    },
+  },
 };
+
+export async function exportPenjualanExcel({
+  period,
+  filters,
+  meta,
+  data,
+  exportedBy = 'Administrator POS',
+}) {
+  let logoBuffer = null;
+  try {
+    const res = await fetch('/images/icon-dinein-bowl.png');
+    if (res.ok) logoBuffer = await res.arrayBuffer();
+  } catch {
+    logoBuffer = null;
+  }
+  const wb = await buildPenjualanWorkbook({ period, filters, meta, data, exportedBy, logoBuffer });
+  const buffer = await wb.xlsx.writeBuffer();
+  triggerDownload(
+    new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    buildPenjualanFilename(period, 'xlsx')
+  );
+}
+
+export function exportPenjualanCsv({ period, filters, meta, data }) {
+  const csvContent = buildPenjualanCsvContent({ period, filters, meta, data });
+  triggerDownload(
+    new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }),
+    buildPenjualanFilename(period, 'csv')
+  );
+}
+
+export async function exportPenjualanPdf({
+  period,
+  filters,
+  meta,
+  data,
+  exportedBy = 'Administrator POS',
+}) {
+  const logoJpeg = await loadLogoJpegBytes('/images/icon-dinein-bowl.png');
+  const pdfBytes = buildPenjualanPdfBytes({ period, filters, meta, data, exportedBy, logoJpeg });
+  triggerDownload(
+    new Blob([pdfBytes], { type: 'application/pdf' }),
+    buildPenjualanFilename(period, 'pdf')
+  );
+}
 
 export async function exportSectionReport(
   activeTab,
