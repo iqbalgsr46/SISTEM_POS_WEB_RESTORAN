@@ -7,6 +7,9 @@ import { buildRingkasanPdfBytes } from './ringkasan-pdf-export';
 import { buildPenjualanWorkbook, buildPenjualanFilename } from './penjualan-excel-export';
 import { buildPenjualanCsvContent } from './penjualan-csv-export';
 import { buildPenjualanPdfBytes } from './penjualan-pdf-export';
+import { buildTransaksiWorkbook, buildTransaksiFilename } from './transaksi-excel-export';
+import { buildTransaksiCsvContent } from './transaksi-csv-export';
+import { buildTransaksiPdfBytes } from './transaksi-pdf-export';
 
 import { loadLogoJpegBytes, triggerDownload } from './report-formatters';
 
@@ -484,6 +487,20 @@ const SECTION_EXPORT_HANDLERS = {
       return 'Export PDF Penjualan berhasil diunduh.';
     },
   },
+  transaksi: {
+    xlsx: async ({ period, filters, meta, data, exportedBy }) => {
+      await exportTransaksiExcel({ period, filters, meta, data, exportedBy });
+      return 'Export Excel Transaksi (4 worksheet) berhasil diunduh.';
+    },
+    csv: ({ period, meta, data }) => {
+      exportTransaksiCsv({ period, meta, data });
+      return 'Export CSV Transaksi berhasil diunduh.';
+    },
+    pdf: async ({ period, filters, meta, data, exportedBy }) => {
+      await exportTransaksiPdf({ period, filters, meta, data, exportedBy });
+      return 'Export PDF Transaksi berhasil diunduh.';
+    },
+  },
 };
 
 export async function exportPenjualanExcel({
@@ -528,6 +545,51 @@ export async function exportPenjualanPdf({
   triggerDownload(
     new Blob([pdfBytes], { type: 'application/pdf' }),
     buildPenjualanFilename(period, 'pdf')
+  );
+}
+
+export async function exportTransaksiExcel({
+  period,
+  filters,
+  meta,
+  data,
+  exportedBy = 'Administrator POS',
+}) {
+  let logoBuffer = null;
+  try {
+    const res = await fetch('/images/icon-dinein-bowl.png');
+    if (res.ok) logoBuffer = await res.arrayBuffer();
+  } catch {
+    logoBuffer = null;
+  }
+  const wb = await buildTransaksiWorkbook({ period, filters, meta, data, exportedBy, logoBuffer });
+  const buffer = await wb.xlsx.writeBuffer();
+  triggerDownload(
+    new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    buildTransaksiFilename(period, meta, 'xlsx')
+  );
+}
+
+export function exportTransaksiCsv({ period, meta, data }) {
+  const csvContent = buildTransaksiCsvContent({ data });
+  triggerDownload(
+    new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }),
+    buildTransaksiFilename(period, meta, 'csv')
+  );
+}
+
+export async function exportTransaksiPdf({
+  period,
+  filters,
+  meta,
+  data,
+  exportedBy = 'Administrator POS',
+}) {
+  const logoJpeg = await loadLogoJpegBytes('/images/icon-dinein-bowl.png');
+  const pdfBytes = buildTransaksiPdfBytes({ period, filters, meta, data, exportedBy, logoJpeg });
+  triggerDownload(
+    new Blob([pdfBytes], { type: 'application/pdf' }),
+    buildTransaksiFilename(period, meta, 'pdf')
   );
 }
 

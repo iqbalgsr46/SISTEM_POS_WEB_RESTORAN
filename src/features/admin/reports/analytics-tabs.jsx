@@ -36,6 +36,7 @@ import {
 } from '@/features/admin/reports/analytics-ui';
 import { AnalyticsSummaryView } from '@/features/admin/reports/analytics-summary-view';
 import { AnalyticsSalesView } from '@/features/admin/reports/analytics-sales-view';
+import { AnalyticsTransactionsView } from '@/features/admin/reports/analytics-transactions-view';
 
 export const REPORT_TABS = [
   { id: 'ringkasan', label: 'Ringkasan', fullLabel: 'Ringkasan Laporan', icon: LayoutGrid },
@@ -258,6 +259,18 @@ export function AnalyticsTabView({
   if (tab === 'penjualan') {
     return (
       <AnalyticsSalesView
+        data={data}
+        hasCompare={hasCompare}
+        loading={loading}
+        error={error}
+        tableControls={tableControls}
+      />
+    );
+  }
+
+  if (tab === 'transaksi') {
+    return (
+      <AnalyticsTransactionsView
         data={data}
         hasCompare={hasCompare}
         loading={loading}
