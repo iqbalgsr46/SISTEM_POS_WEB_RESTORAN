@@ -1,5 +1,5 @@
-import AdminWorkspace from '@/features/admin/admin-workspace';
+import OperationalDashboard from '@/features/admin/operational-dashboard';
 
 export default function AdminPage() {
-  return <AdminWorkspace />;
+  return <OperationalDashboard />;
 }

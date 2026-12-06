@@ -29,6 +29,10 @@ class OrderResource extends JsonResource
             'taxAmount' => $this->tax_amount,
             'totalAmount' => $this->total_amount,
             'createdAt' => $this->created_at->toISOString(),
+            'acceptedAt' => $this->accepted_at?->toISOString(),
+            'cookingAt' => $this->cooking_at?->toISOString(),
+            'readyAt' => $this->ready_at?->toISOString(),
+            'completedAt' => $this->completed_at?->toISOString(),
             'elapsedSeconds' => $elapsed,
             'slaStatus' => $elapsed > 720 ? 'red' : ($elapsed > 360 ? 'yellow' : 'green'),
             'items' => $this->items->map(fn ($item) => [

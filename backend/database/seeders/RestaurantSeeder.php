@@ -15,7 +15,7 @@ class RestaurantSeeder extends Seeder
         $catalog = json_decode(file_get_contents(database_path('seeders/data/menu.json')), true, flags: JSON_THROW_ON_ERROR);
 
         DB::transaction(function () use ($catalog) {
-            foreach (range(1, 16) as $number) {
+            foreach (range(1, 30) as $number) {
                 RestaurantTable::withTrashed()->firstOrCreate(['number' => str_pad((string) $number, 2, '0', STR_PAD_LEFT)]);
             }
 

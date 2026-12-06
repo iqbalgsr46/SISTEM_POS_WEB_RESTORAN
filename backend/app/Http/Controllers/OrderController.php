@@ -23,7 +23,7 @@ class OrderController extends Controller
             'date' => ['sometimes', 'date_format:Y-m-d'],
             'status' => ['sometimes', Rule::in(['active', ...array_column(OrderStatus::cases(), 'value')])],
         ]);
-        $query = Order::query()->with(['items', 'restaurantTable']);
+        $query = Order::query()->with(['items', 'restaurantTable'])->where('is_simulation', false);
 
         if (isset($filters['id'])) {
             // Only middleware-approved staff may resolve human-readable tickets.

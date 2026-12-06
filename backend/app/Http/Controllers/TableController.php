@@ -57,12 +57,45 @@ class TableController extends Controller
                 throw ValidationException::withMessages(['status' => 'Selesaikan pesanan aktif sebelum mengosongkan meja.']);
             }
 
+            $wasOccupied = $table->status === 'occupied';
             $table->status = $data['status'];
             if ($data['status'] !== 'occupied') {
                 $table->active_ticket = null;
                 $table->occupied_at = null;
+            } else {
+                $table->occupied_at = $table->occupied_at ?? now();
             }
             $table->save();
+
+            if (! $wasOccupied && $data['status'] === 'occupied') {
+                DB::table('table_occupancy_logs')->insert([
+                    'restaurant_table_id' => $table->id,
+                    'occupancy_status' => 'occupied',
+                    'started_at' => now(),
+                    'is_simulation' => false,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                    'CompanyCode' => 'ELON01',
+                    'Status' => 1,
+                    'IsDeleted' => 0,
+                    'CreatedBy' => 'CASHIER',
+                    'CreatedDate' => now(),
+                ]);
+            } elseif ($wasOccupied && $data['status'] !== 'occupied') {
+                $openLogs = DB::table('table_occupancy_logs')
+                    ->where('restaurant_table_id', $table->id)
+                    ->whereNull('ended_at')
+                    ->get(['id', 'started_at']);
+                $now = now();
+                foreach ($openLogs as $log) {
+                    $mins = max(1, (int) round((strtotime((string) $now) - strtotime((string) $log->started_at)) / 60));
+                    DB::table('table_occupancy_logs')->where('id', $log->id)->update([
+                        'ended_at' => $now,
+                        'duration_minutes' => $mins,
+                        'updated_at' => $now,
+                    ]);
+                }
+            }
 
             return $table;
         });

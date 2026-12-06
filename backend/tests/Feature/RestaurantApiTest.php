@@ -170,7 +170,7 @@ class RestaurantApiTest extends TestCase
         $this->assertSame('mie', $menu[0]['id']);
         $this->assertSame('dine_in-elon-dark-matter', $menu[0]['items'][0]['id']);
         $this->assertTrue($menu[0]['items'][0]['available']);
-        $this->getJson('/api/tables')->assertOk()->assertJsonCount(16)->assertJsonPath('0.number', '01');
+        $this->getJson('/api/tables')->assertOk()->assertJsonCount(30)->assertJsonPath('0.number', '01');
         $this->getJson('/api/stock')->assertOk()->assertJsonStructure([['id', 'name', 'category', 'available']]);
         $this->getJson('/api/menu?channel=invalid')->assertUnprocessable();
     }
