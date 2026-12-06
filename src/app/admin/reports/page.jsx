@@ -1,41 +1,374 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { AdminShell, EmptyState, Feedback, money, useAdminResource } from '@/components/admin/admin-ui';
-import { CompactTable, CompactField, cellClass, headClass, compactButton, compactInput } from '@/components/admin/admin-compact';
-import { jakartaDate, summarizeOrders } from '@/features/admin/admin-data.mjs';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BarChart3 } from 'lucide-react';
+import { AdminShell, Feedback } from '@/components/admin/admin-ui';
+import { requestRestaurant } from '@/lib/restaurant-api';
+import { AnalyticsDetailDrawer } from '@/features/admin/reports/analytics-ui';
+import {
+  AnalyticsTabView,
+  getTabColumns,
+  getTabKpisForExport,
+  REPORT_TABS,
+} from '@/features/admin/reports/analytics-tabs';
+import { AnalyticsFilterToolbar } from '@/features/admin/reports/analytics-filter-toolbar';
+import {
+  createDefaultContextualFilters,
+  createDefaultGlobalFilters,
+  TAB_CONTEXTUAL_KEYS,
+} from '@/features/admin/reports/report-formatters';
+import { exportSectionReport } from '@/features/admin/reports/analytics-export';
 
-function ReportSummary({ report }) {
-  return <dl aria-label="Ringkasan laporan" className="grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-    {[['Pendapatan lunas', money(report.revenue)], ['Transaksi lunas', report.paidCount], ['Rata-rata transaksi', money(report.paidCount ? Math.round(report.revenue / report.paidCount) : 0)]].map(([label, value]) => <div key={label} className="px-3 py-3"><dt className="text-[11px] text-slate-500">{label}</dt><dd className="mt-1 text-base font-medium tabular-nums tracking-tight text-slate-900">{value}</dd></div>)}
-  </dl>;
+const GLOBAL_KEYS = ['preset', 'start', 'end', 'compare', 'compareStart', 'compareEnd'];
+
+function pickRelevantContextual(tab, ctxObj) {
+  const keys = TAB_CONTEXTUAL_KEYS[tab] || [];
+  const defaults = createDefaultContextualFilters();
+  const out = {};
+  keys.forEach((k) => {
+    out[k] = ctxObj?.[k] ?? defaults[k];
+  });
+  return out;
 }
 
 export default function ReportsAdminPage() {
-  const resource = useAdminResource('orders');
-  const loadedOnce = useRef(false);
+  const [activeTab, setActiveTab] = useState('ringkasan');
+  const [mode, setMode] = useState('production');
+
+  // Centralized Persistent Global Filter State (applied vs draft)
+  const [appliedGlobal, setAppliedGlobal] = useState(() => createDefaultGlobalFilters());
+  const [draftGlobal, setDraftGlobal] = useState(() => createDefaultGlobalFilters());
+
+  // Per-Section Contextual Filter State (applied vs draft)
+  const [appliedCtxByTab, setAppliedCtxByTab] = useState({});
+  const [draftCtxByTab, setDraftCtxByTab] = useState({});
+
+  // Table state
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('');
+  const [sortDir, setSortDir] = useState('desc');
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(15);
+
+  // Data & UI state
+  const [response, setResponse] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [drawerState, setDrawerState] = useState({ open: false, row: null, columns: [] });
+
+  const reqSeq = useRef(0);
+  const abortRef = useRef(null);
+  const contentRef = useRef(null);
+
+  const appliedFiltersForTab = useMemo(() => {
+    const ctx = { ...createDefaultContextualFilters(), ...(appliedCtxByTab[activeTab] || {}) };
+    return { ...appliedGlobal, ...ctx };
+  }, [appliedGlobal, appliedCtxByTab, activeTab]);
+
+  const draftFiltersForTab = useMemo(() => {
+    const ctx = { ...createDefaultContextualFilters(), ...(draftCtxByTab[activeTab] || appliedCtxByTab[activeTab] || {}) };
+    return { ...draftGlobal, ...ctx };
+  }, [draftGlobal, draftCtxByTab, appliedCtxByTab, activeTab]);
+
+  const hasUnappliedChanges = useMemo(() => {
+    const gChanged = GLOBAL_KEYS.some((k) => draftGlobal[k] !== appliedGlobal[k]);
+    if (gChanged) return true;
+    const keys = TAB_CONTEXTUAL_KEYS[activeTab] || [];
+    return keys.some((k) => draftFiltersForTab[k] !== appliedFiltersForTab[k]);
+  }, [draftGlobal, appliedGlobal, activeTab, draftFiltersForTab, appliedFiltersForTab]);
+
+  const buildParams = useCallback(
+    (globalObj, ctxObj, tabOverride = activeTab, modeOverride = mode, isExport = false, pageOverride = page) => {
+      const relevantCtx = pickRelevantContextual(tabOverride, ctxObj);
+      const effectiveSearch =
+        tabOverride === 'menu' && relevantCtx.menuName
+          ? relevantCtx.menuName
+          : search.trim();
+
+      const params = new URLSearchParams({
+        view: 'analytics',
+        tab: tabOverride,
+        preset: globalObj.preset,
+        compare: globalObj.compare,
+        mode: modeOverride,
+        sort_dir: sortDir,
+        page: String(pageOverride),
+        per_page: String(perPage),
+      });
+
+      if (globalObj.preset === 'custom') {
+        params.set('start', globalObj.start);
+        params.set('end', globalObj.end);
+      }
+      if (globalObj.compare === 'custom') {
+        params.set('compare_start', globalObj.compareStart);
+        params.set('compare_end', globalObj.compareEnd);
+      }
+      if (relevantCtx.orderType && relevantCtx.orderType !== 'ALL') params.set('order_type', relevantCtx.orderType);
+      if (relevantCtx.paymentMethod && relevantCtx.paymentMethod !== 'ALL') params.set('payment_method', relevantCtx.paymentMethod);
+      if (relevantCtx.status && relevantCtx.status !== 'ALL') params.set('status', relevantCtx.status);
+      if (relevantCtx.paymentStatus && relevantCtx.paymentStatus !== 'ALL') params.set('payment_status', relevantCtx.paymentStatus);
+      if (relevantCtx.category && relevantCtx.category !== 'ALL') params.set('category', relevantCtx.category);
+      if (relevantCtx.tableNumber && relevantCtx.tableNumber !== 'ALL') params.set('table_number', relevantCtx.tableNumber);
+      if (relevantCtx.slaStatus && relevantCtx.slaStatus !== 'ALL') params.set('sla_status', relevantCtx.slaStatus);
+      if (relevantCtx.cashier) params.set('cashier', relevantCtx.cashier);
+      if (effectiveSearch) params.set('search', effectiveSearch);
+      if (sortBy) params.set('sort_by', sortBy);
+      if (isExport) params.set('export', '1');
+      return params;
+    },
+    [activeTab, mode, page, perPage, search, sortBy, sortDir]
+  );
+
+  const fetchWithFilters = useCallback(
+    async (globalObj, ctxObj, tabToUse = activeTab, modeToUse = mode, pageToUse = page) => {
+      if (abortRef.current) {
+        abortRef.current.abort();
+      }
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const seq = ++reqSeq.current;
+      setLoading(true);
+      setError('');
+      try {
+        const params = buildParams(globalObj, ctxObj, tabToUse, modeToUse, false, pageToUse);
+        const data = await requestRestaurant(`reports?${params.toString()}`, { signal: controller.signal });
+        if (seq !== reqSeq.current) return false;
+        setResponse(data);
+        return true;
+      } catch (err) {
+        if (err?.name === 'AbortError') return false;
+        if (seq === reqSeq.current) {
+          setError(err.message || 'Gagal memuat data laporan.');
+        }
+        return false;
+      } finally {
+        if (seq === reqSeq.current) setLoading(false);
+      }
+    },
+    [activeTab, mode, page, buildParams]
+  );
+
   useEffect(() => {
-    if (!resource.loading && !resource.error) loadedOnce.current = true;
-  }, [resource.loading, resource.error]);
-  const { reload, busy, loading } = resource;
-  useEffect(() => {
-    if (busy || loading) return;
-    const interval = setInterval(reload, 30000);
-    return () => clearInterval(interval);
-  }, [reload, busy, loading]);
-  const [start, setStart] = useState(jakartaDate());
-  const [end, setEnd] = useState(jakartaDate());
-  const validRange = Boolean(start && end && start <= end && (new Date(end) - new Date(start)) / 86400000 <= 366);
-  const report = (!resource.loading || loadedOnce.current) && !resource.error && validRange ? summarizeOrders(resource.data, start, end) : null;
-  return <AdminShell title="Laporan" description="Ringkasan transaksi lunas berdasarkan tanggal Jakarta (WIB)." action={<button className={compactButton} disabled={resource.loading || resource.busy} onClick={resource.reload}>Muat ulang</button>}>
-    <div className="flex flex-wrap items-end gap-2.5"><CompactField label="Dari"><input type="date" aria-label="Tanggal mulai" className={compactInput} value={start} onChange={event => setStart(event.target.value)} /></CompactField><CompactField label="Sampai"><input type="date" aria-label="Tanggal akhir" className={compactInput} value={end} onChange={event => setEnd(event.target.value)} /></CompactField><button type="button" className={compactButton} onClick={() => { setStart(jakartaDate()); setEnd(jakartaDate()); }}>Hari ini</button><span className="pb-2 text-[11px] text-slate-500">Rentang maksimal 366 hari</span></div>
-    {!validRange && <p role="alert" className="text-xs text-red-700">Pilih tanggal awal dan akhir berurutan dengan selisih maksimal 366 hari.</p>}
-    {(resource.loading || resource.error || resource.message) && <Feedback {...resource} />}
-    {report && <>
-      <ReportSummary report={report} />
-      {!report.orders.length && <EmptyState>Tidak ada pesanan pada rentang ini. Nilai pendapatan tetap nol.</EmptyState>}
-      <CompactTable label="Pendapatan lunas per tanggal" className="min-w-[380px]"><thead className="border-b border-[#F0F2F6] bg-[#F8F9FE]"><tr><th scope="col" className="w-12 px-4 py-3 font-medium text-slate-500">No</th><th scope="col" className={headClass}>Tanggal (WIB)</th><th scope="col" className={`${headClass} text-right`}>Pendapatan lunas</th></tr></thead><tbody className="divide-y divide-[#F0F2F6]">{report.daily.map((day, index) => <tr key={day.date} className={`${index % 2 === 1 ? 'bg-[#F8F9FE]' : 'bg-white'} hover:bg-[#EEF1FA] transition-colors border-t border-[#F0F2F6]`}><td className="w-12 px-4 py-3.5 font-medium text-slate-400 tabular-nums">{index + 1}</td><th scope="row" className={`${cellClass} font-normal text-slate-700`}>{day.date}</th><td className={`${cellClass} text-right tabular-nums text-slate-800 font-semibold`}>{money(day.revenue)}</td></tr>)}</tbody><tfoot className="border-t border-[#F0F2F6] bg-[#F8F9FE]"><tr><th scope="row" colSpan={2} className={`${cellClass} font-medium`}>Total</th><td className={`${cellClass} text-right font-medium tabular-nums`}>{money(report.revenue)}</td></tr></tfoot></CompactTable>
-    </>}
-    <p className="text-[11px] leading-5 text-slate-500">Sumber: pesanan server. Hanya pembayaran lunas yang dihitung; pesanan dibatalkan tidak dimasukkan. Filter tanggal diterapkan otomatis tanpa mengubah data.</p>
-  </AdminShell>;
+    fetchWithFilters(appliedGlobal, appliedFiltersForTab, activeTab, mode, page);
+  }, [appliedGlobal, appliedFiltersForTab, activeTab, mode, page, perPage, sortBy, sortDir, search, fetchWithFilters]);
+
+  const handleChangeFilter = useCallback(
+    (patch) => {
+      const globalPatch = {};
+      const ctxPatch = {};
+      Object.entries(patch).forEach(([k, v]) => {
+        if (GLOBAL_KEYS.includes(k)) globalPatch[k] = v;
+        else ctxPatch[k] = v;
+      });
+      if (Object.keys(globalPatch).length > 0) {
+        setDraftGlobal((prev) => ({ ...prev, ...globalPatch }));
+      }
+      if (Object.keys(ctxPatch).length > 0) {
+        setDraftCtxByTab((prev) => ({
+          ...prev,
+          [activeTab]: { ...(prev[activeTab] || appliedCtxByTab[activeTab] || {}), ...ctxPatch },
+        }));
+      }
+    },
+    [activeTab, appliedCtxByTab]
+  );
+
+  const handleApplyFilters = useCallback(() => {
+    setPage(1);
+    setAppliedGlobal(draftGlobal);
+    setAppliedCtxByTab((prev) => ({
+      ...prev,
+      [activeTab]: { ...(draftCtxByTab[activeTab] || prev[activeTab] || {}) },
+    }));
+    setError('');
+  }, [draftGlobal, draftCtxByTab, activeTab]);
+
+  const handleResetFilters = useCallback(() => {
+    const defGlobal = createDefaultGlobalFilters();
+    const defCtx = createDefaultContextualFilters();
+    setPage(1);
+    setAppliedGlobal(defGlobal);
+    setDraftGlobal(defGlobal);
+    setAppliedCtxByTab((prev) => ({ ...prev, [activeTab]: defCtx }));
+    setDraftCtxByTab((prev) => ({ ...prev, [activeTab]: defCtx }));
+    setError('');
+  }, [activeTab]);
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    // Keep appliedGlobal persistent across tabs; restore draftGlobal to appliedGlobal
+    setDraftGlobal(appliedGlobal);
+    setDraftCtxByTab((prev) => ({
+      ...prev,
+      [tabId]: { ...(appliedCtxByTab[tabId] || createDefaultContextualFilters()) },
+    }));
+    setPage(1);
+    setSortBy('');
+    setSearch('');
+    setError('');
+    setMessage('');
+  };
+
+  const handleRefresh = () => {
+    fetchWithFilters(appliedGlobal, appliedFiltersForTab, activeTab, mode, page);
+  };
+
+  const handleExport = async (format) => {
+    if (exporting) return;
+    setExporting(true);
+    setError('');
+    setMessage('');
+
+    try {
+      // Export always uses APPLIED filters, never unapplied draft
+      const params = buildParams(appliedGlobal, appliedFiltersForTab, activeTab, mode, true, 1);
+      const fullRes = await requestRestaurant(`reports?${params.toString()}`);
+      const tabObj = REPORT_TABS.find((t) => t.id === activeTab);
+      const tabTitle = tabObj?.fullLabel || tabObj?.label || 'Laporan';
+      const columns = getTabColumns(activeTab);
+      const rows = fullRes?.data?.table?.rows || [];
+      const kpis = getTabKpisForExport(activeTab, fullRes?.data);
+
+      const filterParts = [
+        `Mode=${mode === 'simulation' ? 'Simulasi' : 'Produksi'}`,
+        appliedFiltersForTab.orderType !== 'ALL' ? `Jenis=${appliedFiltersForTab.orderType}` : null,
+        appliedFiltersForTab.paymentMethod !== 'ALL' ? `Metode=${appliedFiltersForTab.paymentMethod}` : null,
+        appliedFiltersForTab.status !== 'ALL' ? `Status=${appliedFiltersForTab.status}` : null,
+        appliedFiltersForTab.category !== 'ALL' ? `Kategori=${appliedFiltersForTab.category}` : null,
+        appliedFiltersForTab.tableNumber !== 'ALL' ? `Meja=${appliedFiltersForTab.tableNumber}` : null,
+        search.trim() ? `Cari="${search.trim()}"` : null,
+      ]
+        .filter(Boolean)
+        .join(', ');
+
+      const successMsg = await exportSectionReport(activeTab, format, {
+        fullRes,
+        filters: appliedFiltersForTab,
+        tabTitle,
+        columns,
+        rows,
+        kpis,
+        filterSummary: filterParts,
+        exportedBy: 'Administrator POS',
+      });
+      setMessage(successMsg);
+    } catch (err) {
+      setError(err.message || `Gagal mengekspor laporan ${format.toUpperCase()}.`);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const meta = response?.meta || {};
+  const periodInfo = response?.period || {};
+  const hasCompare = appliedGlobal.compare !== 'none' && Boolean(periodInfo.compareStart);
+
+  return (
+    <AdminShell>
+      <div className="min-w-0 max-w-full space-y-4">
+        {/* 1. HEADER REPORT */}
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/50">
+              <BarChart3 size={22} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Report &amp; Analytics
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Pusat laporan dan analisis performa bisnis Mie Elon Musk
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => { setMode('production'); setPage(1); }}
+                className={`rounded-lg px-3.5 py-1.5 font-semibold transition-colors duration-150 ${
+                  mode === 'production'
+                    ? 'bg-gradient-to-r from-[#059669] to-[#047857] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Produksi
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode('simulation'); setPage(1); }}
+                className={`rounded-lg px-3.5 py-1.5 font-semibold transition-colors duration-150 ${
+                  mode === 'simulation'
+                    ? 'bg-gradient-to-r from-[#059669] to-[#047857] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Simulasi
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {(error || message) && <Feedback error={error} message={message} loading={false} />}
+
+        {/* 2 & 3. STICKY NAVIGATION + NORMAL-FLOW FILTER TOOLBAR */}
+        <AnalyticsFilterToolbar
+          activeTab={activeTab}
+          onSelectTab={handleTabChange}
+          filters={draftFiltersForTab}
+          onChangeFilter={handleChangeFilter}
+          onApplyFilters={handleApplyFilters}
+          onResetFilters={handleResetFilters}
+          onRefresh={handleRefresh}
+          onExport={handleExport}
+          hasUnappliedChanges={hasUnappliedChanges}
+          loading={loading}
+          exporting={exporting}
+          meta={meta}
+        />
+
+        {/* 4. ACTIVE TAB CONTENT */}
+        <div
+          key={activeTab}
+          ref={contentRef}
+          className="min-w-0 max-w-full animate-in fade-in duration-200 motion-reduce:animate-none"
+        >
+          <AnalyticsTabView
+            tab={activeTab}
+            data={response?.data}
+            hasCompare={hasCompare}
+            loading={loading}
+            error={error}
+            tableControls={{
+              search,
+              onSearchChange: (val) => { setSearch(val); setPage(1); },
+              sortBy,
+              sortDir,
+              onSortChange: (col) => {
+                if (sortBy === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+                else { setSortBy(col); setSortDir('desc'); }
+                setPage(1);
+              },
+              page,
+              perPage,
+              onPageChange: setPage,
+              onPerPageChange: (n) => { setPerPage(n); setPage(1); },
+            }}
+            onOpenRow={(row, columns) => setDrawerState({ open: true, row, columns })}
+          />
+        </div>
+
+        <AnalyticsDetailDrawer
+          open={drawerState.open}
+          row={drawerState.row}
+          columns={drawerState.columns}
+          onClose={() => setDrawerState((s) => ({ ...s, open: false }))}
+        />
+      </div>
+    </AdminShell>
+  );
 }

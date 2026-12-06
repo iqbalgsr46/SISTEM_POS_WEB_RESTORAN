@@ -45,7 +45,7 @@ test('compact routes use legible scoped controls and explicit mutation safeguard
   assert.match(compact, /tabIndex=\{0\}/);
   assert.match(compact, /<caption/);
   assert.doesNotMatch(compact, /zoom|scale\(|text-\[(8|9|10)px\]/);
-  for (const route of ['stock', 'tables', 'accounts', 'reports']) {
+  for (const route of ['stock', 'tables', 'accounts']) {
     const source = read(`src/app/admin/${route}/page.jsx`);
     assert.match(source, /<CompactTable/);
     assert.match(source, /scope="col"/);
@@ -67,6 +67,29 @@ test('compact routes use legible scoped controls and explicit mutation safeguard
   assert.match(accounts, /window.confirm\(`Nonaktifkan/);
   assert.match(accounts, /session\?\.user\?\.account\?\.id/);
   assert.match(accounts, /account.email === session.user.email/);
-  for (const route of ['stock', 'reports']) assert.match(read(`src/app/admin/${route}/page.jsx`), /setInterval\(reload, 30000\)/);
-  assert.match(read('src/app/admin/reports/page.jsx'), /loadedOnce.current\) && !resource.error && validRange/);
+  assert.match(read('src/app/admin/stock/page.jsx'), /setInterval\(reload, 30000\)/);
+});
+
+test('reports analytics route uses semantic AnalyticsDataTable, filter toolbar, feedback, and accessibility controls', () => {
+  const reportsPage = read('src/app/admin/reports/page.jsx');
+  assert.match(reportsPage, /<AdminShell/);
+  assert.match(reportsPage, /<Feedback/);
+  assert.match(reportsPage, /<AnalyticsFilterToolbar/);
+  assert.match(reportsPage, /<AnalyticsTabView/);
+  assert.match(reportsPage, /AbortController/);
+  assert.match(reportsPage, /handleApplyFilters/);
+  assert.match(reportsPage, /handleResetFilters/);
+  assert.doesNotMatch(reportsPage, /AdminWorkspace/);
+
+  const analyticsUi = read('src/features/admin/reports/analytics-ui.jsx');
+  assert.match(analyticsUi, /<table/);
+  assert.match(analyticsUi, /scope="col"/);
+  assert.match(analyticsUi, /animate-pulse/);
+  assert.match(analyticsUi, /Tidak ada data/);
+  assert.match(analyticsUi, /error \?/);
+  assert.match(analyticsUi, /aria-label=/);
+
+  const toolbar = read('src/features/admin/reports/analytics-filter-toolbar.jsx');
+  assert.match(toolbar, /Terapkan/);
+  assert.match(toolbar, /Reset/);
 });
