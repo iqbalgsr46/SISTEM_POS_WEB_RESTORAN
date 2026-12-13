@@ -15,7 +15,7 @@ test('upload route enforces origin protection and admin authorization', () => {
 
 test('menu admin page integrates file upload and preview components', () => {
   assert.match(menuPageSource, /handleFileUpload/);
-  assert.match(menuPageSource, /fetch\('\/api\/upload'/);
+  assert.match(menuPageSource, /fetch\(["']\/api\/upload["']/);
   assert.match(menuPageSource, /type="file"/);
   assert.match(menuPageSource, /Ganti/);
   assert.match(menuPageSource, /Hapus/);

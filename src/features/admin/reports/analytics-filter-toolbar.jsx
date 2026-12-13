@@ -3,11 +3,11 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
-  Check,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
   RotateCcw,
+  SlidersHorizontal,
   TrendingUp,
 } from 'lucide-react';
 import { jakartaDate } from '@/features/admin/admin-data.mjs';
@@ -209,11 +209,9 @@ export const AnalyticsFilterToolbar = memo(function AnalyticsFilterToolbar({
   onSelectTab,
   filters,
   onChangeFilter,
-  onApplyFilters,
   onResetFilters,
   onRefresh,
   onExport,
-  hasUnappliedChanges = false,
   loading = false,
   exporting = false,
   meta = {},
@@ -238,9 +236,15 @@ export const AnalyticsFilterToolbar = memo(function AnalyticsFilterToolbar({
   const showOrderType = ['ringkasan', 'penjualan', 'transaksi', 'pelayanan', 'pelanggan'].includes(activeTab);
   const showPaymentMethod = ['ringkasan', 'penjualan', 'transaksi', 'pembayaran'].includes(activeTab);
   const showCategory = ['penjualan', 'menu'].includes(activeTab);
+  const hasSectionFilters =
+    showOrderType ||
+    showPaymentMethod ||
+    showCategory ||
+    ['menu', 'transaksi', 'pembayaran', 'meja', 'pelayanan'].includes(activeTab);
+  const activeTabLabel = REPORT_TABS.find((t) => t.id === activeTab)?.label || 'Section';
 
   const selectClass =
-    'h-[38px] rounded-[10px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 transition-[border-color,background-color] duration-150 hover:border-emerald-300 dark:hover:border-emerald-700/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]';
+    'h-[34px] rounded-[9px] border border-amber-200/90 dark:border-amber-800/60 bg-white dark:bg-slate-900 px-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 transition-[border-color,background-color] duration-150 hover:border-amber-400 dark:hover:border-amber-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500';
 
   return (
     <div className="min-w-0 max-w-full space-y-2.5">
@@ -290,20 +294,23 @@ export const AnalyticsFilterToolbar = memo(function AnalyticsFilterToolbar({
         </nav>
       </div>
 
-      {/* Normal-flow Filter Toolbar (scrolls naturally with page, Manual Apply) */}
+      {/* Normal-flow Filter Toolbar (auto-apply on change, visually grouped) */}
       <section
         aria-label="Toolbar Filter Laporan"
         className="flex flex-wrap items-center justify-between gap-2.5 rounded-[14px] border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5 shadow-xs"
       >
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          {/* Periode Laporan */}
-          <div className="inline-flex h-[38px] items-center gap-1.5 rounded-[10px] border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 px-2.5">
-            <Calendar size={13} className="shrink-0 text-[#059669] dark:text-emerald-400" />
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          {/* Grup 1: Filter Global (Periode & Perbandingan) */}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/55 dark:bg-emerald-950/25 px-2.5 py-1.5">
+            <span className="inline-flex items-center gap-1 pr-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              <Calendar size={12} aria-hidden="true" />
+              Periode
+            </span>
             <select
               value={filters.preset}
               onChange={(e) => onChangeFilter({ preset: e.target.value })}
               aria-label="Periode Laporan"
-              className="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none"
+              className="h-[34px] rounded-[9px] border border-emerald-200/90 dark:border-emerald-800/60 bg-white dark:bg-slate-900 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]"
             >
               {PERIOD_PRESETS.map((p) => (
                 <option key={p.id} value={p.id} className="bg-white dark:bg-slate-900">
@@ -311,42 +318,49 @@ export const AnalyticsFilterToolbar = memo(function AnalyticsFilterToolbar({
                 </option>
               ))}
             </select>
+
+            {filters.preset === 'custom' && (
+              <InteractiveDateRangePicker
+                start={filters.start}
+                end={filters.end}
+                onChangeRange={(s, e) => onChangeFilter({ start: s, end: e })}
+                accent="emerald"
+              />
+            )}
+
+            <div className="inline-flex h-[34px] items-center gap-1.5 rounded-[9px] border border-emerald-200/90 dark:border-emerald-800/60 bg-white dark:bg-slate-900 px-2.5">
+              <TrendingUp size={13} className="shrink-0 text-[#2563EB] dark:text-blue-400" />
+              <select
+                value={filters.compare}
+                onChange={(e) => onChangeFilter({ compare: e.target.value })}
+                aria-label="Perbandingan Periode"
+                className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none"
+              >
+                {COMPARE_OPTIONS.map((c) => (
+                  <option key={c.id} value={c.id} className="bg-white dark:bg-slate-900">
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {filters.compare === 'custom' && (
+              <InteractiveDateRangePicker
+                start={filters.compareStart}
+                end={filters.compareEnd}
+                onChangeRange={(s, e) => onChangeFilter({ compareStart: s, compareEnd: e })}
+                accent="blue"
+              />
+            )}
           </div>
 
-          {filters.preset === 'custom' && (
-            <InteractiveDateRangePicker
-              start={filters.start}
-              end={filters.end}
-              onChangeRange={(s, e) => onChangeFilter({ start: s, end: e })}
-              accent="emerald"
-            />
-          )}
-
-          {/* Perbandingan Periode */}
-          <div className="inline-flex h-[38px] items-center gap-1.5 rounded-[10px] border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 px-2.5">
-            <TrendingUp size={13} className="shrink-0 text-[#2563EB] dark:text-blue-400" />
-            <select
-              value={filters.compare}
-              onChange={(e) => onChangeFilter({ compare: e.target.value })}
-              aria-label="Perbandingan Periode"
-              className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none"
-            >
-              {COMPARE_OPTIONS.map((c) => (
-                <option key={c.id} value={c.id} className="bg-white dark:bg-slate-900">
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {filters.compare === 'custom' && (
-            <InteractiveDateRangePicker
-              start={filters.compareStart}
-              end={filters.compareEnd}
-              onChangeRange={(s, e) => onChangeFilter({ compareStart: s, compareEnd: e })}
-              accent="blue"
-            />
-          )}
+          {/* Grup 2: Filter Khusus Section */}
+          {hasSectionFilters && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/55 dark:bg-amber-950/20 px-2.5 py-1.5">
+              <span className="inline-flex items-center gap-1 pr-1 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                <SlidersHorizontal size={12} aria-hidden="true" />
+                Filter {activeTabLabel}
+              </span>
 
           {showOrderType && (
             <select
@@ -478,24 +492,12 @@ export const AnalyticsFilterToolbar = memo(function AnalyticsFilterToolbar({
               <option value="LATE">Terlambat</option>
             </select>
           )}
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={onApplyFilters}
-            className={`inline-flex h-[38px] items-center gap-1.5 rounded-[10px] px-3 text-xs font-semibold transition-[background-color,box-shadow,border-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] disabled:opacity-50 ${
-              hasUnappliedChanges
-                ? 'bg-[#2563EB] text-white shadow-xs hover:bg-[#1D4ED8]'
-                : 'border border-emerald-200 dark:border-emerald-800 bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#047857] dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
-            }`}
-          >
-            <Check size={13} />
-            Terapkan Filter
-          </button>
-
           <button
             type="button"
             disabled={loading}

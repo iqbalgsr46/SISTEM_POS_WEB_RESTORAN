@@ -50,13 +50,13 @@ class RestaurantApiTest extends TestCase
         $payload['items'][0]['unit_price'] = 1;
         $payload['items'][0]['ready'] = true;
         $order = $this->postJson('/api/orders', $payload)->assertCreated()
-            ->assertJsonPath('totalAmount', 56000)
+            ->assertJsonPath('totalAmount', 61600)
             ->assertJsonPath('paymentStatus', 'PENDING')
             ->assertJsonPath('items.0.price', 28000)
             ->assertJsonPath('items.0.ready', false)
             ->assertJsonPath('tableNumber', '07')->json();
 
-        $this->assertDatabaseHas('orders', ['public_id' => $order['id'], 'total_amount' => 56000]);
+        $this->assertDatabaseHas('orders', ['public_id' => $order['id'], 'total_amount' => 61600]);
         $this->assertDatabaseHas('restaurant_tables', ['number' => '07', 'status' => 'occupied', 'active_ticket' => $order['ticketNumber']]);
         $this->getJson('/api/orders?id='.$order['id'])->assertOk()->assertJsonPath('id', $order['id']);
         $this->getJson('/api/orders?status=active', $this->staffHeaders('GET', '/api/orders?status=active'))->assertOk()->assertJsonCount(1);
@@ -65,9 +65,9 @@ class RestaurantApiTest extends TestCase
     public function test_each_channel_uses_its_catalog_and_fees(): void
     {
         $cases = [
-            ['Takeaway', 'takeaway-elon-dark-matter', 28000, 0, 0, 'T-'],
+            ['Takeaway', 'takeaway-elon-dark-matter', 28000, 0, 2800, 'T-'],
             ['Kios Lobby', 'kios-elon-dark-matter', 28000, 0, 2800, 'K-'],
-            ['Kasir Fisik', 'pos-elon-dark-matter', 28000, 2000, 0, 'C-'],
+            ['Kasir Fisik', 'pos-elon-dark-matter', 28000, 0, 2800, 'C-'],
         ];
         foreach ($cases as [$source, $code, $price, $fee, $tax, $prefix]) {
             $order = $this->postJson('/api/orders', $this->payload([

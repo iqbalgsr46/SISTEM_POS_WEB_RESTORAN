@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { BarChart3 } from 'lucide-react';
 import { AdminShell, Feedback } from '@/components/admin/admin-ui';
 import { requestRestaurant } from '@/lib/restaurant-api';
@@ -20,6 +21,33 @@ import {
 import { exportSectionReport } from '@/features/admin/reports/analytics-export';
 
 const GLOBAL_KEYS = ['preset', 'start', 'end', 'compare', 'compareStart', 'compareEnd'];
+const REPORT_STORAGE_KEY = 'admin-reports-state-v1';
+const VALID_TAB_IDS = new Set(REPORT_TABS.map((t) => t.id));
+
+function readPersistedReportState() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const urlTab = params.get('tab');
+    const urlMode = params.get('mode');
+    const raw = window.sessionStorage.getItem(REPORT_STORAGE_KEY);
+    const saved = raw ? JSON.parse(raw) : {};
+    const tab = VALID_TAB_IDS.has(urlTab) ? urlTab : VALID_TAB_IDS.has(saved?.activeTab) ? saved.activeTab : 'ringkasan';
+    const mode = urlMode === 'simulation' || urlMode === 'production'
+      ? urlMode
+      : saved?.mode === 'simulation'
+        ? 'simulation'
+        : 'production';
+    return {
+      activeTab: tab,
+      mode,
+      appliedGlobal: saved?.appliedGlobal && typeof saved.appliedGlobal === 'object' ? saved.appliedGlobal : null,
+      appliedCtxByTab: saved?.appliedCtxByTab && typeof saved.appliedCtxByTab === 'object' ? saved.appliedCtxByTab : null,
+    };
+  } catch {
+    return null;
+  }
+}
 
 function pickRelevantContextual(tab, ctxObj) {
   const keys = TAB_CONTEXTUAL_KEYS[tab] || [];
@@ -32,8 +60,10 @@ function pickRelevantContextual(tab, ctxObj) {
 }
 
 export default function ReportsAdminPage() {
+  const { data: session } = useSession();
   const [activeTab, setActiveTab] = useState('ringkasan');
   const [mode, setMode] = useState('production');
+  const [hydratedStorage, setHydratedStorage] = useState(false);
 
   // Centralized Persistent Global Filter State (applied vs draft)
   const [appliedGlobal, setAppliedGlobal] = useState(() => createDefaultGlobalFilters());
@@ -42,6 +72,40 @@ export default function ReportsAdminPage() {
   // Per-Section Contextual Filter State (applied vs draft)
   const [appliedCtxByTab, setAppliedCtxByTab] = useState({});
   const [draftCtxByTab, setDraftCtxByTab] = useState({});
+
+  useEffect(() => {
+    const restored = readPersistedReportState();
+    if (restored) {
+      setActiveTab(restored.activeTab);
+      setMode(restored.mode);
+      if (restored.appliedGlobal) {
+        const mergedGlobal = { ...createDefaultGlobalFilters(), ...restored.appliedGlobal };
+        setAppliedGlobal(mergedGlobal);
+        setDraftGlobal(mergedGlobal);
+      }
+      if (restored.appliedCtxByTab) {
+        setAppliedCtxByTab(restored.appliedCtxByTab);
+        setDraftCtxByTab(restored.appliedCtxByTab);
+      }
+    }
+    setHydratedStorage(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedStorage || typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(
+        REPORT_STORAGE_KEY,
+        JSON.stringify({ activeTab, mode, appliedGlobal, appliedCtxByTab })
+      );
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', activeTab);
+      url.searchParams.set('mode', mode);
+      window.history.replaceState({}, '', `${url.pathname}?${url.searchParams.toString()}`);
+    } catch {
+      // Ignore storage/history quota errors
+    }
+  }, [hydratedStorage, activeTab, mode, appliedGlobal, appliedCtxByTab]);
 
   // Table state
   const [search, setSearch] = useState('');
@@ -71,13 +135,6 @@ export default function ReportsAdminPage() {
     const ctx = { ...createDefaultContextualFilters(), ...(draftCtxByTab[activeTab] || appliedCtxByTab[activeTab] || {}) };
     return { ...draftGlobal, ...ctx };
   }, [draftGlobal, draftCtxByTab, appliedCtxByTab, activeTab]);
-
-  const hasUnappliedChanges = useMemo(() => {
-    const gChanged = GLOBAL_KEYS.some((k) => draftGlobal[k] !== appliedGlobal[k]);
-    if (gChanged) return true;
-    const keys = TAB_CONTEXTUAL_KEYS[activeTab] || [];
-    return keys.some((k) => draftFiltersForTab[k] !== appliedFiltersForTab[k]);
-  }, [draftGlobal, appliedGlobal, activeTab, draftFiltersForTab, appliedFiltersForTab]);
 
   const buildParams = useCallback(
     (globalObj, ctxObj, tabOverride = activeTab, modeOverride = mode, isExport = false, pageOverride = page) => {
@@ -152,8 +209,9 @@ export default function ReportsAdminPage() {
   );
 
   useEffect(() => {
+    if (!hydratedStorage) return;
     fetchWithFilters(appliedGlobal, appliedFiltersForTab, activeTab, mode, page);
-  }, [appliedGlobal, appliedFiltersForTab, activeTab, mode, page, perPage, sortBy, sortDir, search, fetchWithFilters]);
+  }, [hydratedStorage, appliedGlobal, appliedFiltersForTab, activeTab, mode, page, perPage, sortBy, sortDir, search, fetchWithFilters]);
 
   const handleChangeFilter = useCallback(
     (patch) => {
@@ -164,27 +222,33 @@ export default function ReportsAdminPage() {
         else ctxPatch[k] = v;
       });
       if (Object.keys(globalPatch).length > 0) {
-        setDraftGlobal((prev) => ({ ...prev, ...globalPatch }));
+        const nextGlobal = { ...draftGlobal, ...globalPatch };
+        setDraftGlobal(nextGlobal);
+        if (nextGlobal.preset === 'custom' && nextGlobal.start && nextGlobal.end && nextGlobal.start > nextGlobal.end) {
+          setError('Tanggal mulai tidak boleh melebihi tanggal akhir.');
+        } else if (
+          nextGlobal.compare === 'custom' &&
+          nextGlobal.compareStart &&
+          nextGlobal.compareEnd &&
+          nextGlobal.compareStart > nextGlobal.compareEnd
+        ) {
+          setError('Tanggal pembanding mulai tidak boleh melebihi tanggal akhir.');
+        } else {
+          setError('');
+          setPage(1);
+          setAppliedGlobal(nextGlobal);
+        }
       }
       if (Object.keys(ctxPatch).length > 0) {
-        setDraftCtxByTab((prev) => ({
-          ...prev,
-          [activeTab]: { ...(prev[activeTab] || appliedCtxByTab[activeTab] || {}), ...ctxPatch },
-        }));
+        const nextCtx = { ...(draftCtxByTab[activeTab] || appliedCtxByTab[activeTab] || {}), ...ctxPatch };
+        setDraftCtxByTab((prev) => ({ ...prev, [activeTab]: nextCtx }));
+        setAppliedCtxByTab((prev) => ({ ...prev, [activeTab]: nextCtx }));
+        setPage(1);
+        setError('');
       }
     },
-    [activeTab, appliedCtxByTab]
+    [activeTab, draftGlobal, draftCtxByTab, appliedCtxByTab]
   );
-
-  const handleApplyFilters = useCallback(() => {
-    setPage(1);
-    setAppliedGlobal(draftGlobal);
-    setAppliedCtxByTab((prev) => ({
-      ...prev,
-      [activeTab]: { ...(draftCtxByTab[activeTab] || prev[activeTab] || {}) },
-    }));
-    setError('');
-  }, [draftGlobal, draftCtxByTab, activeTab]);
 
   const handleResetFilters = useCallback(() => {
     const defGlobal = createDefaultGlobalFilters();
@@ -244,6 +308,12 @@ export default function ReportsAdminPage() {
         .filter(Boolean)
         .join(', ');
 
+      const exporterName =
+        session?.user?.account?.name ||
+        session?.user?.name ||
+        session?.user?.email ||
+        'Administrator POS';
+
       const successMsg = await exportSectionReport(activeTab, format, {
         fullRes,
         filters: appliedFiltersForTab,
@@ -252,7 +322,7 @@ export default function ReportsAdminPage() {
         rows,
         kpis,
         filterSummary: filterParts,
-        exportedBy: 'Administrator POS',
+        exportedBy: exporterName,
       });
       setMessage(successMsg);
     } catch (err) {
@@ -321,11 +391,9 @@ export default function ReportsAdminPage() {
           onSelectTab={handleTabChange}
           filters={draftFiltersForTab}
           onChangeFilter={handleChangeFilter}
-          onApplyFilters={handleApplyFilters}
           onResetFilters={handleResetFilters}
           onRefresh={handleRefresh}
           onExport={handleExport}
-          hasUnappliedChanges={hasUnappliedChanges}
           loading={loading}
           exporting={exporting}
           meta={meta}

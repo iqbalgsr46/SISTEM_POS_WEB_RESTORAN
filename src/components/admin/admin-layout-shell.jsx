@@ -82,7 +82,7 @@ export default function AdminLayoutShell({ children, account }) {
     ? <img src={image} alt="" className={`${className} rounded-full object-cover`} />
     : <span aria-hidden="true" className={`${className} flex items-center justify-center rounded-full bg-slate-800 text-xs font-medium text-white`}>{initials}</span>;
 
-  return <div className={`${darkMode ? 'dark ' : ''}min-h-screen bg-[#070A11] text-slate-800 dark:text-slate-100 antialiased text-[13px] leading-relaxed`}>
+  return <div className={`${darkMode ? 'dark ' : ''}admin-analytics-theme min-h-screen bg-[#070A11] text-slate-800 dark:text-slate-100 antialiased text-[13px] leading-relaxed`}>
     <a href="#admin-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-[#FFC903] focus:px-4 focus:py-2 focus:text-slate-950">Lewati navigasi</a>
     {open && (
       <div

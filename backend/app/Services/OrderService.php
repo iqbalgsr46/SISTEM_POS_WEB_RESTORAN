@@ -27,8 +27,8 @@ class OrderService
 
             $items = $this->priceItems($source, $data['items']);
             $subtotal = array_sum(array_map(fn ($item) => $item['unit_price'] * $item['quantity'], $items));
-            $serviceFee = $source === OrderSource::Cashier ? config('restaurant.pos_service_fee') : 0;
-            $tax = $source === OrderSource::Kiosk ? (int) round($subtotal * config('restaurant.kiosk_tax_percent') / 100) : 0;
+            $serviceFee = 0;
+            $tax = (int) round($subtotal * config('restaurant.tax_percent', 10) / 100);
 
             $order = Order::create([
                 'public_id' => 'ORD-'.Str::ulid(),

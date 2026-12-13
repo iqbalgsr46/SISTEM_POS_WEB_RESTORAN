@@ -1,5 +1,13 @@
 import localFont from "next/font/local";
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-admin-sans",
+  display: "swap",
+});
 
 const outfit = localFont({
   src: "./fonts/Outfit-Variable.woff2",
@@ -39,7 +47,7 @@ import AuthProvider from "@/components/providers/auth-provider";
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id" className={`${outfit.variable} ${fredoka.variable}`}>
+    <html lang="id" className={`${outfit.variable} ${fredoka.variable} ${inter.variable}`}>
       <body className="font-sans antialiased text-gacoan-black selection:bg-gacoan-black selection:text-gacoan-yellow">
         <AuthProvider>
           <SmoothScrollProvider>

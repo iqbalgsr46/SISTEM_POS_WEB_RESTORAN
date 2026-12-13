@@ -1867,7 +1867,7 @@ class ReportAnalyticsService
         }
 
         $raw = $query
-            ->selectRaw('order_items.name, MAX(menu_items.category_id) as raw_cat, COALESCE(SUM(order_items.quantity), 0) as qty, COALESCE(SUM(order_items.quantity * order_items.unit_price), 0) as revenue')
+            ->selectRaw('order_items.name, MAX(menu_items.category_id) as raw_cat, MAX(menu_items.details) as raw_details, COALESCE(SUM(order_items.quantity), 0) as qty, COALESCE(SUM(order_items.quantity * order_items.unit_price), 0) as revenue')
             ->groupBy('order_items.name')
             ->orderByDesc('qty')
             ->get();
@@ -1888,9 +1888,12 @@ class ReportAnalyticsService
         $rows = $raw->values()->map(function ($r, $i) use ($totalRev, $mapCatLabel) {
             $qty = (int) $r->qty;
             $rev = (int) $r->revenue;
+            $details = is_string($r->raw_details) ? json_decode($r->raw_details, true) : (is_array($r->raw_details) ? $r->raw_details : []);
+            $image = is_array($details) && ! empty($details['image']) ? $details['image'] : null;
             return [
                 'rank' => $i + 1,
                 'name' => $r->name,
+                'image' => $image,
                 'category' => $mapCatLabel($r->raw_cat),
                 'avgPrice' => $qty > 0 ? (int) round($rev / $qty) : 0,
                 'qty' => $qty,
@@ -1913,8 +1916,11 @@ class ReportAnalyticsService
             'kpis' => [
                 'totalSold' => $totalQty,
                 'topMenu' => $topItem ? $topItem['name'] : '—',
+                'topMenuImage' => $topItem['image'] ?? null,
                 'lowMenu' => $lowestItem ? $lowestItem['name'] : '—',
+                'lowMenuImage' => $lowestItem['image'] ?? null,
                 'highestRevMenu' => $topRevItem ? $topRevItem['name'] : '—',
+                'highestRevMenuImage' => $topRevItem['image'] ?? null,
             ],
             'byCategory' => $byCategory,
             'ranking' => array_slice($rows, 0, 10),

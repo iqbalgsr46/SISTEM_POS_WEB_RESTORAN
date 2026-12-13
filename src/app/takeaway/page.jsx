@@ -2,6 +2,7 @@
 "use client";
 
 import OrderTracking from "@/components/order-tracking";
+import OrderingPaymentView from "@/components/ordering-payment-view";
 import { getOrderTrackingState } from "@/components/order-tracking-state.mjs";
 import NotificationDrawer from "@/components/notification-drawer";
 import OrderingNavbar from "@/components/ordering-navbar";
@@ -248,6 +249,8 @@ function TakeawayContent() {
   const [extraNotes, setExtraNotes] = useState("");
   const [isEditingExtraNotes, setIsEditingExtraNotes] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("qris"); // 'qris' | 'cash'
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
 
   // State Order Tracking (Proses Dapur Real-Time)
   const [trackedOrder, setTrackedOrder] = useState(null);
@@ -710,8 +713,8 @@ function TakeawayContent() {
     () => cart.reduce((acc, it) => acc + it.price * it.quantity, 0),
     [cart]
   );
-  const pb1Tax = 0;
-  const totalPayment = useMemo(() => subtotal, [subtotal]);
+  const pb1Tax = useMemo(() => Math.round(subtotal * 0.1), [subtotal]);
+  const totalPayment = useMemo(() => subtotal + pb1Tax, [subtotal, pb1Tax]);
 
   // Items yang dicentang di keranjang (Shopee style checkbox)
   const selectedCartItems = useMemo(() => {
@@ -723,10 +726,13 @@ function TakeawayContent() {
     () => selectedCartItems.reduce((acc, it) => acc + it.price * it.quantity, 0),
     [selectedCartItems]
   );
-  const selectedPb1Tax = 0;
-  const selectedTotalPayment = useMemo(
-    () => selectedSubtotal,
+  const selectedPb1Tax = useMemo(
+    () => Math.round(selectedSubtotal * 0.1),
     [selectedSubtotal]
+  );
+  const selectedTotalPayment = useMemo(
+    () => selectedSubtotal + selectedPb1Tax,
+    [selectedSubtotal, selectedPb1Tax]
   );
 
   // Buka pelacakan hanya setelah backend berhasil menyimpan pesanan.
@@ -736,15 +742,20 @@ function TakeawayContent() {
       setPaymentError("Pilih minimal satu item di keranjang sebelum melanjutkan.");
       return;
     }
+    if (!customerName.trim()) {
+      setPaymentError("Nama lengkap wajib diisi sebelum melanjutkan pembayaran.");
+      return;
+    }
     setPaymentError("");
     setIsSubmittingOrder(true);
     try {
+      const cleanName = customerName.trim();
       const orderPayload = {
         orderType: orderMode === "takeaway" ? "takeaway" : "dine_in",
         orderSource: orderMode === "takeaway" ? "qr_takeaway" : "qr_dine_in",
         tableNumber: orderMode === "dine_in" ? `Meja ${tableNumber}` : null,
-        customerName: orderMode === "dine_in" ? `Pelanggan Meja ${tableNumber}` : "Pelanggan Takeaway",
-        customerPhone: "",
+        customerName: cleanName,
+        customerPhone: customerPhone.trim(),
         notes: extraNotes,
         items: selectedCartItems.map((it) => ({
           menu_item_id: it.itemId,
@@ -768,6 +779,7 @@ function TakeawayContent() {
         paymentNumber: generatedPayNum,
         orderMode: orderMode,
         tableNumber: tableNumber,
+        customerName: result.data.customerName || customerName.trim(),
         status: result.data.status?.toLowerCase() || "pending",
         paymentMethod: result.data.paymentMethod?.toLowerCase() || paymentMethod,
         paymentStatus: result.data.paymentStatus?.toLowerCase() || "pending",
@@ -1802,37 +1814,6 @@ function TakeawayContent() {
               )}
             </div>
 
-            {/* Metode Pembayaran */}
-            <div data-ordering="checkout-payment" className="mx-4 mt-3 bg-white rounded-2xl border border-gray-100 p-3.5 shadow-2xs">
-              <h3 className="font-semibold text-xs text-gray-900 uppercase tracking-tight mb-2">
-                Pilih Metode Pembayaran
-              </h3>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => setPaymentMethod("qris")}
-                  className={`py-2.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all ${
-                    paymentMethod === "qris"
-                      ? "border-2 border-gray-950 bg-white text-gray-950 font-semibold shadow-2xs"
-                      : "border border-gray-200 text-gray-500 bg-gray-50/60 hover:bg-gray-100 font-medium"
-                  }`}
-                >
-                  <QrCode className="w-4 h-4 stroke-[2.2]" />
-                  <span>QRIS Otomatis</span>
-                </button>
-                <button
-                  onClick={() => setPaymentMethod("cash")}
-                  className={`py-2.5 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all ${
-                    paymentMethod === "cash"
-                      ? "border-2 border-gray-950 bg-white text-gray-950 font-semibold shadow-2xs"
-                      : "border border-gray-200 text-gray-500 bg-gray-50/60 hover:bg-gray-100 font-medium"
-                  }`}
-                >
-                  <Banknote className="w-4 h-4 stroke-[2]" />
-                  <span>Tunai di Kasir</span>
-                </button>
-              </div>
-            </div>
-
             {/* Rincian Pembayaran */}
             <div data-ordering="checkout-totals" className="mx-4 mt-3 bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs">
               <h3 className="font-semibold text-xs text-gray-900 uppercase tracking-tight mb-2.5">
@@ -1845,6 +1826,14 @@ function TakeawayContent() {
                     Rp{subtotal.toLocaleString("id-ID")}
                   </span>
                 </div>
+                {pb1Tax > 0 && (
+                  <div className="flex justify-between text-gray-600">
+                    <span>Pajak Resto (10%)</span>
+                    <span className="font-semibold text-gray-900">
+                      Rp{pb1Tax.toLocaleString("id-ID")}
+                    </span>
+                  </div>
+                )}
                 <div className="border-t border-dashed border-gray-200 pt-2 flex justify-between font-semibold text-sm text-gray-950">
                   <span>Total Pembayaran</span>
                   <span className="text-gray-950 font-semibold">
@@ -1854,7 +1843,7 @@ function TakeawayContent() {
               </div>
             </div>
 
-            {/* Bottom Bar Checkout */}
+            {/* Bottom Bar Review Pesanan */}
             <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-100 rounded-t-2xl shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-5 py-3.5 flex items-center justify-between z-40">
               <div>
                 <span className="text-[11px] text-gray-400 font-medium block leading-tight">
@@ -1866,19 +1855,54 @@ function TakeawayContent() {
               </div>
 
               <button
-                onClick={handleProceedPayment}
-                disabled={cart.length === 0 || isSubmittingOrder}
-                className={`px-5 py-3 rounded-xl text-xs transition-all active:scale-95 cursor-pointer flex items-center justify-center min-w-[155px] ${
-                  cart.length === 0 || isSubmittingOrder
+                type="button"
+                onClick={() => {
+                  setPaymentError("");
+                  navigateView("payment");
+                }}
+                disabled={cart.length === 0}
+                className={`px-5 py-3 rounded-xl text-xs transition-all active:scale-95 cursor-pointer flex items-center justify-center min-w-[165px] ${
+                  cart.length === 0
                     ? "bg-gray-200 text-gray-400 cursor-not-allowed font-medium shadow-none"
                     : "bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-semibold shadow-xs"
                 }`}
               >
-                {isSubmittingOrder ? "Memproses..." : "Konfirmasi & Bayar"}
+                Lanjutkan Pembayaran
               </button>
-              {paymentError && <p role="alert" className="absolute bottom-full inset-x-0 bg-red-50 px-4 py-3 text-xs text-red-700">{paymentError}</p>}
             </div>
           </div>
+        )}
+
+        {/* =========================================================================
+            TAMPILAN 4B: DATA PELANGGAN & PEMBAYARAN (view === 'payment')
+           ========================================================================= */}
+        {view === "payment" && (
+          <OrderingPaymentView
+            orderMode={orderMode}
+            tableNumber={tableNumber}
+            customerName={customerName}
+            onChangeCustomerName={(val) => {
+              setCustomerName(val);
+              if (paymentError) setPaymentError("");
+            }}
+            customerPhone={customerPhone}
+            onChangeCustomerPhone={setCustomerPhone}
+            extraNotes={extraNotes}
+            onChangeExtraNotes={setExtraNotes}
+            paymentMethod={paymentMethod}
+            onChangePaymentMethod={setPaymentMethod}
+            totalCartItems={totalCartItems}
+            subtotal={subtotal}
+            pb1Tax={selectedPb1Tax}
+            totalPayment={totalPayment}
+            isSubmittingOrder={isSubmittingOrder}
+            paymentError={paymentError}
+            onBack={() => {
+              setPaymentError("");
+              navigateView("checkout");
+            }}
+            onSubmitOrder={handleProceedPayment}
+          />
         )}
 
         

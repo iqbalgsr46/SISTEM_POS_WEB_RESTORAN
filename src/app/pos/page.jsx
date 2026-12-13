@@ -8,6 +8,7 @@ import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
 import { getMenuCategories, requestRestaurant } from "@/lib/restaurant-api";
 import { formatShortCategoryName } from "@/lib/utils";
+import DigitalReceipt from "@/components/digital-receipt";
 import {
  Search,
  Plus,
@@ -429,9 +430,9 @@ export default function PosPage({ initialCart = [] } = {}) {
   // Order details use active database tables, never a fixed range.
   const [orderType, setOrderType] = useState("Dine-In");
   const [tableNumber, setTableNumber] = useState("");
-  const [customerName, setCustomerName] = useState("Pelanggan");
+  const [customerName, setCustomerName] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
-  const [cashTendered, setCashTendered] = useState(100000);
+  const [cashTendered, setCashTendered] = useState(0);
 
   // Live Orders & Live Tables from MariaDB
   const [liveOrders, setLiveOrders] = useState([]);
@@ -509,19 +510,20 @@ export default function PosPage({ initialCart = [] } = {}) {
  return () => clearInterval(interval);
  }, [fetchLiveOrders]);
 
- // Price Calculations (Tax 10%)
+ // Price Calculations (Pajak Resto 10%, sinkron dengan OrderService.php)
  const subtotal = useMemo(() => {
  return cart.reduce((acc, it) => acc + it.price * it.qty, 0);
  }, [cart]);
 
  const tax = useMemo(() => {
- return Math.round(subtotal * 0.1);
- }, [subtotal]);
+ return cart.length > 0 ? Math.round(subtotal * 0.1) : 0;
+ }, [subtotal, cart.length]);
 
  const grandTotal = useMemo(() => {
- return subtotal + (cart.length > 0 ? tax : 0);
- }, [subtotal, tax, cart.length]);
+ return subtotal + tax;
+ }, [subtotal, tax]);
 
+ const isCashInsufficient = paymentMethod === "CASH" && cart.length > 0 && cashTendered < grandTotal;
  const changeDue = Math.max(0, cashTendered - grandTotal);
 
  // Filter Dishes
@@ -612,13 +614,31 @@ export default function PosPage({ initialCart = [] } = {}) {
  return;
  }
 
+ const trimmedCustomerName = customerName.trim();
+ if (orderType === "Takeaway" && !trimmedCustomerName) {
+ showToast("Isi nama pelanggan terlebih dahulu!");
+ return;
+ }
+
+ if (paymentMethod === "CASH" && cashTendered < grandTotal) {
+ showToast("Nominal tunai kurang dari total tagihan!");
+ return;
+ }
+
  setIsSubmittingOrder(true);
     try {
       const formattedTableNumber = orderType === "Dine-In" ? String(tableNumber).padStart(2, "0") : null;
+      const resolvedCustomerName =
+        orderType === "Dine-In"
+          ? trimmedCustomerName && trimmedCustomerName !== "Pelanggan"
+            ? `${trimmedCustomerName} · Meja ${formattedTableNumber}`
+            : `Meja ${formattedTableNumber}`
+          : trimmedCustomerName;
+
       const payload = {
         source: "Kasir Fisik",
         tableNumber: formattedTableNumber,
-        customerName: orderType === "Dine-In" ? `Meja ${formattedTableNumber}` : (customerName || "Pelanggan POS"),
+        customerName: resolvedCustomerName,
         paymentMethod: paymentMethod === "CASH" ? "CASH" : "QRIS",
         notes: orderType === "Dine-In" ? `Dine-In Meja ${formattedTableNumber}` : "Takeaway Kasir",
         items: cart.map((it) => ({
@@ -637,20 +657,21 @@ export default function PosPage({ initialCart = [] } = {}) {
       const finalTicket = result.ticketNumber;
 
       setPrintedReceipt({
+        id: result.id,
+        orderNumber: result.orderNumber || result.id,
         ticketNumber: finalTicket,
-        createdAt: new Date().toLocaleString("id-ID", {
-          dateStyle: "medium",
-          timeStyle: "short",
-        }),
-        source: "Kasir Fisik",
-        orderType: orderType,
-        tableNumber: formattedTableNumber,
-        customerName: orderType === "Dine-In" ? `Meja ${formattedTableNumber}` : customerName,
-        items: result.items.map((item) => ({ ...item, name: item.name.replace(/^\d+x\s+/, "") })),
+        createdAt: result.createdAt || new Date().toISOString(),
+        source: result.source || "Kasir Fisik",
+        orderMode: orderType === "Dine-In" ? "dine_in" : "takeaway",
+        orderType,
+        tableNumber: result.tableNumber ?? formattedTableNumber,
+        customerName: result.customerName || resolvedCustomerName,
+        items: result.items || [],
         subtotal: result.subtotal,
-        serviceFee: result.serviceFee,
-        grandTotal: result.totalAmount,
-        cashTendered: paymentMethod === "CASH" ? cashTendered : result.totalAmount,
+        serviceFee: result.serviceFee ?? 0,
+        taxAmount: result.taxAmount ?? 0,
+        totalAmount: result.totalAmount,
+        cashTendered: paymentMethod === "CASH" ? cashTendered : undefined,
         changeDue: paymentMethod === "CASH" ? Math.max(0, cashTendered - result.totalAmount) : 0,
         paymentMethod: result.paymentMethod,
         paymentStatus: result.paymentStatus,
@@ -658,6 +679,8 @@ export default function PosPage({ initialCart = [] } = {}) {
       });
 
       setCart([]);
+      setCashTendered(0);
+      setCustomerName("");
       showToast(`Pesanan #${finalTicket} berhasil disimpan & dicetak!`);
  await fetchLiveOrders();
  } catch (err) {
@@ -1164,26 +1187,22 @@ export default function PosPage({ initialCart = [] } = {}) {
  <button
  onClick={() => {
  setPrintedReceipt({
+ id: order.id,
+ orderNumber: order.orderNumber || order.id,
  ticketNumber: order.ticketNumber,
- createdAt: new Date(order.createdAt).toLocaleString("id-ID", {
- dateStyle: "medium",
- timeStyle: "short",
- }),
+ createdAt: order.createdAt,
  source: order.source,
- orderType: order.source,
+ orderMode: order.tableNumber ? "dine_in" : "takeaway",
+ orderType: order.tableNumber ? "Dine-In" : "Takeaway",
  tableNumber: order.tableNumber,
  customerName: order.customerName,
- items: (order.items || []).map((it) => ({
- name: it.name,
- price: it.price || 15000,
- qty: it.qty || 1,
- })),
- subtotal: order.totalAmount ? Math.round(order.totalAmount / 1.1) : 30000,
- serviceFee: order.totalAmount ? Math.round(order.totalAmount * 0.1) : 3000,
- grandTotal: order.totalAmount || 33000,
- cashTendered: order.totalAmount || 33000,
- changeDue: 0,
+ items: order.items || [],
+ subtotal: order.subtotal,
+ serviceFee: order.serviceFee ?? 0,
+ taxAmount: order.taxAmount ?? 0,
+ totalAmount: order.totalAmount ?? 0,
  paymentMethod: order.paymentMethod || "QRIS",
+ paymentStatus: order.paymentStatus,
  cashierName: cashierUser.name,
  });
  }}
@@ -1353,16 +1372,17 @@ export default function PosPage({ initialCart = [] } = {}) {
  <ChevronRight className="w-4 h-4 text-[#8E90A6]" />
  </div>
  ) : (
- <div className="bg-[#252836] rounded-xl p-2.5 border border-[#2D303E]">
+ <div className={`bg-[#252836] rounded-xl p-2.5 border ${!customerName.trim() ? "border-[#EA7C69]/50" : "border-[#2D303E]"}`}>
  <span className="text-[10px] font-medium text-[#8E90A6] block mb-0.5">
- Nama Pelanggan / Kantong
+ Nama Pelanggan <span className="text-[#EA7C69]">*</span>
  </span>
  <input
  type="text"
+ required
  value={customerName}
  onChange={(e) => setCustomerName(e.target.value)}
- placeholder="Misal: Budi / Bungkus"
- className="w-full text-xs font-medium text-white bg-transparent focus:outline-hidden"
+ placeholder="Masukkan nama pelanggan"
+ className="w-full text-xs font-medium text-white bg-transparent placeholder-[#8E90A6]/70 focus:outline-hidden"
  />
  </div>
  )}
@@ -1469,7 +1489,7 @@ export default function PosPage({ initialCart = [] } = {}) {
 
  {/* Bottom Financial Breakdown, Payment Selector & Print Bills Button */}
  <div className="pt-3 border-t border-[#2D303E] space-y-3 mt-auto">
- {/* Sub Total, Tax 10%, Dashed Divider & Total */}
+ {/* Sub Total, Pajak Resto (10%), Dashed Divider & Total */}
  <div className="space-y-2 text-xs">
  <div className="flex justify-between text-[#8E90A6]">
  <span>Sub Total</span>
@@ -1480,7 +1500,7 @@ export default function PosPage({ initialCart = [] } = {}) {
  <div className="flex justify-between text-[#8E90A6]">
  <span>Pajak Resto (10%)</span>
  <span className="font-medium text-white">
- Rp{(cart.length > 0 ? tax : 0).toLocaleString("id-ID")}
+ Rp{tax.toLocaleString("id-ID")}
  </span>
  </div>
 
@@ -1523,154 +1543,108 @@ export default function PosPage({ initialCart = [] } = {}) {
  </div>
  </div>
 
- {/* Quick Cash Tender Buttons */}
+ {/* Manual Cash Input & Quick Cash Tender Buttons */}
  {paymentMethod === "CASH" && (
- <div className="space-y-1.5">
- <div className="grid grid-cols-3 gap-1">
- {[grandTotal, 50000, 100000].map((amt, idx) => (
+ <div className="space-y-2">
+ <div className="bg-[#252836] rounded-xl px-2.5 py-1.5 border border-[#2D303E] flex items-center justify-between gap-2">
+ <span className="text-[10.5px] text-[#8E90A6] shrink-0">Tunai (Rp)</span>
+ <input
+ type="number"
+ min={0}
+ step={1000}
+ value={cashTendered || ""}
+ onChange={(e) => setCashTendered(Math.max(0, Number(e.target.value) || 0))}
+ placeholder={String(grandTotal || 0)}
+ className="w-full text-right text-xs font-semibold text-white bg-transparent focus:outline-hidden tabular-nums"
+ />
+ </div>
+
+ <div className="grid grid-cols-4 gap-1">
+ {[grandTotal, 50000, 100000, 200000].map((amt, idx) => (
  <button
  key={idx}
  onClick={() => setCashTendered(amt)}
  className={`py-1 rounded-lg text-[10px] font-medium border transition-all cursor-pointer ${
- cashTendered === amt
+ cashTendered === amt && amt > 0
  ? "bg-[#EA7C69]/20 text-[#EA7C69] border-[#EA7C69]"
  : "bg-[#252836] text-[#ABBBC2] border-[#2D303E]"
  }`}
  >
- {idx === 0 ? "Uang Pas" : `Rp${(amt / 1000).toFixed(0)}rb`}
+ {idx === 0 ? "Uang Pas" : `${(amt / 1000).toFixed(0)}rb`}
  </button>
  ))}
  </div>
 
+ {isCashInsufficient ? (
+ <p className="text-[11px] font-medium text-rose-400 px-0.5">
+ Tunai kurang Rp{(grandTotal - cashTendered).toLocaleString("id-ID")}
+ </p>
+ ) : (
  <div className="flex justify-between text-xs px-0.5 pt-0.5">
  <span className="text-[#8E90A6]">Kembalian:</span>
- <span className="font-semibold text-emerald-400">
+ <span className="font-semibold text-emerald-400 tabular-nums">
  Rp{changeDue.toLocaleString("id-ID")}
  </span>
  </div>
+ )}
  </div>
  )}
 
  {/* Large Bottom Action Button: "Print bills" (POSFood Style in Solid Coral) */}
  <button
  onClick={handleCashierCheckout}
- disabled={cart.length === 0 || isSubmittingOrder}
+ disabled={cart.length === 0 || isSubmittingOrder || isCashInsufficient}
  className={`w-full py-3.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
- cart.length > 0
+ cart.length > 0 && !isCashInsufficient
  ? "bg-[#EA7C69] hover:bg-[#d86f5c] text-white cursor-pointer"
  : "bg-[#252836] text-[#8E90A6] cursor-not-allowed border border-[#2D303E]"
  }`}
  >
  <Printer className="w-4 h-4" />
- <span>Print bills</span>
+ <span>{isSubmittingOrder ? "Memproses..." : "Print bills"}</span>
  </button>
  </div>
  </aside>
 
  {/* ========================================================= */}
- {/* 4. MODAL DIALOG CETAK STRUK RESMI KASIR (DARK THEME) */}
+ {/* 4. MODAL DIALOG E-STRUK THERMAL DIGITAL (SAMA DENGAN TAKEAWAY) */}
  {/* ========================================================= */}
  {printedReceipt && (
- <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
- <div className="bg-[#252836] text-white rounded-2xl w-full max-w-[360px] p-6 border border-[#393C49] space-y-4 animate-scale-up">
- {/* Header Struk POS */}
- <div className="text-center space-y-1 pb-3 border-b border-dashed border-[#393C49]">
- <h3 className="text-base font-semibold text-white">MIE ELON MUSK</h3>
- <p className="text-[11px] text-[#8E90A6]">
- Outlet Thamrin Cikarang • Ruko Thamrin No. 8
- </p>
- <div className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#EA7C69]/20 text-[#EA7C69] text-xs font-semibold">
- No. Tiket: #{printedReceipt.ticketNumber}
- </div>
- </div>
-
- {/* Info Transaksi */}
- <div className="space-y-1 text-[11px] text-[#8E90A6] pb-2 border-b border-[#2D303E]">
- <div className="flex justify-between">
- <span>Waktu:</span>
- <span className="font-medium text-white">{printedReceipt.createdAt}</span>
- </div>
- <div className="flex justify-between">
- <span>Layanan:</span>
- <span className="font-medium text-white">
- {printedReceipt.orderType}{" "}
- {printedReceipt.tableNumber ? `(Meja ${printedReceipt.tableNumber})` : ""}
+ <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto print:static print:bg-transparent print:p-0 print:block print:overflow-visible">
+ <div className="w-full max-w-[380px] rounded-2xl bg-[#252836] p-4 border border-[#393C49] space-y-3 my-auto print:border-none print:bg-transparent print:p-0 print:max-w-none print:space-y-0">
+ <div className="flex items-center justify-between text-white px-1 print:hidden">
+ <span className="text-xs font-semibold text-[#ABBBC2]">
+ Nota Pembelian · #{printedReceipt.ticketNumber}
  </span>
- </div>
- <div className="flex justify-between">
- <span>Kasir:</span>
- <span className="font-medium text-white">{printedReceipt.cashierName}</span>
- </div>
- </div>
-
- <p className="text-xs text-amber-300">Status pembayaran: {printedReceipt.paymentStatus === "PAID" ? "Lunas" : "Menunggu verifikasi kasir"}</p>
- {/* Daftar Item Pembelian */}
- <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-1 text-xs pos-scrollbar">
- {printedReceipt.items.map((it, idx) => (
- <div key={idx} className="flex justify-between">
- <span className="text-[#ABBBC2]">
- {it.qty}x {it.name}
- </span>
- <span className="font-medium text-white">
- Rp{(it.price * it.qty).toLocaleString("id-ID")}
- </span>
- </div>
- ))}
- </div>
-
- {/* Rincian Bayar & Kembalian */}
- <div className="pt-2 border-t border-dashed border-[#393C49] space-y-1 text-xs">
- <div className="flex justify-between text-[#8E90A6]">
- <span>Subtotal</span>
- <span className="text-white">Rp{printedReceipt.subtotal.toLocaleString("id-ID")}</span>
- </div>
- <div className="flex justify-between text-[#8E90A6]">
- <span>Pajak (10%)</span>
- <span className="text-white">Rp{printedReceipt.serviceFee.toLocaleString("id-ID")}</span>
- </div>
- <div className="flex justify-between font-semibold text-white pt-1">
- <span>Total Tagihan</span>
- <span className="text-[#EA7C69]">
- Rp{printedReceipt.grandTotal.toLocaleString("id-ID")}
- </span>
- </div>
- <div className="flex justify-between text-[11px] text-[#8E90A6]">
- <span>Metode Bayar:</span>
- <span className="font-medium text-white">{printedReceipt.paymentMethod}</span>
- </div>
- {printedReceipt.paymentMethod === "CASH" && (
- <>
- <div className="flex justify-between text-[11px] text-[#8E90A6]">
- <span>Tunai Diterima:</span>
- <span className="text-white">Rp{printedReceipt.cashTendered.toLocaleString("id-ID")}</span>
- </div>
- <div className="flex justify-between text-xs font-semibold text-emerald-400">
- <span>Kembalian:</span>
- <span>Rp{printedReceipt.changeDue.toLocaleString("id-ID")}</span>
- </div>
- </>
- )}
- </div>
-
- {/* Ucapan Penutup */}
- <div className="text-center text-[10px] text-[#8E90A6] pt-2 border-t border-[#2D303E]">
- Terima kasih atas kunjungan Anda. Pedas Gurih Juara Setiap Saat!
- </div>
-
- {/* Tombol Modal */}
- <div className="grid grid-cols-2 gap-2 pt-1">
  <button
+ type="button"
+ onClick={() => setPrintedReceipt(null)}
+ className="text-[#8E90A6] hover:text-white cursor-pointer"
+ aria-label="Tutup nota"
+ >
+ <X className="w-4 h-4" />
+ </button>
+ </div>
+
+ <div className="max-h-[70vh] overflow-y-auto pr-0.5 pos-scrollbar print:max-h-none print:overflow-visible print:pr-0">
+ <DigitalReceipt order={printedReceipt} showPrintButton={false} />
+ </div>
+
+ <div className="grid grid-cols-2 gap-2 pt-1 print:hidden">
+ <button
+ type="button"
  onClick={() => {
  if (typeof window !== "undefined") window.print();
  }}
- className="py-2 rounded-xl bg-[#1F1D2B] hover:bg-[#2F3142] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+ className="py-2.5 rounded-xl bg-[#1F1D2B] hover:bg-[#2F3142] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-[#393C49]"
  >
  <Printer className="w-3.5 h-3.5 text-[#EA7C69]" />
- <span>Cetak</span>
+ <span>Cetak / Simpan Struk</span>
  </button>
  <button
+ type="button"
  onClick={() => setPrintedReceipt(null)}
- className="py-2 rounded-xl bg-[#EA7C69] hover:bg-[#d86f5c] text-white text-xs font-medium transition-colors cursor-pointer"
+ className="py-2.5 rounded-xl bg-[#EA7C69] hover:bg-[#d86f5c] text-white text-xs font-semibold transition-colors cursor-pointer"
  >
  Transaksi Baru
  </button>
