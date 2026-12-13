@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 
 import { memo, useEffect, useMemo, useState } from 'react';
 import {
@@ -35,6 +36,7 @@ export const AnalyticsKpiCard = memo(function AnalyticsKpiCard({
   invertDelta = false,
   sub = '',
   icon: Icon = null,
+  mediaUrl = null,
   accent = 'amber',
 }) {
   const numericTarget = typeof rawValue === 'number' && Number.isFinite(rawValue) ? rawValue : 0;
@@ -71,11 +73,19 @@ export const AnalyticsKpiCard = memo(function AnalyticsKpiCard({
         )}
       </div>
 
-      <div>
-        <p className="font-display truncate text-xl font-bold tabular-nums text-slate-900 dark:text-white sm:text-2xl">
-          {rendered}
-        </p>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-3">
+        {mediaUrl && (
+          <img
+            src={mediaUrl}
+            alt={typeof rendered === 'string' ? rendered : label}
+            className="h-11 w-11 shrink-0 rounded-xl border border-slate-200/80 dark:border-slate-700 object-cover bg-slate-50 dark:bg-slate-800"
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="font-display truncate text-xl font-bold tabular-nums text-slate-900 dark:text-white sm:text-2xl">
+            {rendered}
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
           {deltaPct !== null && deltaPct !== undefined && Number.isFinite(Number(deltaPct)) && (() => {
             const d = Number(deltaPct);
             const isNeutral = d === 0;
@@ -97,6 +107,7 @@ export const AnalyticsKpiCard = memo(function AnalyticsKpiCard({
             );
           })()}
           {sub && <span className="text-[11px] text-slate-500 dark:text-slate-400">{sub}</span>}
+        </div>
         </div>
       </div>
     </div>
@@ -352,9 +363,18 @@ export const AnalyticsRankingCard = memo(function AnalyticsRankingCard({
             return (
               <div key={idx} className="space-y-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
-                    {idx + 1}. {item[labelKey]}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {item.image && (
+                      <img
+                        src={item.image}
+                        alt={item[labelKey] || ''}
+                        className="h-7 w-7 shrink-0 rounded-lg border border-slate-200/80 dark:border-slate-700 object-cover bg-slate-50 dark:bg-slate-800"
+                      />
+                    )}
+                    <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                      {idx + 1}. {item[labelKey]}
+                    </span>
+                  </div>
                   <span className="shrink-0 tabular-nums text-[11px] font-bold text-slate-900 dark:text-white">
                     {item[valueKey]} {unit}
                     {subKey && item[subKey] !== undefined

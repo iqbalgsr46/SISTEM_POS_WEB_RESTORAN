@@ -1,42 +1,25 @@
 "use client";
 
 import {
-  AlarmClock,
   Armchair,
-  Award,
-  Banknote,
-  BarChart3,
-  CheckCircle2,
-  ChefHat,
-  Clock,
-  CreditCard,
-  DollarSign,
   LayoutGrid,
-  MonitorCheck,
-  PackageCheck,
-  QrCode,
   Receipt,
-  ShoppingBag,
   Timer,
   TrendingUp,
   Users,
   Utensils,
   Wallet,
-  XCircle,
 } from 'lucide-react';
 import { money } from '@/components/admin/admin-ui';
-import {
-  ANALYTICS_CARD,
-  AnalyticsBarChart,
-  AnalyticsDataTable,
-  AnalyticsDonutCard,
-  AnalyticsKpiCard,
-  AnalyticsRankingCard,
-  AnalyticsTrendChart,
-} from '@/features/admin/reports/analytics-ui';
+import { ANALYTICS_CARD } from '@/features/admin/reports/analytics-ui';
 import { AnalyticsSummaryView } from '@/features/admin/reports/analytics-summary-view';
 import { AnalyticsSalesView } from '@/features/admin/reports/analytics-sales-view';
 import { AnalyticsTransactionsView } from '@/features/admin/reports/analytics-transactions-view';
+import { AnalyticsMenuView } from '@/features/admin/reports/analytics-menu-view';
+import { AnalyticsPaymentView } from '@/features/admin/reports/analytics-payment-view';
+import { AnalyticsTablesView } from '@/features/admin/reports/analytics-tables-view';
+import { AnalyticsServiceView } from '@/features/admin/reports/analytics-service-view';
+import { AnalyticsCustomersView } from '@/features/admin/reports/analytics-customers-view';
 
 export const REPORT_TABS = [
   { id: 'ringkasan', label: 'Ringkasan', fullLabel: 'Ringkasan Laporan', icon: LayoutGrid },
@@ -213,27 +196,6 @@ export function AnalyticsTabView({
   onOpenRow,
 }) {
   const columns = getTabColumns(tab);
-  const tableData = data?.table || { rows: [], pagination: { page: 1, perPage: 15, total: 0, totalPages: 1 } };
-
-  const sharedTable = (title, searchable = true) => (
-    <AnalyticsDataTable
-      title={title}
-      columns={columns}
-      rows={tableData.rows || []}
-      pagination={tableData.pagination}
-      search={tableControls.search}
-      onSearchChange={tableControls.onSearchChange}
-      sortBy={tableControls.sortBy}
-      sortDir={tableControls.sortDir}
-      onSortChange={tableControls.onSortChange}
-      onPageChange={tableControls.onPageChange}
-      onPerPageChange={tableControls.onPerPageChange}
-      onRowClick={(row) => onOpenRow(row, columns)}
-      loading={loading}
-      error={error}
-      searchable={searchable}
-    />
-  );
 
   if (!data && !loading && error) {
     return (
@@ -242,8 +204,6 @@ export function AnalyticsTabView({
       </div>
     );
   }
-
-  const k = data?.kpis || {};
 
   if (tab === 'ringkasan') {
     return (
@@ -280,96 +240,71 @@ export function AnalyticsTabView({
     );
   }
 
-  return (
-    <div className="space-y-4">
+  if (tab === 'menu') {
+    return (
+      <AnalyticsMenuView
+        data={data}
+        loading={loading}
+        error={error}
+        columns={columns}
+        tableControls={tableControls}
+        onOpenRow={onOpenRow}
+      />
+    );
+  }
 
-      {tab === 'menu' && (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <AnalyticsKpiCard label="Total Produk Terjual" rawValue={k.totalSold} suffix=" pcs" icon={PackageCheck} accent="amber" />
-            <AnalyticsKpiCard label="Menu Terlaris" displayValue={k.topMenu || '—'} icon={Award} accent="emerald" />
-            <AnalyticsKpiCard label="Kurang Diminati" displayValue={k.lowMenu || '—'} icon={TrendingDown} accent="rose" />
-            <AnalyticsKpiCard label="Pendapatan Tertinggi" displayValue={k.highestRevMenu || '—'} icon={DollarSign} accent="blue" />
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <AnalyticsBarChart title="Penjualan Berdasarkan Kategori" items={data?.byCategory || []} labelKey="category" valueKey="revenue" isCurrency color="#D97706" />
-            <AnalyticsRankingCard title="Ranking Penjualan Menu (Top 10)" items={data?.ranking || []} />
-          </div>
-          {sharedTable('Tabel Performa Menu Historis')}
-        </>
-      )}
+  if (tab === 'pembayaran') {
+    return (
+      <AnalyticsPaymentView
+        data={data}
+        loading={loading}
+        error={error}
+        columns={columns}
+        tableControls={tableControls}
+        onOpenRow={onOpenRow}
+      />
+    );
+  }
 
-      {tab === 'pembayaran' && (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <AnalyticsKpiCard label="Total Pembayaran Lunas" rawValue={k.totalPaidAmount} isCurrency icon={CreditCard} accent="amber" />
-            <AnalyticsKpiCard label="Total Nominal Cash" rawValue={k.cashAmount} isCurrency icon={Banknote} accent="emerald" />
-            <AnalyticsKpiCard label="Total Nominal QRIS" rawValue={k.qrisAmount} isCurrency icon={QrCode} accent="blue" />
-            <AnalyticsKpiCard label="Transaksi Cash" rawValue={k.cashCount} suffix=" trx" icon={Banknote} accent="emerald" />
-            <AnalyticsKpiCard label="Transaksi QRIS" rawValue={k.qrisCount} suffix=" trx" icon={QrCode} accent="blue" />
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <AnalyticsDonutCard
-              title="Distribusi Nominal (Cash vs QRIS)"
-              centerLabel="Total Lunas"
-              centerValue={money(k.totalPaidAmount || 0)}
-              segments={[
-                { label: 'Cash', value: k.cashAmount || 0, color: '#059669', display: money(k.cashAmount || 0) },
-                { label: 'QRIS', value: k.qrisAmount || 0, color: '#2563EB', display: money(k.qrisAmount || 0) },
-              ]}
-            />
-            <AnalyticsBarChart title="Tren Pembayaran Cash & QRIS" items={data?.trend || []} labelKey="label" valueKey="cash" secondaryKey="qris" color="#059669" secondaryColor="#2563EB" isCurrency />
-          </div>
-          {sharedTable('Riwayat Pembayaran (Cash & QRIS)', false)}
-        </>
-      )}
+  if (tab === 'meja') {
+    return (
+      <AnalyticsTablesView
+        data={data}
+        loading={loading}
+        error={error}
+        columns={columns}
+        tableControls={tableControls}
+        onOpenRow={onOpenRow}
+      />
+    );
+  }
 
-      {tab === 'meja' && (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <AnalyticsKpiCard label="Total Penggunaan Meja" rawValue={k.totalUsage} suffix=" kali" icon={LayoutGrid} accent="amber" />
-            <AnalyticsKpiCard label="Okupansi Saat Ini" rawValue={k.occupancyPct} suffix="%" icon={Users} accent="blue" />
-            <AnalyticsKpiCard label="Rata-rata Durasi" rawValue={k.avgDurationMin} displayValue="—" suffix=" mnt" icon={Clock} accent="emerald" />
-            <AnalyticsKpiCard label="Paling Sering Dipakai" displayValue={k.mostUsedTable || '—'} icon={Award} accent="emerald" />
-            <AnalyticsKpiCard label="Paling Jarang Dipakai" displayValue={k.leastUsedTable || '—'} icon={LayoutGrid} accent="rose" />
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <AnalyticsBarChart title="Frekuensi Penggunaan 30 Meja" items={(data?.frequency || []).map((f) => ({ label: f.tableNumber, value: f.usageCount }))} labelKey="label" valueKey="value" color="#D97706" />
-            <AnalyticsBarChart title="Jam Penggunaan Meja (WIB)" items={data?.hourly || []} labelKey="hour" valueKey="count" color="#059669" />
-          </div>
-          {sharedTable('Riwayat & Statistik 30 Meja', false)}
-        </>
-      )}
+  if (tab === 'pelayanan') {
+    return (
+      <AnalyticsServiceView
+        data={data}
+        hasCompare={hasCompare}
+        loading={loading}
+        error={error}
+        columns={columns}
+        tableControls={tableControls}
+        onOpenRow={onOpenRow}
+      />
+    );
+  }
 
-      {tab === 'pelayanan' && (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <AnalyticsKpiCard label="Respons Kasir" rawValue={k.cashierAvgMin} displayValue="—" suffix=" mnt" icon={MonitorCheck} accent="blue" />
-            <AnalyticsKpiCard label="Proses Dapur" rawValue={k.kitchenAvgMin} displayValue="—" suffix=" mnt" icon={ChefHat} accent="amber" />
-            <AnalyticsKpiCard label="Penyelesaian Pesanan" rawValue={k.completionAvgMin} displayValue="—" suffix=" mnt" icon={CheckCircle2} accent="emerald" />
-            <AnalyticsKpiCard label="Pesanan Terlambat" rawValue={k.lateCount} displayValue="—" suffix=" order" icon={AlarmClock} accent="rose" />
-            <AnalyticsKpiCard label="Ketepatan Waktu" rawValue={k.onTimePct} displayValue="—" suffix="%" icon={Timer} accent="emerald" />
-          </div>
-          <AnalyticsTrendChart title="Tren Durasi Penyelesaian Pesanan (menit)" points={data?.trend || []} valueKey="totalMin" isCurrency={false} unitLabel=" mnt" color="#059669" />
-          {sharedTable('Rincian Durasi Pelayanan per Pesanan', false)}
-        </>
-      )}
+  if (tab === 'pelanggan') {
+    return (
+      <AnalyticsCustomersView
+        data={data}
+        loading={loading}
+        error={error}
+        columns={columns}
+        tableControls={tableControls}
+        onOpenRow={onOpenRow}
+      />
+    );
+  }
 
-      {tab === 'pelanggan' && (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <AnalyticsKpiCard label="Total Pelanggan Dilayani" rawValue={k.totalGuests} suffix=" Org" icon={Users} accent="purple" />
-            <AnalyticsKpiCard label="Rata-rata per Hari" rawValue={k.avgGuestsPerDay} suffix=" Org" icon={TrendingUp} accent="blue" />
-            <AnalyticsKpiCard label="Rata-rata Pengeluaran" rawValue={k.avgSpendPerGuest} displayValue="—" isCurrency icon={DollarSign} accent="emerald" />
-            <AnalyticsKpiCard label="Dine In vs Takeaway" displayValue={`${k.dineInGuests || 0} / ${k.takeawayGuests || 0}`} icon={Utensils} accent="amber" />
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <AnalyticsTrendChart title="Tren Jumlah Pelanggan" points={data?.trend || []} valueKey="guests" isCurrency={false} unitLabel=" org" color="#9333EA" />
-            <AnalyticsBarChart title="Analisis Jam Kedatangan Pelanggan (WIB)" items={data?.hourly || []} labelKey="hour" valueKey="guests" color="#9333EA" />
-          </div>
-          {sharedTable('Rincian Data Pelanggan', false)}
-        </>
-      )}
-    </div>
-  );
+  return null;
 }

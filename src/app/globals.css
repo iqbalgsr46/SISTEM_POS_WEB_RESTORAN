@@ -197,3 +197,47 @@ body {
     transform: translateY(-4px);
   }
 }
+
+/* Scoped Analytical Typography for /admin Workspace */
+.admin-analytics-theme {
+  font-family: var(--font-admin-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-outfit: var(--font-admin-sans);
+  --font-fredoka: var(--font-admin-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+.admin-analytics-theme .font-display {
+  font-family: var(--font-admin-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible;
+  }
+
+  #printable-receipt {
+    position: absolute;
+    left: 50%;
+    top: 8mm;
+    transform: translateX(-50%);
+    width: 80mm;
+    max-width: 100%;
+    margin: 0 auto !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+}

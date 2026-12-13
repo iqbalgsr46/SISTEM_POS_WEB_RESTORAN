@@ -1,7 +1,8 @@
 <?php
 
 return [
-    'pos_service_fee' => 2000,
+    'pos_service_fee' => 0,
+    'tax_percent' => 10,
     'kiosk_tax_percent' => 10,
     'operating_hours' => [
         'start' => 9, // 09:00 WIB

@@ -77,7 +77,7 @@ test('reports analytics route uses semantic AnalyticsDataTable, filter toolbar, 
   assert.match(reportsPage, /<AnalyticsFilterToolbar/);
   assert.match(reportsPage, /<AnalyticsTabView/);
   assert.match(reportsPage, /AbortController/);
-  assert.match(reportsPage, /handleApplyFilters/);
+  assert.match(reportsPage, /handleChangeFilter/);
   assert.match(reportsPage, /handleResetFilters/);
   assert.doesNotMatch(reportsPage, /AdminWorkspace/);
 
@@ -90,6 +90,7 @@ test('reports analytics route uses semantic AnalyticsDataTable, filter toolbar, 
   assert.match(analyticsUi, /aria-label=/);
 
   const toolbar = read('src/features/admin/reports/analytics-filter-toolbar.jsx');
-  assert.match(toolbar, /Terapkan/);
+  assert.match(toolbar, /Filter \{activeTabLabel\}/);
   assert.match(toolbar, /Reset/);
+  assert.match(toolbar, /Muat Ulang/);
 });
