@@ -4,14 +4,16 @@
 import OrderTracking from "@/components/order-tracking";
 import OrderingPaymentView from "@/components/ordering-payment-view";
 import { getOrderTrackingState } from "@/components/order-tracking-state.mjs";
-import NotificationDrawer from "@/components/notification-drawer";
 import OrderingNavbar from "@/components/ordering-navbar";
+import OrderingSubpageHeader from "@/components/ordering-subpage-header";
+import OrderingNotificationsView from "@/components/ordering-notifications-view";
 import OrderingHeroBanner from "@/components/ordering-hero-banner";
 import OrderingModeBar from "@/components/ordering-mode-bar";
 import OrderingOfferBanner from "@/components/ordering-offer-banner";
 import orderingStyles from "@/components/ordering-responsive.module.css";
 import { useCatalogRefresh } from "@/lib/use-catalog-refresh";
 import { useOrderNotifications } from "@/lib/use-order-notifications";
+import { fetchTrackedOrderById } from "@/lib/load-tracked-order";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
@@ -23,7 +25,6 @@ import {
   ChevronRight,
   ChevronUp,
   X,
-  ArrowLeft,
   Check,
   CheckCircle2,
   Minus,
@@ -88,8 +89,6 @@ function TakeawayContent() {
   const {
     notifications,
     unreadCount,
-    isDrawerOpen,
-    setIsDrawerOpen,
     addNotification,
     markAsRead,
     markAllAsRead,
@@ -117,7 +116,7 @@ function TakeawayContent() {
     }
   }, [searchParams]);
 
-  // Views: 'menu' (katalog), 'cart' (keranjang), 'checkout' (checkout), 'tracking' (lacak dapur), atau 'customize' (kustomisasi)
+  // Views: 'menu' (katalog), 'cart' (keranjang), 'checkout' (checkout), 'tracking' (lacak dapur), 'notifications' (notifikasi), atau 'customize' (kustomisasi)
   const initialView =
     searchParams.get("view") === "checkout"
       ? "checkout"
@@ -127,6 +126,8 @@ function TakeawayContent() {
       ? "cart"
       : searchParams.get("view") === "tracking"
       ? "tracking"
+      : searchParams.get("view") === "notifications"
+      ? "notifications"
       : searchParams.get("view") === "customize" || searchParams.get("customize")
       ? "customize"
       : "menu";
@@ -255,6 +256,20 @@ function TakeawayContent() {
   // State Order Tracking (Proses Dapur Real-Time)
   const [trackedOrder, setTrackedOrder] = useState(null);
   const lastNotifiedStatusRef = useRef(null);
+  const orderIdFromUrl = searchParams.get("orderId");
+
+  useEffect(() => {
+    if (!orderIdFromUrl) return;
+    let isMounted = true;
+    fetchTrackedOrderById(orderIdFromUrl).then((loaded) => {
+      if (isMounted && loaded) {
+        setTrackedOrder(loaded);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [orderIdFromUrl]);
 
   // Polling Real-Time Status Pesanan Takeaway Asli dari Backend Dapur (Localhost / Server)
   useEffect(() => {
@@ -949,20 +964,27 @@ function TakeawayContent() {
     })),
   ];
 
+  const channelBadge =
+    orderMode === "dine_in"
+      ? `Dine-In · Meja ${String(tableNumber || "").padStart(2, "0")}`
+      : "Takeaway · Pickup Counter";
+
   return (
     <>
       {/* One ordering interface; only its layout changes at laptop widths. */}
       <div className={`${orderingStyles.shell} min-h-screen bg-[#E8E8E8] flex justify-center selection:bg-[#FFD400] selection:text-gray-950`}>
         <main
         data-ordering-view={view}
-        className={`${orderingStyles.canvas} w-full max-w-[430px] min-h-screen bg-[#F5F5F5] relative flex flex-col pb-28 overflow-x-hidden shadow-[0_0_40px_rgba(0,0,0,0.08)] transition-opacity duration-150 ease-out ${
+        className={`${orderingStyles.canvas} w-full max-w-[430px] min-h-screen bg-[#F5F5F5] relative flex flex-col ${
+          view === "notifications" ? "pb-0" : "pb-28"
+        } overflow-x-hidden shadow-[0_0_40px_rgba(0,0,0,0.08)] transition-opacity duration-150 ease-out ${
           viewTransitionState === "exiting"
             ? "opacity-0"
             : "opacity-100"
         }`}
         style={{
           fontFamily:
-            view === "cart" || view === "checkout"
+            view === "cart" || view === "checkout" || view === "payment" || view === "notifications"
               ? '-apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif'
               : undefined,
         }}
@@ -980,7 +1002,10 @@ function TakeawayContent() {
               onSearchChange={setSearchQuery}
               unreadCount={unreadCount}
               totalCartItems={totalCartItems}
-              onNotifications={() => { setIsDrawerOpen(true); markAllAsRead(); }}
+              onNotifications={() => {
+                markAllAsRead();
+                navigateView("notifications");
+              }}
               onCart={() => navigateView("cart")}
             />
 
@@ -1427,39 +1452,41 @@ function TakeawayContent() {
 
             {/* Bottom Action Bar */}
             <div data-ordering="bottom-actions" className="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-[430px] w-full bg-white/95 backdrop-blur-md border-t border-gray-150 px-4 pt-2.5 pb-4 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] z-30">
-              <div className="flex items-center justify-between pb-2.5">
-                <span className="font-semibold text-xs text-gray-700">Jumlah Pesanan</span>
-                <div className="inline-flex items-center border border-gray-200 rounded-md overflow-hidden bg-white shadow-2xs">
-                  <button
-                    type="button"
-                    onClick={() => setModalItemQty((q) => Math.max(1, q - 1))}
-                    className="w-7 h-6.5 flex items-center justify-center text-gray-500 hover:bg-gray-50 border-r border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
-                    aria-label="Kurangi Jumlah"
-                  >
-                    −
-                  </button>
-                  <span className="w-8 h-6.5 flex items-center justify-center text-xs text-gray-900 font-normal select-none">
-                    {modalItemQty}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setModalItemQty((q) => q + 1)}
-                    className="w-7 h-6.5 flex items-center justify-center text-gray-700 hover:bg-gray-50 border-l border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
-                    aria-label="Tambah Jumlah"
-                  >
-                    +
-                  </button>
+              <div data-ordering="bottom-actions-inner" className="w-full">
+                <div className="flex items-center justify-between pb-2.5">
+                  <span className="font-semibold text-xs text-gray-700">Jumlah Pesanan</span>
+                  <div className="inline-flex items-center border border-gray-200 rounded-md overflow-hidden bg-white shadow-2xs">
+                    <button
+                      type="button"
+                      onClick={() => setModalItemQty((q) => Math.max(1, q - 1))}
+                      className="w-7 h-6.5 flex items-center justify-center text-gray-500 hover:bg-gray-50 border-r border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
+                      aria-label="Kurangi Jumlah"
+                    >
+                      −
+                    </button>
+                    <span className="w-8 h-6.5 flex items-center justify-center text-xs text-gray-900 font-normal select-none">
+                      {modalItemQty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setModalItemQty((q) => q + 1)}
+                      className="w-7 h-6.5 flex items-center justify-center text-gray-700 hover:bg-gray-50 border-l border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
+                      aria-label="Tambah Jumlah"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <button
-                onClick={handleSaveCustomization}
-                className="w-full py-3 rounded-md bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-semibold text-xs sm:text-sm text-center shadow-xs active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>Tambahkan Pesanan</span>
-                <span className="opacity-40">•</span>
-                <span>Rp{(customizingItem.price * modalItemQty).toLocaleString("id-ID")}</span>
-              </button>
+                <button
+                  onClick={handleSaveCustomization}
+                  className="w-full py-3 rounded-md bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-semibold text-xs sm:text-sm text-center shadow-xs active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>Tambahkan Pesanan</span>
+                  <span className="opacity-40">•</span>
+                  <span>Rp{(customizingItem.price * modalItemQty).toLocaleString("id-ID")}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1470,20 +1497,13 @@ function TakeawayContent() {
         {view === "cart" && (
           <div data-ordering="cart" className="flex-1 flex flex-col bg-[#F5F5F5] min-h-screen pb-28 animate-in fade-in duration-150">
             {/* Header Keranjang Shopee Clean Style */}
-            <div className="w-full bg-white px-4 py-3 flex items-center justify-between border-b border-gray-150 sticky top-0 z-30">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => navigateView("menu")}
-                  className="p-1 -ml-1 text-gray-800 hover:text-black transition-colors rounded-full hover:bg-gray-100 cursor-pointer"
-                  aria-label="Kembali ke Menu"
-                >
-                  <ArrowLeft className="w-5 h-5 stroke-[2]" />
-                </button>
-                <h1 className="font-medium text-base text-gray-900 tracking-tight">
-                  Keranjang Saya {cart.length > 0 && `(${totalCartItems})`}
-                </h1>
-              </div>
-            </div>
+            <OrderingSubpageHeader
+              title={`Keranjang Saya${cart.length > 0 ? ` (${totalCartItems})` : ""}`}
+              backLabel="Kembali ke Menu"
+              mobileAlign="left"
+              badge={channelBadge}
+              onBack={() => navigateView("menu")}
+            />
 
             {/* Cart Items List */}
             <div data-ordering="cart-items" className="p-3 flex flex-col gap-3">
@@ -1614,49 +1634,51 @@ function TakeawayContent() {
 
             {/* Bottom Bar: Checkout Bar Shopee Style dengan Checkbox Semua */}
             {cart.length > 0 && (
-              <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-150 px-4 py-3 flex items-center justify-between z-40">
-                <button
-                  type="button"
-                  onClick={toggleSelectAllCart}
-                  className="flex items-center gap-2 cursor-pointer select-none text-xs text-gray-700 font-medium"
-                >
-                  <div
-                    className={`w-5 h-5 rounded-[4px] border flex items-center justify-center transition-all ${
-                      isAllCartSelected
-                        ? "bg-[#FFD400] border-[#FFD400] text-gray-950 shadow-2xs"
-                        : "border-gray-300 bg-white hover:border-gray-400"
-                    }`}
-                  >
-                    {isAllCartSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                  </div>
-                  <span>Semua</span>
-                </button>
-
-                <div className="flex items-center gap-3">
-                  <div className="text-right">
-                    <span className="text-[11px] text-gray-400 font-normal block leading-tight">Total</span>
-                    <span className="text-base font-semibold text-gray-950 block mt-0.5">
-                      Rp{selectedTotalPayment.toLocaleString("id-ID")}
-                    </span>
-                  </div>
-
+              <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-150 px-4 py-3 z-40">
+                <div data-ordering="bottom-actions-inner" className="w-full flex items-center justify-between">
                   <button
-                    onClick={() => {
-                      if (selectedCartItems.length === 0) {
-                        return;
-                      }
-                      navigateView("checkout");
-                    }}
-                    disabled={selectedCartItemIds.size === 0}
-                    className={`px-5 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-all active:scale-98 flex items-center gap-1.5 shadow-none ${
-                      selectedCartItemIds.size > 0
-                        ? "bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 cursor-pointer"
-                        : "bg-gray-200 text-gray-400 cursor-not-allowed"
-                    }`}
+                    type="button"
+                    onClick={toggleSelectAllCart}
+                    className="flex items-center gap-2 cursor-pointer select-none text-xs text-gray-700 font-medium"
                   >
-                    <span>Checkout</span>
-                    <span>({selectedCartItemIds.size})</span>
+                    <div
+                      className={`w-5 h-5 rounded-[4px] border flex items-center justify-center transition-all ${
+                        isAllCartSelected
+                          ? "bg-[#FFD400] border-[#FFD400] text-gray-950 shadow-2xs"
+                          : "border-gray-300 bg-white hover:border-gray-400"
+                      }`}
+                    >
+                      {isAllCartSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                    </div>
+                    <span>Semua</span>
                   </button>
+
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <span className="text-[11px] text-gray-400 font-normal block leading-tight">Total</span>
+                      <span className="text-base font-semibold text-gray-950 block mt-0.5">
+                        Rp{selectedTotalPayment.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        if (selectedCartItems.length === 0) {
+                          return;
+                        }
+                        navigateView("checkout");
+                      }}
+                      disabled={selectedCartItemIds.size === 0}
+                      className={`px-5 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-all active:scale-98 flex items-center gap-1.5 shadow-none ${
+                        selectedCartItemIds.size > 0
+                          ? "bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 cursor-pointer"
+                          : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                      }`}
+                    >
+                      <span>Checkout</span>
+                      <span>({selectedCartItemIds.size})</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -1666,20 +1688,14 @@ function TakeawayContent() {
         {view === "checkout" && (
           <div data-ordering="checkout" className="flex-1 flex flex-col bg-[#F5F5F5] pb-32 animate-in fade-in duration-150">
             {/* Header Checkout */}
-            <div className="w-full bg-white px-4 py-3 flex items-center justify-between border-b border-gray-100 sticky top-0 z-30">
-              <button
-                onClick={() => navigateView("menu")}
-                className="p-1 -ml-1 text-gray-900 hover:text-black transition-colors rounded-full hover:bg-gray-50 cursor-pointer"
-                aria-label="Kembali ke Menu"
-              >
-                <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
-              </button>
-              <h1 className="font-semibold text-[15px] text-gray-900 tracking-tight">
-                Review Pesanan
-              </h1>
-              <div className="w-5" />
-            </div>
+            <OrderingSubpageHeader
+              title="Review Pesanan"
+              backLabel="Kembali ke Menu"
+              badge={channelBadge}
+              onBack={() => navigateView("menu")}
+            />
 
+            <div data-ordering="checkout-body" className="flex flex-col">
             {/* Mode Capsule Info */}
             <div data-ordering="checkout-mode" className="mx-4 mt-3.5 bg-white border border-gray-200 rounded-lg px-4 py-3 flex items-center justify-between shadow-2xs">
               <div>
@@ -1842,33 +1858,36 @@ function TakeawayContent() {
                 </div>
               </div>
             </div>
+            </div>
 
             {/* Bottom Bar Review Pesanan */}
-            <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-100 rounded-t-2xl shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-5 py-3.5 flex items-center justify-between z-40">
-              <div>
-                <span className="text-[11px] text-gray-400 font-medium block leading-tight">
-                  Total Tagihan
-                </span>
-                <span className="text-[17px] font-semibold text-gray-950 block mt-0.5">
-                  Rp{totalPayment.toLocaleString("id-ID")}
-                </span>
-              </div>
+            <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-100 rounded-t-2xl shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-5 py-3.5 z-40">
+              <div data-ordering="bottom-actions-inner" className="w-full flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] text-gray-400 font-medium block leading-tight">
+                    Total Tagihan
+                  </span>
+                  <span className="text-[17px] font-semibold text-gray-950 block mt-0.5">
+                    Rp{totalPayment.toLocaleString("id-ID")}
+                  </span>
+                </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setPaymentError("");
-                  navigateView("payment");
-                }}
-                disabled={cart.length === 0}
-                className={`px-5 py-3 rounded-xl text-xs transition-all active:scale-95 cursor-pointer flex items-center justify-center min-w-[165px] ${
-                  cart.length === 0
-                    ? "bg-gray-200 text-gray-400 cursor-not-allowed font-medium shadow-none"
-                    : "bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-semibold shadow-xs"
-                }`}
-              >
-                Lanjutkan Pembayaran
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentError("");
+                    navigateView("payment");
+                  }}
+                  disabled={cart.length === 0}
+                  className={`px-5 py-3 rounded-xl text-xs transition-all active:scale-95 cursor-pointer flex items-center justify-center min-w-[165px] ${
+                    cart.length === 0
+                      ? "bg-gray-200 text-gray-400 cursor-not-allowed font-medium shadow-none"
+                      : "bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-semibold shadow-xs"
+                  }`}
+                >
+                  Lanjutkan Pembayaran
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1912,39 +1931,34 @@ function TakeawayContent() {
         {view === "tracking" && (
           <div data-ordering="tracking" className="flex-1 flex flex-col bg-[#F5F5F5] pb-24 animate-in fade-in duration-150">
             {/* Header Tracking */}
-            <div className="w-full bg-white px-4 py-3.5 flex items-center justify-between border-b border-gray-150 sticky top-0 z-30">
-              <button
-                onClick={() => navigateView("menu")}
-                className="p-1 -ml-1 text-gray-900 hover:text-black transition-colors rounded-full hover:bg-gray-100 cursor-pointer"
-                aria-label="Kembali ke Menu"
-              >
-                <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
-              </button>
-              <h1 className="font-medium text-[15px] text-gray-800 tracking-tight">
-                Status Antrean Pickup
-              </h1>
-              <div className="w-7 h-7" />
-            </div>
+            <OrderingSubpageHeader
+              title="Status Antrean Pickup"
+              backLabel="Kembali ke Menu"
+              badge={channelBadge}
+              onBack={() => navigateView("menu")}
+            />
 
                         <OrderTracking order={trackedOrder} />
 
             {/* Bottom Actions */}
-            <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-150 px-4 py-3 flex items-center gap-2 z-40">
-              <button
-                onClick={() => navigateView("menu")}
-                className="flex-1 py-3 rounded-xl border border-gray-200 bg-white text-gray-800 font-medium text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5 text-gray-950 stroke-[2.5]" />
-                <span>Pesan Menu Lain</span>
-              </button>
+            <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-150 px-4 py-3 z-40">
+              <div data-ordering="bottom-actions-inner" className="w-full flex items-center gap-2">
+                <button
+                  onClick={() => navigateView("menu")}
+                  className="flex-1 py-3 rounded-xl border border-gray-200 bg-white text-gray-800 font-medium text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-gray-950 stroke-[2.5]" />
+                  <span>Pesan Menu Lain</span>
+                </button>
 
-              <button
-                onClick={() => {}}
-                className="flex-1 py-3 rounded-xl bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-medium text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer shadow-md"
-              >
-                <Bell className="w-3.5 h-3.5" />
-                <span>Panggilan Counter</span>
-              </button>
+                <button
+                  onClick={() => {}}
+                  className="flex-1 py-3 rounded-xl bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-medium text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer shadow-md"
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>Panggilan Counter</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -2149,18 +2163,33 @@ function TakeawayContent() {
         )}
 
       
-      {/* DRAWER NOTIFIKASI STATUS PESANAN (REAL-TIME: PAYMENT -> MEMASAK -> SIAP SAJI) */}
-      <NotificationDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        notifications={notifications}
-        onClearAll={clearAll}
-        onNotificationClick={(item) => {
-          markAsRead(item.id);
-          setIsDrawerOpen(false);
-          navigateView("tracking");
-        }}
-      />
+      {/* TAMPILAN NOTIFIKASI PESANAN FULL LAYAR (view === 'notifications') */}
+      {view === "notifications" && (
+        <OrderingNotificationsView
+          notifications={notifications}
+          unreadCount={unreadCount}
+          permissionStatus={permissionStatus}
+          channelBadge={channelBadge}
+          onBack={() => navigateView("menu")}
+          onExploreMenu={() => navigateView("menu")}
+          onClearAll={clearAll}
+          onMarkAllAsRead={markAllAsRead}
+          onEnablePush={enablePush}
+          onNotificationClick={async (item) => {
+            markAsRead(item.id);
+            const targetId = item?.orderNumber;
+            if (
+              targetId &&
+              trackedOrder?.orderNumber !== targetId &&
+              trackedOrder?.id !== targetId
+            ) {
+              const loaded = await fetchTrackedOrderById(targetId);
+              if (loaded) setTrackedOrder(loaded);
+            }
+            navigateView("tracking");
+          }}
+        />
+      )}
       </main>
     </div>
 

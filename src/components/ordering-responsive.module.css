@@ -1,6 +1,6 @@
 /* Clip horizontal bleed without creating a scrolling ancestor that would
-   prevent the shared navbar from sticking to the viewport on phones. */
-.canvas[data-ordering-view="menu"] {
+   prevent sticky navbars from staying pinned to the viewport. */
+.canvas[data-ordering-view] {
   overflow-x: clip;
   overflow-y: visible;
 }
@@ -15,23 +15,31 @@
 
   .canvas {
     --ordering-width: 100%;
+    --ordering-content-width: min(1200px, calc(100vw - 64px));
     max-width: var(--ordering-width);
     overflow: visible;
     box-shadow: none;
   }
 
-  .canvas[data-ordering-view="customize"],
-  .canvas[data-ordering-view="cart"],
-  .canvas[data-ordering-view="checkout"] {
-    --ordering-width: min(900px, calc(100vw - 64px));
-    max-width: var(--ordering-width);
-    margin-inline: auto;
+  .canvas[data-ordering-view="customize"] {
+    --ordering-content-width: min(920px, calc(100vw - 64px));
   }
 
   .canvas[data-ordering-view="tracking"] {
-    --ordering-width: min(720px, calc(100vw - 64px));
-    max-width: var(--ordering-width);
+    --ordering-content-width: min(760px, calc(100vw - 64px));
+  }
+
+  .canvas [data-ordering="subpage-header"] {
+    width: 100%;
+    padding-inline: 32px;
+  }
+
+  .canvas [data-ordering="subpage-header-inner"] {
+    max-width: var(--ordering-content-width);
     margin-inline: auto;
+    width: 100%;
+    padding-inline: 0;
+    padding-block: 14px;
   }
 
   /* Keep the phone header order and sizing: navbar, status, then mode.
@@ -313,23 +321,34 @@
     padding-inline: 32px;
   }
 
-  /* Fixed controls belong to the current page width, not the old phone frame. */
+  /* Fixed footer bars span full viewport width while keeping controls aligned with content. */
   .canvas [data-ordering="bottom-actions"] {
-    left: 50%;
-    transform: translateX(-50%);
-    width: var(--ordering-width);
-    max-width: var(--ordering-width);
-    padding-inline: 24px;
+    left: 0;
+    right: 0;
+    transform: none;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 0;
+    padding-inline: 32px;
+  }
+
+  .canvas [data-ordering="bottom-actions-inner"] {
+    max-width: var(--ordering-content-width);
+    margin-inline: auto;
+    width: 100%;
   }
 
   .canvas [data-ordering="customize"] {
+    max-width: var(--ordering-content-width);
+    width: 100%;
+    margin: 24px auto 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     align-content: start;
-    margin-top: 20px;
     border-radius: 20px;
     overflow: hidden;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.06);
   }
 
   .canvas [data-ordering="customize-image"] {
@@ -350,54 +369,94 @@
   }
 
   .canvas [data-ordering="cart-items"] {
+    max-width: var(--ordering-content-width);
+    margin-inline: auto;
+    width: 100%;
+    box-sizing: border-box;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding: 20px;
+    gap: 14px;
+    padding: 24px 0;
   }
 
   .canvas [data-ordering="cart-items"] > :only-child {
     grid-column: 1 / -1;
+    margin-block: 0;
   }
 
-  .canvas [data-ordering="checkout"] {
+  .canvas [data-ordering="checkout-body"] {
+    max-width: var(--ordering-content-width);
+    margin-inline: auto;
+    width: 100%;
+    padding-top: 24px;
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto 1fr;
-    align-content: start;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
     column-gap: 20px;
-  }
-
-  .canvas [data-ordering="checkout"] > div:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .canvas [data-ordering="checkout-mode"] {
-    grid-column: 2;
-    grid-row: 2;
+    row-gap: 14px;
   }
 
   .canvas [data-ordering="checkout-items"] {
     grid-column: 1;
-    grid-row: 2 / 6;
-    padding-right: 0;
-    align-self: start;
+    grid-row: 1 / 3;
+    margin: 0;
+    padding: 0;
   }
 
-  .canvas [data-ordering="checkout-payment"] {
+  .canvas [data-ordering="checkout-mode"] {
     grid-column: 2;
-    grid-row: 3;
+    grid-row: 1;
+    margin: 0;
   }
 
   .canvas [data-ordering="checkout-totals"] {
     grid-column: 2;
-    grid-row: 4;
+    grid-row: 2;
+    margin: 0;
   }
 
-  .canvas [data-ordering="checkout-mode"],
-  .canvas [data-ordering="checkout-payment"],
-  .canvas [data-ordering="checkout-totals"] {
-    margin-left: 0;
+  .canvas [data-ordering="payment-body"] {
+    max-width: var(--ordering-content-width);
+    margin-inline: auto;
+    width: 100%;
+    padding-top: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+
+  .canvas [data-ordering="payment-main"],
+  .canvas [data-ordering="payment-summary"] {
+    gap: 14px;
+  }
+
+  .canvas [data-ordering="payment-main"] > *,
+  .canvas [data-ordering="payment-summary"] > * {
+    margin: 0;
+  }
+
+  .canvas [data-ordering="tracking"] > section {
+    max-width: var(--ordering-content-width);
+    width: 100%;
+    margin: 24px auto 0;
+  }
+
+  .canvas [data-ordering="notifications-body"] {
+    max-width: var(--ordering-content-width);
+    margin-inline: auto;
+    width: 100%;
+    padding: 24px 0 0;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+
+  .canvas [data-ordering="notifications-sidebar"] {
+    position: sticky;
+    top: 84px;
   }
 }
 
