@@ -2,6 +2,7 @@
 
 import DigitalReceipt from "./digital-receipt";
 import { getOrderPaymentLabel, getOrderTrackingState } from "./order-tracking-state.mjs";
+import styles from "./order-tracking.module.css";
 
 export default function OrderTracking({ order }) {
   const state = getOrderTrackingState(order);
@@ -51,33 +52,51 @@ export default function OrderTracking({ order }) {
 
         {order && !state.terminal && state.stage > 0 && (
           <ol aria-label="Tahapan dapur" className="relative flex items-start justify-between gap-3 py-1">
+            {/* Base track + solid completed + animated marching dashes (#4) */}
             <div
               aria-hidden="true"
-              className="absolute left-[16%] right-[16%] top-5 h-0.5 bg-gray-100"
+              className="absolute left-[16.66%] right-[16.66%] top-5 h-[2.5px] -translate-y-1/2 flex rounded-full overflow-hidden"
             >
-              <div
-                className="h-full bg-[#FFD400] transition-all duration-300"
-                style={{
-                  width: state.stage <= 1 ? "0%" : state.stage === 2 ? "50%" : "100%",
-                }}
-              />
+              {/* Segment 1 -> 2 */}
+              <div className="relative flex-1 bg-gray-100 h-full overflow-hidden">
+                {state.stage >= 2 ? (
+                  <div className="h-full w-full bg-[#FFD400] transition-all duration-300" />
+                ) : (
+                  <div className={`h-full w-full ${styles.marchingTrack}`} />
+                )}
+              </div>
+              {/* Segment 2 -> 3 */}
+              <div className="relative flex-1 bg-gray-100 h-full overflow-hidden">
+                {state.stage >= 3 ? (
+                  <div className="h-full w-full bg-[#FFD400] transition-all duration-300" />
+                ) : state.stage === 2 ? (
+                  <div className={`h-full w-full ${styles.marchingTrack}`} />
+                ) : null}
+              </div>
             </div>
             {stages.map((label, index) => {
-              const active = state.stage >= index + 1;
+              const stepNum = index + 1;
+              const isCompleted = state.stage > stepNum;
+              const isCurrent = state.stage === stepNum;
+              const active = isCompleted || isCurrent;
               return (
                 <li
                   key={label}
-                  aria-current={state.stage === index + 1 ? "step" : undefined}
+                  aria-current={isCurrent ? "step" : undefined}
                   className="relative z-10 flex-1 text-center"
                 >
-                  <span
-                    className={`mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-colors ${
-                      active
-                        ? "bg-[#FFD400] text-gray-950 ring-4 ring-[#FFD400]/20"
-                        : "bg-gray-100 text-gray-400"
-                    }`}
-                  >
-                    {index + 1}
+                  <span className="relative mx-auto mb-1.5 flex h-8 w-8 items-center justify-center">
+                    {/* Pulse radar ring (#1) on active processing step only */}
+                    {isCurrent && <span aria-hidden="true" className={styles.radarRing} />}
+                    <span
+                      className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-colors ${
+                        active
+                          ? "bg-[#FFD400] text-gray-950 ring-4 ring-[#FFD400]/20"
+                          : "bg-gray-100 text-gray-400"
+                      }`}
+                    >
+                      {stepNum}
+                    </span>
                   </span>
                   <span
                     className={`text-[11px] font-medium ${

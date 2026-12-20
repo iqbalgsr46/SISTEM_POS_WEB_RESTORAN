@@ -3,8 +3,9 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { Printer } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import { getOrderPaymentLabel } from "./order-tracking-state.mjs";
+import { downloadReceiptPdf } from "@/lib/receipt-pdf";
 
 function formatRp(amount) {
   return `Rp${Math.round(Number(amount || 0)).toLocaleString("id-ID")}`;
@@ -44,14 +45,22 @@ export default function DigitalReceipt({
   className = "",
 }) {
   const [qrUrl, setQrUrl] = useState("");
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const orderRef = order?.orderNumber || order?.ticketNumber || order?.id || "";
 
+  const explicitTakeaway =
+    order?.orderMode === "takeaway" ||
+    String(order?.orderType || "").toLowerCase().includes("take") ||
+    String(order?.source || "").toLowerCase().includes("take");
+
   const isDineIn =
-    order?.orderMode === "dine_in" ||
-    String(order?.orderType || "").toLowerCase().includes("dine") ||
-    String(order?.source || "").toLowerCase().includes("dine") ||
-    Boolean(order?.tableNumber);
+    !explicitTakeaway &&
+    (order?.orderMode === "dine_in" ||
+      String(order?.orderType || "").toLowerCase().includes("dine") ||
+      String(order?.source || "").toLowerCase().includes("dine") ||
+      Boolean(order?.tableNumber));
 
   useEffect(() => {
     if (!orderRef) {
@@ -92,8 +101,8 @@ export default function DigitalReceipt({
     }, 0);
   }, [order?.subtotal, items]);
 
-  const serviceFee = Number(order?.serviceFee || 0);
-  const taxAmount = Number(order?.taxAmount || 0);
+  const serviceFee = Number(order?.serviceFee ?? order?.service_fee ?? 0);
+  const taxAmount = Number(order?.taxAmount ?? order?.pb1Tax ?? order?.tax_amount ?? 0);
   const grandTotal =
     order?.totalAmount !== undefined && order?.totalAmount !== null
       ? Number(order.totalAmount)
@@ -106,6 +115,40 @@ export default function DigitalReceipt({
       ? `DINE IN · MEJA ${String(order.tableNumber).padStart(2, "0")}`
       : "DINE IN"
     : "TAKEAWAY · PICKUP COUNTER";
+
+  const handleSavePdf = async () => {
+    if (isSavingPdf) return;
+    setSaveError("");
+    setIsSavingPdf(true);
+    try {
+      const paymentLabel = order.paymentMethod
+        ? `${
+            String(order.paymentMethod).toUpperCase() === "CASH"
+              ? "TUNAI"
+              : String(order.paymentMethod).toUpperCase()
+          } · ${getOrderPaymentLabel(order)}`
+        : "";
+      await downloadReceiptPdf({
+        dateLabel: formatReceiptDate(order.createdAt),
+        ticketNumber: order.ticketNumber,
+        customerName: order.customerName || "Pelanggan",
+        purposeLabel,
+        cashierName: order.cashierName,
+        paymentLabel,
+        items,
+        totalQty,
+        subtotal,
+        serviceFee,
+        taxAmount,
+        grandTotal,
+        qrDataUrl: qrUrl,
+      });
+    } catch {
+      setSaveError("Gagal membuat file PDF struk. Coba ulangi.");
+    } finally {
+      setIsSavingPdf(false);
+    }
+  };
 
   if (!order) return null;
 
@@ -143,20 +186,14 @@ export default function DigitalReceipt({
               {formatReceiptDate(order.createdAt)}
             </dd>
           </div>
+          {order.ticketNumber && (
+            <div className="flex justify-between gap-2">
+              <dt className="text-gray-500">Tiket</dt>
+              <dd className="text-right font-semibold text-gray-900">#{order.ticketNumber}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-2">
-            <dt className="text-gray-500">No. Order</dt>
-            <dd className="text-right font-semibold text-gray-900 break-all">{orderRef}</dd>
-          </div>
-          {order.ticketNumber &&
-            order.orderNumber &&
-            order.ticketNumber !== order.orderNumber && (
-              <div className="flex justify-between gap-2">
-                <dt className="text-gray-500">Tiket</dt>
-                <dd className="text-right font-semibold text-gray-900">#{order.ticketNumber}</dd>
-              </div>
-            )}
-          <div className="flex justify-between gap-2">
-            <dt className="text-gray-500">Info</dt>
+            <dt className="text-gray-500">Nama</dt>
             <dd className="text-right font-medium text-gray-800">
               {order.customerName || "Pelanggan"}
             </dd>
@@ -269,19 +306,35 @@ export default function DigitalReceipt({
         </div>
       </div>
 
-      {/* Tombol Cetak / Simpan PDF (Hanya muncul di layar) */}
+      {/* Tombol Simpan PDF & Cetak (Hanya muncul di layar) */}
       {showPrintButton && (
-        <div className="mt-3 flex justify-end print:hidden">
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof window !== "undefined") window.print();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-xs transition-colors hover:bg-gray-100"
-          >
-            <Printer size={13} aria-hidden="true" />
-            <span>Cetak / Simpan Struk</span>
-          </button>
+        <div className="mt-3 flex flex-col items-end gap-1.5 print:hidden">
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={isSavingPdf}
+              onClick={handleSavePdf}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 shadow-xs transition-colors hover:bg-gray-100 cursor-pointer disabled:opacity-60"
+            >
+              <Download size={13} aria-hidden="true" />
+              <span>{isSavingPdf ? "Menyimpan..." : "Simpan PDF"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined") window.print();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-xs transition-colors hover:bg-gray-100 cursor-pointer"
+            >
+              <Printer size={13} aria-hidden="true" />
+              <span>Cetak</span>
+            </button>
+          </div>
+          {saveError && (
+            <p role="alert" className="text-[11px] font-medium text-rose-600">
+              {saveError}
+            </p>
+          )}
         </div>
       )}
     </div>

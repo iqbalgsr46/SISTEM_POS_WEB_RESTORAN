@@ -7,6 +7,7 @@ import { getOrderTrackingState } from "@/components/order-tracking-state.mjs";
 import OrderingNavbar from "@/components/ordering-navbar";
 import OrderingSubpageHeader from "@/components/ordering-subpage-header";
 import OrderingNotificationsView from "@/components/ordering-notifications-view";
+import OrderNotificationToast from "@/components/order-notification-toast";
 import OrderingHeroBanner from "@/components/ordering-hero-banner";
 import OrderingModeBar from "@/components/ordering-mode-bar";
 import OrderingOfferBanner from "@/components/ordering-offer-banner";
@@ -15,6 +16,18 @@ import { useCatalogRefresh } from "@/lib/use-catalog-refresh";
 import { useOrderNotifications } from "@/lib/use-order-notifications";
 import { fetchTrackedOrderById } from "@/lib/load-tracked-order";
 import { useCustomerAuth } from "@/components/providers/customer-auth-provider";
+import {
+  SPICE_LEVELS,
+  canCustomizeSpiceLevel,
+  formatCartItemVariant,
+  formatDisplayMenuName,
+  getCleanDefaultVariants,
+  getComboNoodles,
+  getCustomizeNotesCopy,
+  getLocalizedMenuCopy,
+  isComboMenuItem,
+  useOrderingLanguage,
+} from "@/lib/ordering-language";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
@@ -97,6 +110,8 @@ function DineInContent() {
     notifications,
     unreadCount,
     addNotification,
+    activeToast,
+    dismissToast,
     markAsRead,
     markAllAsRead,
     clearAll,
@@ -234,26 +249,43 @@ function DineInContent() {
     }
   };
 
+  const [deletedUndoItem, setDeletedUndoItem] = useState(null);
+  const undoTimerRef = useRef(null);
+
   const handleDeleteCartItem = (cartId) => {
+    const target = cart.find((it) => it.id === cartId);
+    if (!target) return;
+    const wasSelected = selectedCartItemIds.has(cartId);
     setCart((prev) => prev.filter((it) => it.id !== cartId));
     setSelectedCartItemIds((prev) => {
       const next = new Set(prev);
       next.delete(cartId);
       return next;
     });
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setDeletedUndoItem({ item: target, wasSelected });
+    undoTimerRef.current = setTimeout(() => {
+      setDeletedUndoItem(null);
+    }, 5000);
+  };
+
+  const handleUndoDelete = () => {
+    if (!deletedUndoItem) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    const { item, wasSelected } = deletedUndoItem;
+    setCart((prev) => (prev.some((it) => it.id === item.id) ? prev : [...prev, item]));
+    if (wasSelected) {
+      setSelectedCartItemIds((prev) => new Set([...prev, item.id]));
+    }
+    setDeletedUndoItem(null);
   };
 
   // Data item yang sedang dikustomisasi di layar penuh
   const [customizingItem, setCustomizingItem] = useState(null);
   const [editingCartId, setEditingCartId] = useState(null);
 
-  // Pilihan di dalam layar kustomisasi
-  const [selectedMie, setSelectedMie] = useState("MIE ELON MUSK LEVEL 1");
-  const [mieQty, setMieQty] = useState(2);
-  const [selectedDimsum1, setSelectedDimsum1] = useState("UDANG KEJU");
-  const [selectedDimsum2, setSelectedDimsum2] = useState("UDANG RAMBUTAN");
-  const [selectedBeverage, setSelectedBeverage] = useState("LEMON TEA - ICED");
-  const [beverageQty, setBeverageQty] = useState(2);
+  // Pilihan di dalam layar kustomisasi (Mie & Level Pedas per mangkuk untuk Kombo)
+  const [comboLevels, setComboLevels] = useState([]);
   const [modalNotes, setModalNotes] = useState("");
   const [modalItemQty, setModalItemQty] = useState(1);
   const [selectedLevelSingle, setSelectedLevelSingle] = useState("Level 1");
@@ -265,18 +297,31 @@ function DineInContent() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const { customer: authCustomer } = useCustomerAuth();
+  const { lang, copy: langCopy } = useOrderingLanguage();
   const dineInCartKey = `elon_cart_dinein_${tableNumber || "default"}`;
+  const dineInSelectedKey = `elon_cart_selected_dinein_${tableNumber || "default"}`;
   const dineInCartHydratedKeyRef = useRef(null);
 
-  // Pertahankan keranjang saat pelanggan berpindah ke halaman login/register
+  // Pertahankan keranjang & status checkbox saat pelanggan berpindah halaman atau reload
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(dineInCartKey);
+      const savedSelected = sessionStorage.getItem(dineInSelectedKey);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           setCart(parsed);
-          setSelectedCartItemIds(new Set(parsed.map((it) => it.id)));
+          const validIds = new Set(parsed.map((it) => it.id));
+          if (savedSelected) {
+            const parsedSel = JSON.parse(savedSelected);
+            if (Array.isArray(parsedSel)) {
+              setSelectedCartItemIds(new Set(parsedSel.filter((id) => validIds.has(id))));
+            } else {
+              setSelectedCartItemIds(validIds);
+            }
+          } else {
+            setSelectedCartItemIds(validIds);
+          }
         }
       }
     } catch {
@@ -284,16 +329,17 @@ function DineInContent() {
     } finally {
       dineInCartHydratedKeyRef.current = dineInCartKey;
     }
-  }, [dineInCartKey]);
+  }, [dineInCartKey, dineInSelectedKey]);
 
   useEffect(() => {
     if (dineInCartHydratedKeyRef.current !== dineInCartKey) return;
     try {
       sessionStorage.setItem(dineInCartKey, JSON.stringify(cart));
+      sessionStorage.setItem(dineInSelectedKey, JSON.stringify([...selectedCartItemIds]));
     } catch {
       /* abaikan quota error */
     }
-  }, [cart, dineInCartKey]);
+  }, [cart, selectedCartItemIds, dineInCartKey, dineInSelectedKey]);
 
   // Autofill data pelanggan yang sudah login tanpa menimpa input manual
   useEffect(() => {
@@ -550,24 +596,17 @@ function DineInContent() {
     setEditingCartId(null);
     setModalItemQty(1);
     setModalNotes("");
-    setSelectedMie("MIE ELON MUSK LEVEL 1");
-    setMieQty(2);
-    setSelectedDimsum1("UDANG KEJU");
-    setSelectedDimsum2("UDANG RAMBUTAN");
-    setSelectedBeverage("LEMON TEA - ICED");
-    setBeverageQty(2);
+    const noodles = getComboNoodles(item);
+    setComboLevels(noodles.map(() => "Level 1"));
     setSelectedLevelSingle("Level 1");
     navigateView("customize");
   };
 
-  // Shopee-style Bottom Sheet for editing variation without page navigation
+  // Shopee-style Bottom Sheet for editing variation & notes without page navigation
   const [variationSheetItem, setVariationSheetItem] = useState(null);
   const [isSheetClosing, setIsSheetClosing] = useState(false);
   const [sheetLevel, setSheetLevel] = useState("Level 1");
-  const [sheetMie, setSheetMie] = useState("MIE HOMPIMPA LEVEL 1");
-  const [sheetDimsum1, setSheetDimsum1] = useState("UDANG KEJU");
-  const [sheetDimsum2, setSheetDimsum2] = useState("UDANG RAMBUTAN");
-  const [sheetBeverage, setSheetBeverage] = useState("LEMON TEA - ICED");
+  const [sheetComboLevels, setSheetComboLevels] = useState([]);
   const [sheetNotes, setSheetNotes] = useState("");
   const [sheetQty, setSheetQty] = useState(1);
 
@@ -582,59 +621,50 @@ function DineInContent() {
   const handleOpenVariationSheet = (cartItem) => {
     const origItem =
       categories
-        .flatMap((c) => c.items)
+        .flatMap((c) => c.items.map((i) => ({ ...i, categoryId: c.id })))
         .find((i) => i.id === cartItem.itemId) || {
         id: cartItem.itemId,
         name: cartItem.name,
         price: cartItem.price,
         image: cartItem.image,
         heroImage: cartItem.image,
-        description: "Menu favorit lezat pilihan terbaik.",
-        isCombo: (cartItem.variants && cartItem.variants.length > 2) || cartItem.id?.includes("combat") || cartItem.name?.toLowerCase().includes("combat"),
-        canCustomLevel: true,
+        description: "",
       };
 
     setVariationSheetItem({ ...cartItem, origItem });
     setSheetNotes(cartItem.notes || "");
     setSheetQty(cartItem.quantity || 1);
 
-    if (cartItem.variants && cartItem.variants.length > 0) {
-      const lvl = ["Level 0", "Level 1", "Level 2", "Level 3", "Level 4", "Level 6", "Level 8"].find((l) =>
-        cartItem.variants.some((v) => v.toLowerCase().includes(l.toLowerCase()))
+    if (isComboMenuItem(origItem)) {
+      const noodles = getComboNoodles(origItem);
+      const parsed = noodles.map((noodle) => {
+        const match = (cartItem.variants || []).find((v) =>
+          String(v).toLowerCase().includes(noodle.toLowerCase())
+        );
+        const foundLvl = match
+          ? SPICE_LEVELS.find((l) => String(match).toLowerCase().includes(l.toLowerCase()))
+          : null;
+        return foundLvl || "Level 1";
+      });
+      setSheetComboLevels(parsed);
+    } else if (canCustomizeSpiceLevel(origItem)) {
+      const lvl = SPICE_LEVELS.find((l) =>
+        (cartItem.variants || []).some((v) => String(v).toLowerCase().includes(l.toLowerCase()))
       );
-      if (lvl) setSheetLevel(lvl);
-
-      const d1 = ["UDANG KEJU", "UDANG RAMBUTAN", "SIOMAY", "PANGSIT GORENG"].find((d) =>
-        cartItem.variants.some((v) => v.toUpperCase().includes(d))
-      );
-      if (d1) setSheetDimsum1(d1);
-
-      const d2 = ["UDANG RAMBUTAN", "UDANG KEJU", "SIOMAY", "PANGSIT GORENG"].find((d) =>
-        d !== d1 && cartItem.variants.some((v) => v.toUpperCase().includes(d))
-      );
-      if (d2) setSheetDimsum2(d2);
-
-      const bev = ["LEMON TEA - ICED", "ES GOBAK SODOR", "ES TEKLEK", "ES SLUKU BATHOK"].find((b) =>
-        cartItem.variants.some((v) => v.toUpperCase().includes(b.split(" ")[0]))
-      );
-      if (bev) setSheetBeverage(bev);
+      setSheetLevel(lvl || "Level 1");
     }
   };
 
   const handleConfirmVariationSheet = () => {
     if (!variationSheetItem) return;
 
+    const orig = variationSheetItem.origItem || variationSheetItem;
     let variants = [];
-    if (variationSheetItem.origItem?.isCombo) {
-      variants = [
-        `2x ${sheetMie}`,
-        `1x ${sheetDimsum1}`,
-        `1x ${sheetDimsum2}`,
-        `2x ${sheetBeverage}`,
-      ];
-    } else {
-      const cleanItemName = variationSheetItem.origItem?.name || variationSheetItem.name;
-      variants = [`1x ${cleanItemName} (${sheetLevel})`];
+    if (isComboMenuItem(orig)) {
+      const noodles = getComboNoodles(orig);
+      variants = noodles.map((noodle, idx) => `${noodle}: ${sheetComboLevels[idx] || "Level 1"}`);
+    } else if (canCustomizeSpiceLevel(orig)) {
+      variants = [sheetLevel];
     }
 
     setCart((prev) =>
@@ -658,21 +688,39 @@ function DineInContent() {
     setPreviousView(view);
     const origItem =
       categories
-        .flatMap((c) => c.items)
+        .flatMap((c) => c.items.map((i) => ({ ...i, categoryId: c.id })))
         .find((i) => i.id === cartItem.itemId) || {
         id: cartItem.itemId,
         name: cartItem.name,
         price: cartItem.price,
         image: cartItem.image,
         heroImage: cartItem.image,
-        description: "Menu favorit lezat dengan cita rasa pedas gurih mantap.",
-        isCombo: true,
+        description: "",
       };
 
     setCustomizingItem(origItem);
     setEditingCartId(cartItem.id);
     setModalItemQty(cartItem.quantity);
     setModalNotes(cartItem.notes || "");
+    if (isComboMenuItem(origItem)) {
+      const noodles = getComboNoodles(origItem);
+      setComboLevels(
+        noodles.map((noodle) => {
+          const match = (cartItem.variants || []).find((v) =>
+            String(v).toLowerCase().includes(noodle.toLowerCase())
+          );
+          const foundLvl = match
+            ? SPICE_LEVELS.find((l) => String(match).toLowerCase().includes(l.toLowerCase()))
+            : null;
+          return foundLvl || "Level 1";
+        })
+      );
+    } else if (canCustomizeSpiceLevel(origItem)) {
+      const foundLvl = SPICE_LEVELS.find((l) =>
+        (cartItem.variants || []).some((v) => String(v).toLowerCase().includes(l.toLowerCase()))
+      );
+      setSelectedLevelSingle(foundLvl || "Level 1");
+    }
     navigateView("customize");
   };
 
@@ -681,15 +729,11 @@ function DineInContent() {
     if (!customizingItem) return;
 
     let variants = [];
-    if (customizingItem.isCombo) {
-      variants = [
-        `${mieQty}x ${selectedMie}`,
-        `1x ${selectedDimsum1}`,
-        `1x ${selectedDimsum2}`,
-        `${beverageQty}x ${selectedBeverage}`,
-      ];
-    } else if (customizingItem.canCustomLevel) {
-      variants = [`1x ${customizingItem.name} (${selectedLevelSingle})`];
+    if (isComboMenuItem(customizingItem)) {
+      const noodles = getComboNoodles(customizingItem);
+      variants = noodles.map((noodle, idx) => `${noodle}: ${comboLevels[idx] || "Level 1"}`);
+    } else if (canCustomizeSpiceLevel(customizingItem)) {
+      variants = [selectedLevelSingle];
     }
 
     if (editingCartId) {
@@ -709,6 +753,8 @@ function DineInContent() {
       const newCartItem = {
         id: `cart-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
         itemId: customizingItem.id,
+        categoryId: customizingItem.categoryId || customizingItem.category_id || "",
+        stockId: customizingItem.stockId || customizingItem.stock_id || "",
         name: customizingItem.name,
         price: customizingItem.price,
         quantity: modalItemQty,
@@ -732,7 +778,7 @@ function DineInContent() {
   const handleQuickAdd = (item, e) => {
     if (e) e.stopPropagation();
     if (item.available === false) return;
-    if (item.isCombo || item.canCustomLevel) {
+    if (isComboMenuItem(item) || canCustomizeSpiceLevel(item)) {
       handleOpenCustomize(item);
       return;
     }
@@ -744,24 +790,16 @@ function DineInContent() {
         )
       );
     } else {
-      const defaultVar = item.id === "mie-suit" 
-        ? ["Level 0"] 
-        : item.id.includes("mie") 
-        ? ["Level 1"] 
-        : item.id.includes("dimsum") || item.id.includes("udang") || item.id.includes("pangsit") || item.id.includes("siomay")
-        ? ["Porsi Standar (3 pcs)"]
-        : item.id.includes("es") || item.id.includes("tea")
-        ? ["Es Dingin"]
-        : ["Level 1"];
-
       const newCartItem = {
         id: `cart-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
         itemId: item.id,
+        categoryId: item.categoryId || item.category_id || "",
+        stockId: item.stockId || item.stock_id || "",
         name: item.name,
         price: item.price,
         quantity: 1,
         image: item.image,
-        variants: defaultVar,
+        variants: getCleanDefaultVariants(item),
         notes: "",
       };
       setCart((prev) => [...prev, newCartItem]);
@@ -801,6 +839,10 @@ function DineInContent() {
     return selected;
   }, [cart, selectedCartItemIds]);
 
+  const selectedTotalItems = useMemo(
+    () => selectedCartItems.reduce((acc, it) => acc + it.quantity, 0),
+    [selectedCartItems]
+  );
   const selectedSubtotal = useMemo(
     () => selectedCartItems.reduce((acc, it) => acc + it.price * it.quantity, 0),
     [selectedCartItems]
@@ -818,11 +860,11 @@ function DineInContent() {
   const handleProceedPayment = async () => {
     if (isSubmittingOrder) return;
     if (selectedCartItems.length === 0) {
-      setPaymentError("Pilih minimal satu item di keranjang sebelum melanjutkan.");
+      setPaymentError(langCopy.payment.emptyCartError);
       return;
     }
     if (!customerName.trim()) {
-      setPaymentError("Nama lengkap wajib diisi sebelum melanjutkan pembayaran.");
+      setPaymentError(langCopy.payment.nameRequiredError);
       return;
     }
     setPaymentError("");
@@ -862,13 +904,14 @@ function DineInContent() {
         status: result.data.status?.toLowerCase() || "pending",
         paymentMethod: result.data.paymentMethod?.toLowerCase() || paymentMethod,
         paymentStatus: result.data.paymentStatus?.toLowerCase() || "pending",
-        createdAt: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB",
+        createdAt: result.data.createdAt || new Date().toISOString(),
         items: selectedCartItems.map((item, index) => ({
           ...item,
           price: result.data.items?.[index]?.price ?? item.price,
         })),
         notes: extraNotes,
         subtotal: result.data.subtotal,
+        taxAmount: result.data.taxAmount,
         pb1Tax: result.data.taxAmount,
         totalAmount: result.data.totalAmount,
       };
@@ -1025,18 +1068,20 @@ function DineInContent() {
 
   // Kategori icon circular data dengan gambar transparan tanpa kotak
   const categoryChips = [
-    { id: "all", label: "All", img: "/images/mie-elon-musk-combo-nobg.png" },
+    { id: "all", label: langCopy.catalog.all, img: "/images/mie-elon-musk-combo-nobg.png" },
     ...categories.map((category) => ({
       id: category.id,
-      label: formatShortCategoryName(category.title || category.name),
+      label:
+        langCopy.catalog.categories[category.id] ||
+        formatShortCategoryName(category.title || category.name),
       img: category.items[0]?.image || "/images/mie-elon-musk-combo-nobg.png",
     })),
   ];
 
   const channelBadge =
     orderMode === "dine_in"
-      ? `Dine-In · Meja ${String(tableNumber || "").padStart(2, "0")}`
-      : "Takeaway · Pickup Counter";
+      ? `${langCopy.mode.dineIn} · ${langCopy.mode.table} ${String(tableNumber || "").padStart(2, "0")}`
+      : `${langCopy.mode.takeaway} · ${langCopy.mode.pickupCounter}`;
 
   return (
     <>
@@ -1146,23 +1191,11 @@ function DineInContent() {
               <div>
                 <h2 className="text-[17px] font-bold text-gray-950 tracking-[-0.02em]">
                   {searchQuery.trim()
-                    ? "Hasil Pencarian"
-                    : activeCircleCategory === "all"
-                    ? "Popular Meals"
-                    : activeCircleCategory === "mie"
-                    ? "Pilihan Mie Pedas"
-                    : activeCircleCategory === "dimsum"
-                    ? "Pilihan Dimsum"
-                    : activeCircleCategory === "combat"
-                    ? "Paket Gacoan Combat"
-                    : activeCircleCategory === "beverage"
-                    ? "Pilihan Minuman"
-                    : activeCircleCategory === "camilan"
-                    ? "Pilihan Camilan"
-                    : "Daftar Menu"}
+                    ? langCopy.catalog.headings.search
+                    : langCopy.catalog.headings[activeCircleCategory] || langCopy.catalog.headings.default}
                 </h2>
                 <p aria-live="polite" aria-atomic="true" className="text-[10px] text-gray-400 font-medium mt-0.5">
-                  {filteredItems.length} menu tersedia
+                  {filteredItems.length} {langCopy.catalog.countSuffix}
                 </p>
               </div>
             </div>
@@ -1192,16 +1225,16 @@ function DineInContent() {
                     {/* Title & Description */}
                     <div className="mt-1">
                       <h3 className="font-semibold text-[11.5px] sm:text-[12px] text-gray-900 tracking-tight leading-snug line-clamp-2 min-h-[28px] sm:min-h-[30px]">
-                        {item.name
-                          .toLowerCase()
-                          .split(" ")
-                          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                          .join(" ")}
+                        {formatDisplayMenuName(item.name)}
                       </h3>
                       <p className="text-[9.5px] sm:text-[10px] text-gray-400 font-normal leading-tight mt-0.5 truncate">
-                        {getItemSubtitle(item)}
+                        {getLocalizedMenuCopy(item, lang).shortDesc || getItemSubtitle(item)}
                       </p>
-                      {item.available === false && <p className="text-[10px] font-semibold text-red-600 mt-1">Tidak tersedia</p>}
+                      {item.available === false && (
+                        <p className="text-[10px] font-semibold text-red-600 mt-1">
+                          {lang === "en" ? "Unavailable" : "Tidak tersedia"}
+                        </p>
+                      )}
                     </div>
 
                     {/* Bottom Row: Price & Circular Plus Button */}
@@ -1213,7 +1246,7 @@ function DineInContent() {
                       <button
                         onClick={(e) => handleQuickAdd(item, e)}
                         disabled={item.available === false}
-                        aria-label={`Tambah ${item.name}`}
+                        aria-label={`${langCopy.catalog.addMenuAria} ${formatDisplayMenuName(item.name)}`}
                         className="w-[24px] h-[24px] rounded-full bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 flex items-center justify-center shadow-xs active:scale-90 transition-transform cursor-pointer shrink-0"
                       >
                         <Plus className="w-3 h-3 text-gray-950 stroke-[2.2]" />
@@ -1223,19 +1256,31 @@ function DineInContent() {
                 );
               })}
 
-              {menuLoading && <p role="status" className="col-span-3 p-6 text-center text-sm text-gray-500">Memuat katalog menu...</p>}
+              {menuLoading && (
+                <p role="status" className="col-span-3 p-6 text-center text-sm text-gray-500">
+                  {lang === "en" ? "Loading menu catalog..." : "Memuat katalog menu..."}
+                </p>
+              )}
               {menuError && (
                 <div role="alert" className="col-span-3 p-6 text-center bg-white rounded-2xl border border-red-200 text-sm text-red-700">
                   <p>{menuError}</p>
-                  <button type="button" onClick={() => setMenuRetry((retry) => retry + 1)} className="mt-3 font-bold underline">Coba lagi</button>
+                  <button type="button" onClick={() => setMenuRetry((retry) => retry + 1)} className="mt-3 font-bold underline">
+                    {lang === "en" ? "Try again" : "Coba lagi"}
+                  </button>
                 </div>
               )}
               {!menuLoading && !menuError && filteredItems.length === 0 && (
                 <div className="col-span-3 py-10 flex flex-col items-center justify-center text-center p-4 bg-white rounded-2xl border border-gray-150">
                   <Utensils className="w-8 h-8 text-gray-300 mb-2" />
-                  <p className="text-xs font-bold text-gray-700">{allItems.length === 0 ? "Belum ada menu untuk kanal ini" : "Menu tidak ditemukan"}</p>
+                  <p className="text-xs font-bold text-gray-700">
+                    {allItems.length === 0
+                      ? lang === "en"
+                        ? "No menu available for this channel"
+                        : "Belum ada menu untuk kanal ini"
+                      : langCopy.catalog.emptyTitle}
+                  </p>
                   <p className="max-w-full [overflow-wrap:anywhere] text-[11px] text-gray-400 mt-0.5">
-                    Tidak ada menu yang cocok dengan &quot;{searchQuery}&quot;
+                    {langCopy.catalog.emptyDescPrefix} &quot;{searchQuery}&quot;
                   </p>
                   <button
                     onClick={() => {
@@ -1244,7 +1289,7 @@ function DineInContent() {
                     }}
                     className="mt-3 px-3 py-1.5 rounded-full bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 text-xs font-bold transition-all cursor-pointer"
                   >
-                    Reset Pencarian
+                    {langCopy.catalog.resetSearch}
                   </button>
                 </div>
               )}
@@ -1254,6 +1299,11 @@ function DineInContent() {
             <OrderingOfferBanner
               allItems={allItems}
               onSelectProduct={handleOpenCustomize}
+              onViewCombos={() => {
+                setSearchQuery("");
+                setActiveCircleCategory("combat");
+                window.scrollTo({ top: 320, behavior: "smooth" });
+              }}
             />
 
             {/* 9. FLOATING BOTTOM CART BAR (Saat Ada Item di Keranjang) */}
@@ -1266,7 +1316,7 @@ function DineInContent() {
               }`}
             >
               <div
-                onClick={() => navigateView("checkout")}
+                onClick={() => navigateView("cart")}
                 className="bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 rounded-full py-2.5 px-3.5 sm:px-4 shadow-[0_8px_24px_rgba(255,212,0,0.35)] flex items-center justify-between cursor-pointer active:scale-[0.98] transition-all select-none"
               >
                 {/* Left: Soft Rounded Friendly Bag Icon & Neatly Padded Text */}
@@ -1276,17 +1326,17 @@ function DineInContent() {
                   </div>
                   <div className="flex flex-col justify-center">
                     <span className="text-[13px] font-bold text-gray-950 tracking-tight leading-none mb-1">
-                      {totalCartItems} Item • Rp{subtotal.toLocaleString("id-ID")}
+                      {totalCartItems} {totalCartItems === 1 ? langCopy.catalog.itemSingular : langCopy.catalog.itemPlural} • Rp{subtotal.toLocaleString("id-ID")}
                     </span>
                     <span className="text-[10.5px] text-gray-800 font-medium leading-none">
-                      {orderMode === "dine_in" ? `Dine-In • Meja ${tableNumber}` : "Takeaway • Pickup"}
+                      {channelBadge}
                     </span>
                   </div>
                 </div>
 
                 {/* Right: Clean White Check Out Capsule Button (Tanpa Simbol Panah) */}
                 <div className="bg-gray-950 text-white px-4 py-2 rounded-full font-bold text-xs tracking-wider uppercase shadow-xs flex items-center justify-center shrink-0 hover:bg-black transition-colors">
-                  Check Out
+                  {langCopy.catalog.checkoutBar}
                 </div>
               </div>
             </div>
@@ -1300,7 +1350,7 @@ function DineInContent() {
         {view === "customize" && customizingItem && (
           <div data-ordering="customize" className="flex-1 flex flex-col bg-white animate-in fade-in duration-150">
             {/* Header Gambar Makanan Lebar Penuh */}
-            <div data-ordering="customize-image" className="relative w-full aspect-[16/9] bg-[#140C07] overflow-hidden select-none">
+            <div data-ordering="customize-image" className="relative w-full aspect-[16/9] bg-gradient-to-b from-neutral-50 via-white to-white border-b border-gray-100 overflow-hidden select-none">
               <Image
                 src={
                   customizingItem.heroImage ||
@@ -1316,8 +1366,8 @@ function DineInContent() {
               {/* Tombol Tutup (X) Translucent Modern */}
               <button
                 onClick={() => navigateView(previousView === "checkout" ? "checkout" : previousView === "cart" ? "cart" : "menu")}
-                aria-label="Kembali"
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 backdrop-blur-md text-white border border-white/20 shadow-md flex items-center justify-center hover:bg-black/70 active:scale-90 transition-all cursor-pointer z-10"
+                aria-label={langCopy.catalog.backLabel}
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/85 backdrop-blur-md text-gray-800 border border-gray-200/80 shadow-sm flex items-center justify-center hover:bg-white active:scale-90 transition-all cursor-pointer z-10"
               >
                 <X className="w-4 h-4 stroke-[2.3]" />
               </button>
@@ -1326,11 +1376,7 @@ function DineInContent() {
             {/* Informasi Menu & Harga */}
             <div data-ordering="customize-info" className="px-4 pt-3.5 pb-3 border-b border-gray-150 bg-white">
               <h1 className="font-semibold text-[16px] text-gray-950 tracking-tight leading-snug">
-                {customizingItem.name
-                  .toLowerCase()
-                  .split(" ")
-                  .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                  .join(" ")}
+                {formatDisplayMenuName(customizingItem.name)}
               </h1>
 
               <p className="font-semibold text-[15px] text-gray-950 mt-1">
@@ -1338,143 +1384,75 @@ function DineInContent() {
               </p>
 
               <p className="text-xs text-gray-500 font-normal mt-1 leading-relaxed">
-                {(customizingItem.description ||
-                  "Menu spesial Mie Elon Musk lezat dengan cita rasa gurih dan pedas mantap.")
+                {(getLocalizedMenuCopy(customizingItem, lang).description ||
+                  customizingItem.description ||
+                  "")
                   .replace(/\s+,/g, ", ")}
               </p>
             </div>
 
             {/* Section Pilihan Varian */}
             <div data-ordering="customize-options" className="flex-1 px-4 divide-y divide-gray-100 pb-36 bg-white">
-              {customizingItem.isCombo ? (
-                <>
-                  {/* 1. MIE SELECTION */}
-                  <div className="py-3 flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="font-semibold text-xs uppercase tracking-wide text-gray-900">
-                          Pilihan Mie
-                        </h2>
-                        <p className="text-[11px] text-gray-400 font-normal mt-0.5">Maksimal 2 porsi</p>
-                      </div>
-
+              {isComboMenuItem(customizingItem) ? (
+                getComboNoodles(customizingItem).length > 0 && (
+                  <div className="py-3 flex flex-col gap-3">
+                    <div>
+                      <h2 className="font-semibold text-xs uppercase tracking-wide text-gray-900">
+                        {langCopy.customize.comboSpicyTitle}
+                      </h2>
+                      <p className="text-[11px] text-gray-400 font-normal mt-0.5">
+                        {langCopy.customize.comboSpicySubtitle}
+                      </p>
                     </div>
 
-                    <div className="flex items-center justify-between p-2.5 px-3 bg-gray-50/80 rounded-2xl border border-gray-150 gap-2">
-                      <span className="font-semibold text-xs text-gray-800 truncate min-w-0 pr-1">
-                        {selectedMie
-                          .toLowerCase()
-                          .split(" ")
-                          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                          .join(" ")}
-                      </span>
-                      <div className="flex items-center gap-2 bg-white px-2 py-1 rounded-full border border-gray-200 shadow-2xs shrink-0">
-                        <button
-                          onClick={() => setMieQty((q) => Math.max(1, q - 1))}
-                          className="w-5.5 h-5.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center font-bold text-xs active:scale-90 transition-all cursor-pointer"
-                        >
-                          <Minus className="w-3 h-3 stroke-[2.5]" />
-                        </button>
-                        <span className="font-bold text-xs text-gray-900 min-w-3 text-center">
-                          {mieQty}
-                        </span>
-                        <button
-                          onClick={() => setMieQty((q) => Math.min(2, q + 1))}
-                          className="w-5.5 h-5.5 rounded-full bg-[#FFD400] text-gray-950 flex items-center justify-center font-bold text-xs active:scale-90 transition-all cursor-pointer"
-                        >
-                          <Plus className="w-3 h-3 stroke-[2.5]" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 2. DIMSUM UTAMA */}
-                  <div className="py-3 flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="font-semibold text-xs uppercase tracking-wide text-gray-900">
-                          Dimsum Utama
-                        </h2>
-                        <p className="text-[11px] text-gray-400 font-normal mt-0.5">Sudah termasuk 2 varian</p>
-                      </div>
-
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-0.5">
-                      {[
-                        { id: "UDANG KEJU", label: "Udang Keju" },
-                        { id: "UDANG RAMBUTAN", label: "Udang Rambutan" },
-                        { id: "SIOMAY", label: "Siomay Ayam" },
-                        { id: "PANGSIT GORENG", label: "Pangsit Goreng" },
-                      ].map((dms) => {
-                        const isSel = selectedDimsum1 === dms.id;
+                    <div className="space-y-3">
+                      {getComboNoodles(customizingItem).map((noodleName, idx) => {
+                        const selectedLvl = comboLevels[idx] || "Level 1";
                         return (
-                          <button
-                            key={dms.id}
-                            onClick={() => setSelectedDimsum1(dms.id)}
-                            className={`py-2.5 px-3 rounded-2xl text-xs font-semibold border transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${
-                              isSel
-                                ? "bg-white text-gray-950 border-2 border-[#FFD400] font-semibold shadow-2xs"
-                                : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
-                            }`}
-                          >
-                            {isSel && <Check className="w-3.5 h-3.5 text-gray-950 stroke-[2.5]" />}
-                            <span>{dms.label}</span>
-                          </button>
+                          <div key={`${noodleName}-${idx}`} className="rounded-2xl bg-gray-50/80 border border-gray-150 p-3 space-y-2">
+                            <p className="text-xs font-semibold text-gray-900">
+                              {idx + 1}. {noodleName}
+                            </p>
+                            <div className="grid grid-cols-4 gap-1.5">
+                              {SPICE_LEVELS.map((lvl) => {
+                                const isSel = selectedLvl === lvl;
+                                return (
+                                  <button
+                                    key={lvl}
+                                    type="button"
+                                    onClick={() =>
+                                      setComboLevels((prev) => {
+                                        const next = [...prev];
+                                        next[idx] = lvl;
+                                        return next;
+                                      })
+                                    }
+                                    className={`py-1.5 px-1 rounded-xl text-[11px] font-semibold border transition-all text-center cursor-pointer ${
+                                      isSel
+                                        ? "bg-white text-gray-950 border-2 border-[#FFD400] shadow-2xs"
+                                        : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
+                                    }`}
+                                  >
+                                    {lvl}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
                         );
                       })}
                     </div>
                   </div>
-
-                  {/* 3. MINUMAN SEGAR */}
-                  <div className="py-3 flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h2 className="font-semibold text-xs uppercase tracking-wide text-gray-900">
-                          Minuman Segar
-                        </h2>
-                        <p className="text-[11px] text-gray-400 font-normal mt-0.5">Maksimal 2 gelas</p>
-                      </div>
-
-                    </div>
-
-                    <div className="flex items-center justify-between p-2.5 px-3 bg-gray-50/80 rounded-2xl border border-gray-150 gap-2">
-                      <span className="font-semibold text-xs text-gray-800 truncate min-w-0 pr-1">
-                        {selectedBeverage
-                          .toLowerCase()
-                          .split(" ")
-                          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                          .join(" ")}
-                      </span>
-                      <div className="flex items-center gap-2 bg-white px-2 py-1 rounded-full border border-gray-200 shadow-2xs shrink-0">
-                        <button
-                          onClick={() => setBeverageQty((q) => Math.max(1, q - 1))}
-                          className="w-5.5 h-5.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center font-bold text-xs active:scale-90 transition-all cursor-pointer"
-                        >
-                          <Minus className="w-3 h-3 stroke-[2.5]" />
-                        </button>
-                        <span className="font-bold text-xs text-gray-900 min-w-3 text-center">
-                          {beverageQty}
-                        </span>
-                        <button
-                          onClick={() => setBeverageQty((q) => Math.min(2, q + 1))}
-                          className="w-5.5 h-5.5 rounded-full bg-[#FFD400] text-gray-950 flex items-center justify-center font-bold text-xs active:scale-90 transition-all cursor-pointer"
-                        >
-                          <Plus className="w-3 h-3 stroke-[2.5]" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </>
+                )
               ) : (
-                customizingItem.canCustomLevel && (
+                canCustomizeSpiceLevel(customizingItem) && (
                   <div className="py-3 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                       <div>
                         <h2 className="font-semibold text-xs uppercase tracking-wide text-gray-900">
-                          Pilih Level Pedas
+                          {langCopy.customize.spicyTitle}
                         </h2>
-                        <p className="text-[11px] text-gray-400 font-normal mt-0.5">Pilih 1 tingkat kepedasan</p>
+                        <p className="text-[11px] text-gray-400 font-normal mt-0.5">{langCopy.customize.spicySubtitle}</p>
                       </div>
 
                     </div>
@@ -1503,33 +1481,38 @@ function DineInContent() {
                 )
               )}
 
-              {/* Catatan Koki */}
-              <div className="py-3 flex flex-col gap-1.5 pb-6">
-                <h2 className="font-semibold text-xs uppercase tracking-wide text-gray-900">
-                  Catatan Khusus Koki
-                </h2>
-                <p className="text-[11px] text-gray-400 font-normal">Opsional untuk instruksi memasak</p>
-                <textarea
-                  rows={2}
-                  value={modalNotes}
-                  onChange={(e) => setModalNotes(e.target.value)}
-                  placeholder="Contoh: Pisah sambal, kuah hangat, dsb..."
-                  className="w-full mt-1 rounded-2xl border border-gray-200 p-2.5 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FFD400] resize-none bg-gray-50/50"
-                />
-              </div>
+              {/* Catatan Koki / Barista sesuai kategori */}
+              {(() => {
+                const notesCopy = getCustomizeNotesCopy(customizingItem, langCopy.customize);
+                return (
+                  <div className="py-3 flex flex-col gap-1.5 pb-6">
+                    <h2 className="font-semibold text-xs uppercase tracking-wide text-gray-900">
+                      {notesCopy.title}
+                    </h2>
+                    <p className="text-[11px] text-gray-400 font-normal">{notesCopy.subtitle}</p>
+                    <textarea
+                      rows={2}
+                      value={modalNotes}
+                      onChange={(e) => setModalNotes(e.target.value)}
+                      placeholder={notesCopy.placeholder}
+                      className="w-full mt-1 rounded-2xl border border-gray-200 p-2.5 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FFD400] resize-none bg-gray-50/50"
+                    />
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Bottom Action Bar */}
             <div data-ordering="bottom-actions" className="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-[430px] w-full bg-white/95 backdrop-blur-md border-t border-gray-150 px-4 pt-2.5 pb-4 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] z-30">
               <div data-ordering="bottom-actions-inner" className="w-full">
                 <div className="flex items-center justify-between pb-2.5">
-                  <span className="font-semibold text-xs text-gray-700">Jumlah Pesanan</span>
+                  <span className="font-semibold text-xs text-gray-700">{langCopy.customize.quantity}</span>
                   <div className="inline-flex items-center border border-gray-200 rounded-md overflow-hidden bg-white shadow-2xs">
                     <button
                       type="button"
                       onClick={() => setModalItemQty((q) => Math.max(1, q - 1))}
                       className="w-7 h-6.5 flex items-center justify-center text-gray-500 hover:bg-gray-50 border-r border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
-                      aria-label="Kurangi Jumlah"
+                      aria-label={langCopy.customize.decreaseQty}
                     >
                       −
                     </button>
@@ -1540,7 +1523,7 @@ function DineInContent() {
                       type="button"
                       onClick={() => setModalItemQty((q) => q + 1)}
                       className="w-7 h-6.5 flex items-center justify-center text-gray-700 hover:bg-gray-50 border-l border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
-                      aria-label="Tambah Jumlah"
+                      aria-label={langCopy.customize.increaseQty}
                     >
                       +
                     </button>
@@ -1551,7 +1534,7 @@ function DineInContent() {
                   onClick={handleSaveCustomization}
                   className="w-full py-3 rounded-md bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-semibold text-xs sm:text-sm text-center shadow-xs active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <span>Tambahkan Pesanan</span>
+                  <span>{editingCartId ? langCopy.customize.saveChanges : langCopy.customize.addOrder}</span>
                   <span className="opacity-40">•</span>
                   <span>Rp{(customizingItem.price * modalItemQty).toLocaleString("id-ID")}</span>
                 </button>
@@ -1567,8 +1550,8 @@ function DineInContent() {
           <div data-ordering="cart" className="flex-1 flex flex-col bg-[#F5F5F5] min-h-screen pb-28 animate-in fade-in duration-150">
             {/* Header Keranjang Shopee Clean Style */}
             <OrderingSubpageHeader
-              title={`Keranjang Saya${cart.length > 0 ? ` (${totalCartItems})` : ""}`}
-              backLabel="Kembali ke Menu"
+              title={`${langCopy.catalog.myCart}${cart.length > 0 ? ` (${totalCartItems})` : ""}`}
+              backLabel={langCopy.catalog.backToMenu}
               mobileAlign="left"
               badge={channelBadge}
               onBack={() => navigateView("menu")}
@@ -1581,27 +1564,20 @@ function DineInContent() {
                   <div className="w-16 h-16 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mb-3">
                     <ShoppingBag className="w-8 h-8 stroke-[1.5]" />
                   </div>
-                  <h3 className="font-semibold text-sm text-gray-900">Keranjang masih kosong</h3>
+                  <h3 className="font-semibold text-sm text-gray-900">{langCopy.cart.emptyTitle}</h3>
                   <p className="text-xs text-gray-400 mt-1 max-w-xs">
-                    Pilih menu favorit untuk menambahkan ke keranjang
+                    {langCopy.cart.emptyDesc}
                   </p>
                   <button
                     onClick={() => navigateView("menu")}
                     className="mt-4 px-5 py-2.5 rounded-md bg-[#FFD400] text-gray-950 text-xs font-bold hover:bg-[#E6BF00] transition-all active:scale-95 cursor-pointer"
                   >
-                    + Eksplorasi Menu Sekarang
+                    {langCopy.cart.exploreCta}
                   </button>
                 </div>
               ) : (
                 cart.map((cartItem) => {
-                  const cleanName = cartItem.name
-                    ? cartItem.name
-                        .toLowerCase()
-                        .split(" ")
-                        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                        .join(" ")
-                    : "Menu Pilihan";
-
+                  const cleanName = formatDisplayMenuName(cartItem.name);
                   const isSelected = selectedCartItemIds.has(cartItem.id);
 
                   return (
@@ -1619,12 +1595,12 @@ function DineInContent() {
                               ? "bg-[#FFD400] border-[#FFD400] text-gray-950 shadow-2xs"
                               : "border-gray-300 bg-white hover:border-gray-400"
                           }`}
-                          aria-label={isSelected ? "Batal pilih menu" : "Pilih menu untuk checkout"}
+                          aria-label={isSelected ? langCopy.cart.deselectAria : langCopy.cart.selectAria}
                         >
                           {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                         </button>
 
-                        {/* Shopee-style Product Thumbnail */}
+                        {/* Product Thumbnail */}
                         <div className="relative w-20 h-20 rounded-md bg-[#FAF9F8] border border-gray-100 p-1 flex items-center justify-center shrink-0 overflow-hidden">
                           <Image
                             src={cartItem.image || "/images/silver-mountain-placeholder.svg"}
@@ -1635,7 +1611,7 @@ function DineInContent() {
                           />
                         </div>
 
-                        {/* Info: Name, Trash Button & Shopee-style Variation Dropdown Pill */}
+                        {/* Info: Name, Trash Button & Variation Dropdown Pill */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
                             <h3 className="font-medium text-[13px] text-gray-900 tracking-tight leading-snug line-clamp-2">
@@ -1645,24 +1621,30 @@ function DineInContent() {
                               type="button"
                               onClick={() => handleDeleteCartItem(cartItem.id)}
                               className="text-gray-400 hover:text-red-500 p-1 -mr-1 -mt-0.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
-                              aria-label="Hapus menu dari keranjang"
-                              title="Hapus"
+                              aria-label={langCopy.cart.deleteAria}
+                              title={langCopy.cart.deleteAria}
                             >
                               <Trash2 className="w-4 h-4 stroke-[1.8]" />
                             </button>
                           </div>
 
-                          {/* Shopee Variation Dropdown Pill */}
+                          {/* Variation / Edit Dropdown Pill */}
                           <button
                             type="button"
                             onClick={() => handleOpenVariationSheet(cartItem)}
                             className="mt-1.5 inline-flex items-center gap-1.5 max-w-full bg-[#F6F6F6] hover:bg-gray-200/70 active:scale-[0.98] px-2 py-0.5 rounded-xs text-[11px] font-normal text-gray-700 transition-all cursor-pointer border border-gray-200/60 text-left group"
                           >
                             <span className="truncate">
-                              {getCartItemVariantText(cartItem)}
+                              {formatCartItemVariant(cartItem, lang)}
                             </span>
                             <ChevronDown className="w-3.5 h-3.5 text-gray-400 group-hover:text-gray-700 shrink-0 transition-colors" />
                           </button>
+
+                          {cartItem.notes && (
+                            <p className="text-[10.5px] text-gray-500 italic mt-1 line-clamp-2">
+                              {langCopy.cart.notePrefix} {cartItem.notes}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -1672,13 +1654,18 @@ function DineInContent() {
                           Rp{(cartItem.price * cartItem.quantity).toLocaleString("id-ID")}
                         </span>
 
-                        {/* Shopee Segmented Stepper */}
+                        {/* Segmented Stepper */}
                         <div className="inline-flex items-center border border-gray-200 rounded-xs overflow-hidden bg-white">
                           <button
                             type="button"
+                            disabled={cartItem.quantity <= 1}
                             onClick={() => handleUpdateCartQty(cartItem.id, -1)}
-                            className="w-7 h-6 flex items-center justify-center text-gray-400 hover:bg-gray-50 border-r border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
-                            aria-label="Kurangi Jumlah"
+                            className={`w-7 h-6 flex items-center justify-center border-r border-gray-200 transition-colors text-sm font-light select-none leading-none ${
+                              cartItem.quantity <= 1
+                                ? "text-gray-300 bg-gray-50/70 cursor-not-allowed"
+                                : "text-gray-600 hover:bg-gray-50 cursor-pointer"
+                            }`}
+                            aria-label={langCopy.customize.decreaseQty}
                           >
                             −
                           </button>
@@ -1689,7 +1676,7 @@ function DineInContent() {
                             type="button"
                             onClick={() => handleUpdateCartQty(cartItem.id, 1)}
                             className="w-7 h-6 flex items-center justify-center text-gray-700 hover:bg-gray-50 border-l border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
-                            aria-label="Tambah Jumlah"
+                            aria-label={langCopy.customize.increaseQty}
                           >
                             +
                           </button>
@@ -1701,9 +1688,13 @@ function DineInContent() {
               )}
             </div>
 
-            {/* Bottom Bar: Checkout Bar Shopee Style dengan Checkbox Semua */}
+            {/* Bottom Bar: Checkout Bar dengan Checkbox Semua & Rincian Pajak 10% */}
             {cart.length > 0 && (
-              <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-150 px-4 py-3 z-40">
+              <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-150 px-4 py-2.5 z-40">
+                <div className="flex items-center justify-between text-[10.5px] text-gray-500 pb-2 mb-2 border-b border-dashed border-gray-200">
+                  <span>{langCopy.cart.subtotal}: Rp{selectedSubtotal.toLocaleString("id-ID")}</span>
+                  <span>{langCopy.cart.tax}: Rp{selectedPb1Tax.toLocaleString("id-ID")}</span>
+                </div>
                 <div data-ordering="bottom-actions-inner" className="w-full flex items-center justify-between">
                   <button
                     type="button"
@@ -1719,12 +1710,12 @@ function DineInContent() {
                     >
                       {isAllCartSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                     </div>
-                    <span>Semua</span>
+                    <span>{langCopy.cart.selectAll}</span>
                   </button>
 
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <span className="text-[11px] text-gray-400 font-normal block leading-tight">Total</span>
+                      <span className="text-[11px] text-gray-400 font-normal block leading-tight">{langCopy.cart.total}</span>
                       <span className="text-base font-semibold text-gray-950 block mt-0.5">
                         Rp{selectedTotalPayment.toLocaleString("id-ID")}
                       </span>
@@ -1737,15 +1728,15 @@ function DineInContent() {
                         }
                         navigateView("checkout");
                       }}
-                      disabled={selectedCartItemIds.size === 0}
+                      disabled={selectedCartItems.length === 0}
                       className={`px-5 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-all active:scale-98 flex items-center gap-1.5 shadow-none ${
-                        selectedCartItemIds.size > 0
+                        selectedCartItems.length > 0
                           ? "bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 cursor-pointer"
                           : "bg-gray-200 text-gray-400 cursor-not-allowed"
                       }`}
                     >
-                      <span>Checkout</span>
-                      <span>({selectedCartItemIds.size})</span>
+                      <span>{langCopy.cart.checkout}</span>
+                      <span>({selectedCartItems.length})</span>
                     </button>
                   </div>
                 </div>
@@ -1758,58 +1749,52 @@ function DineInContent() {
           <div data-ordering="checkout" className="flex-1 flex flex-col bg-[#F5F5F5] pb-32 animate-in fade-in duration-150">
             {/* Header Checkout */}
             <OrderingSubpageHeader
-              title="Review Pesanan"
-              backLabel="Kembali ke Menu"
+              title={langCopy.review.title}
+              backLabel={langCopy.review.backToMenu}
               badge={channelBadge}
-              onBack={() => navigateView("menu")}
+              onBack={() => navigateView("cart")}
             />
 
             <div data-ordering="checkout-body" className="flex flex-col">
             {/* Mode Capsule Info */}
             <div data-ordering="checkout-mode" className="mx-4 mt-3.5 bg-white border border-gray-200 rounded-lg px-4 py-3 flex items-center justify-between shadow-2xs">
               <div>
-                <span className="text-gray-500 text-[11px] font-medium block">Jenis Pesanan</span>
+                <span className="text-gray-500 text-[11px] font-medium block">{langCopy.review.orderType}</span>
                 <span className="text-gray-950 font-semibold text-xs">
                   {orderMode === "dine_in"
-                    ? `Dine-In • Meja Nomor ${tableNumber}`
-                    : `Takeaway • Pickup Counter`}
+                    ? `${langCopy.mode.dineIn} • ${langCopy.mode.tableNumber} ${tableNumber}`
+                    : `${langCopy.mode.takeaway} • ${langCopy.mode.pickupCounter}`}
                 </span>
               </div>
             </div>
 
-            {/* Ordered Items List */}
+            {/* Ordered Items List (ONLY selectedCartItems) */}
             <div data-ordering="checkout-items" className="mt-4 px-4 flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold text-[13.5px] text-gray-900 tracking-tight">
-                  Item Pesanan ({totalCartItems})
+                  {langCopy.review.orderedItems} ({selectedCartItems.reduce((acc, it) => acc + it.quantity, 0)})
                 </h2>
                 <button
                   onClick={() => navigateView("menu")}
                   className="border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 hover:text-black text-xs font-semibold px-3 py-1 rounded-md active:scale-95 transition-all cursor-pointer shadow-2xs"
                 >
-                  + Tambah Menu
+                  {langCopy.review.addMore}
                 </button>
               </div>
 
-              {cart.length === 0 ? (
+              {selectedCartItems.length === 0 ? (
                 <div className="bg-white rounded-2xl p-6 text-center text-gray-400 border border-gray-100">
-                  <p className="text-xs font-semibold">Keranjang belanja kosong.</p>
+                  <p className="text-xs font-semibold">{langCopy.review.emptySelected}</p>
                   <button
                     onClick={() => navigateView("menu")}
                     className="mt-2 text-xs font-bold text-gray-950 hover:underline cursor-pointer"
                   >
-                    Pilih Menu Sekarang
+                    {langCopy.cart.exploreCta}
                   </button>
                 </div>
               ) : (
-                cart.map((cartItem) => {
-                  const cleanName = cartItem.name
-                    ? cartItem.name
-                        .toLowerCase()
-                        .split(" ")
-                        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                        .join(" ")
-                    : "Menu Pilihan";
+                selectedCartItems.map((cartItem) => {
+                  const cleanName = formatDisplayMenuName(cartItem.name);
 
                   return (
                     <div
@@ -1817,7 +1802,7 @@ function DineInContent() {
                       className="bg-white rounded-2xl p-3.5 border border-gray-150 shadow-2xs flex flex-col gap-2.5"
                     >
                       <div className="flex items-start gap-3">
-                        {/* Shopee-style Product Thumbnail */}
+                        {/* Product Thumbnail */}
                         <div className="relative w-16 h-16 rounded-xl bg-slate-50 border border-gray-200/80 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
                           <Image
                             src={cartItem.image || "/images/silver-mountain-placeholder.svg"}
@@ -1828,7 +1813,7 @@ function DineInContent() {
                           />
                         </div>
 
-                        {/* Info: Name, Trash Button & Shopee-style Variation Dropdown Pill */}
+                        {/* Info: Name, Trash Button & Variation Dropdown Pill */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
                             <h3 className="font-semibold text-[13px] text-gray-950 tracking-tight leading-snug line-clamp-1">
@@ -1838,28 +1823,28 @@ function DineInContent() {
                               type="button"
                               onClick={() => handleDeleteCartItem(cartItem.id)}
                               className="text-gray-400 hover:text-red-500 p-1 -mr-1 -mt-0.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
-                              aria-label="Hapus menu dari checkout"
-                              title="Hapus"
+                              aria-label={langCopy.cart.deleteAria}
+                              title={langCopy.cart.deleteAria}
                             >
                               <Trash2 className="w-4 h-4 stroke-[1.8]" />
                             </button>
                           </div>
 
-                          {/* Shopee Variation Dropdown Pill */}
+                          {/* Variation Dropdown Pill */}
                           <button
                             type="button"
                             onClick={() => handleOpenVariationSheet(cartItem)}
                             className="mt-1.5 inline-flex items-center gap-1.5 max-w-full bg-gray-100 hover:bg-gray-200/80 active:scale-[0.98] px-2 py-0.5 rounded-md text-[11px] font-medium text-gray-700 transition-all cursor-pointer border border-gray-200/70 text-left group"
                           >
                             <span className="truncate">
-                              {getCartItemVariantText(cartItem)}
+                              {formatCartItemVariant(cartItem, lang)}
                             </span>
                             <ChevronDown className="w-3.5 h-3.5 text-gray-500 group-hover:text-gray-800 shrink-0 transition-colors" />
                           </button>
 
                           {cartItem.notes && (
                             <p className="text-[10px] text-gray-400 italic mt-1 line-clamp-1">
-                              Catatan: {cartItem.notes}
+                              {langCopy.cart.notePrefix} {cartItem.notes}
                             </p>
                           )}
                         </div>
@@ -1874,9 +1859,14 @@ function DineInContent() {
                         <div className="inline-flex items-center border border-gray-200 rounded-md overflow-hidden bg-white shadow-2xs">
                           <button
                             type="button"
+                            disabled={cartItem.quantity <= 1}
                             onClick={() => handleUpdateCartQty(cartItem.id, -1)}
-                            className="w-7 h-6.5 flex items-center justify-center text-gray-500 hover:bg-gray-50 border-r border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
-                            aria-label="Kurangi Jumlah"
+                            className={`w-7 h-6.5 flex items-center justify-center border-r border-gray-200 transition-colors text-sm font-light select-none leading-none ${
+                              cartItem.quantity <= 1
+                                ? "text-gray-300 bg-gray-50/70 cursor-not-allowed"
+                                : "text-gray-500 hover:bg-gray-50 cursor-pointer"
+                            }`}
+                            aria-label={langCopy.customize.decreaseQty}
                           >
                             −
                           </button>
@@ -1887,7 +1877,7 @@ function DineInContent() {
                             type="button"
                             onClick={() => handleUpdateCartQty(cartItem.id, 1)}
                             className="w-7 h-6.5 flex items-center justify-center text-gray-700 hover:bg-gray-50 border-l border-gray-200 transition-colors cursor-pointer text-sm font-light select-none leading-none"
-                            aria-label="Tambah Jumlah"
+                            aria-label={langCopy.customize.increaseQty}
                           >
                             +
                           </button>
@@ -1899,30 +1889,33 @@ function DineInContent() {
               )}
             </div>
 
-            {/* Rincian Pembayaran */}
+            {/* Rincian Pembayaran (ONLY selected items) */}
             <div data-ordering="checkout-totals" className="mx-4 mt-3 bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs">
               <h3 className="font-semibold text-xs text-gray-900 uppercase tracking-tight mb-2.5">
-                Rincian Tagihan
+                {langCopy.review.billDetails}
               </h3>
               <div className="flex flex-col gap-2 text-xs">
                 <div className="flex justify-between text-gray-600">
-                  <span>Subtotal ({totalCartItems} item)</span>
+                  <span>
+                    {langCopy.review.subtotal} ({selectedCartItems.reduce((acc, it) => acc + it.quantity, 0)}{" "}
+                    {selectedCartItems.reduce((acc, it) => acc + it.quantity, 0) === 1 ? langCopy.catalog.itemSingular : langCopy.catalog.itemPlural})
+                  </span>
                   <span className="font-semibold text-gray-900">
-                    Rp{subtotal.toLocaleString("id-ID")}
+                    Rp{selectedSubtotal.toLocaleString("id-ID")}
                   </span>
                 </div>
-                {pb1Tax > 0 && (
+                {selectedPb1Tax > 0 && (
                   <div className="flex justify-between text-gray-600">
-                    <span>Pajak Resto (10%)</span>
+                    <span>{langCopy.review.tax}</span>
                     <span className="font-semibold text-gray-900">
-                      Rp{pb1Tax.toLocaleString("id-ID")}
+                      Rp{selectedPb1Tax.toLocaleString("id-ID")}
                     </span>
                   </div>
                 )}
                 <div className="border-t border-dashed border-gray-200 pt-2 flex justify-between font-semibold text-sm text-gray-950">
-                  <span>Total Pembayaran</span>
+                  <span>{langCopy.review.totalPayment}</span>
                   <span className="text-gray-950 font-semibold">
-                    Rp{totalPayment.toLocaleString("id-ID")}
+                    Rp{selectedTotalPayment.toLocaleString("id-ID")}
                   </span>
                 </div>
               </div>
@@ -1934,10 +1927,10 @@ function DineInContent() {
               <div data-ordering="bottom-actions-inner" className="w-full flex items-center justify-between">
                 <div>
                   <span className="text-[11px] text-gray-400 font-medium block leading-tight">
-                    Total Tagihan
+                    {langCopy.review.totalBill}
                   </span>
                   <span className="text-[17px] font-semibold text-gray-950 block mt-0.5">
-                    Rp{totalPayment.toLocaleString("id-ID")}
+                    Rp{selectedTotalPayment.toLocaleString("id-ID")}
                   </span>
                 </div>
 
@@ -1947,14 +1940,14 @@ function DineInContent() {
                     setPaymentError("");
                     navigateView("payment");
                   }}
-                  disabled={cart.length === 0}
+                  disabled={selectedCartItems.length === 0}
                   className={`px-5 py-3 rounded-xl text-xs transition-all active:scale-95 cursor-pointer flex items-center justify-center min-w-[165px] ${
-                    cart.length === 0
+                    selectedCartItems.length === 0
                       ? "bg-gray-200 text-gray-400 cursor-not-allowed font-medium shadow-none"
                       : "bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-semibold shadow-xs"
                   }`}
                 >
-                  Lanjutkan Pembayaran
+                  {langCopy.review.continuePayment}
                 </button>
               </div>
             </div>
@@ -1979,10 +1972,10 @@ function DineInContent() {
             onChangeExtraNotes={setExtraNotes}
             paymentMethod={paymentMethod}
             onChangePaymentMethod={setPaymentMethod}
-            totalCartItems={totalCartItems}
-            subtotal={subtotal}
+            totalCartItems={selectedTotalItems}
+            subtotal={selectedSubtotal}
             pb1Tax={selectedPb1Tax}
-            totalPayment={totalPayment}
+            totalPayment={selectedTotalPayment}
             isSubmittingOrder={isSubmittingOrder}
             paymentError={paymentError}
             onBack={() => {
@@ -2013,19 +2006,12 @@ function DineInContent() {
             <div data-ordering="bottom-actions" className="fixed bottom-0 max-w-[430px] w-full bg-white border-t border-gray-150 px-4 py-3 z-40">
               <div data-ordering="bottom-actions-inner" className="w-full flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => navigateView("menu")}
-                  className="flex-1 py-3 rounded-xl border border-gray-200 bg-white text-gray-800 font-medium text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-[0.99] transition-all cursor-pointer shadow-sm"
                 >
                   <Plus className="w-3.5 h-3.5 text-gray-950 stroke-[2.5]" />
                   <span>Pesan Menu Lain</span>
-                </button>
-
-                <button
-                  onClick={() => {}}
-                  className="flex-1 py-3 rounded-xl bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 font-medium text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer shadow-md"
-                >
-                  <Bell className="w-3.5 h-3.5" />
-                  <span>Panggil Waiter</span>
                 </button>
               </div>
             </div>
@@ -2064,15 +2050,9 @@ function DineInContent() {
 
               <div className="py-3 flex flex-col gap-2.5 text-xs">
                 <div className="p-3 bg-amber-50/80 rounded-2xl border border-amber-200">
-                  <span className="font-bold text-gray-950 block">Diskon 30% Paket Kombo</span>
+                  <span className="font-bold text-gray-950 block">Hemat hingga 30% Paket Kombo</span>
                   <p className="text-gray-600 text-[11px] mt-0.5">
-                    Nikmati diskon s/d 30% untuk pemesanan Paket Combat hari ini!
-                  </p>
-                </div>
-                <div className="p-3 bg-amber-50 rounded-2xl border border-amber-100">
-                  <span className="font-bold text-amber-900 block">Free Pangsit Goreng</span>
-                  <p className="text-gray-600 text-[11px] mt-0.5">
-                    Minimal belanja Rp 50.000 untuk pelanggan Dine-In meja terpilih.
+                    Pilih paket Solo Launch, Duo Orbit, Trio Galaxy, atau Squad Colony untuk harga lebih hemat!
                   </p>
                 </div>
                 <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-100">
@@ -2267,6 +2247,23 @@ function DineInContent() {
         />
       )}
       </main>
+      <OrderNotificationToast
+        toast={activeToast}
+        onDismiss={dismissToast}
+        onSelect={async (item) => {
+          markAsRead(item.id);
+          const targetId = item?.orderNumber;
+          if (
+            targetId &&
+            trackedOrder?.orderNumber !== targetId &&
+            trackedOrder?.id !== targetId
+          ) {
+            const loaded = await fetchTrackedOrderById(targetId);
+            if (loaded) setTrackedOrder(loaded);
+          }
+          navigateView("tracking");
+        }}
+      />
     </div>
 
 
@@ -2281,7 +2278,7 @@ function DineInContent() {
         <button
           type="button"
           onClick={scrollToTop}
-          aria-label="Kembali ke atas"
+          aria-label={langCopy.hero.backToTop}
           className={`w-9 h-9 rounded-full bg-gray-950/85 hover:bg-black text-white flex items-center justify-center shadow-lg active:scale-90 transition-all duration-300 cursor-pointer backdrop-blur-xs pointer-events-auto ${
             showScrollTop
               ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
@@ -2351,177 +2348,119 @@ function DineInContent() {
               </button>
             </div>
 
-            {/* Scrollable Content: Options Only (No Catatan) */}
+            {/* Scrollable Content: Options (sesuai kategori) + Editable Notes */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {variationSheetItem.origItem?.isCombo ? (
-                <>
-                  {/* Pilihan Mie */}
-                  <div>
-                    <h4 className="text-[13px] text-gray-800 font-normal mb-2.5">
-                      Pilihan Mie (2 Porsi)
-                    </h4>
-                    <div className="flex flex-wrap gap-2.5">
-                      {[
-                        { id: "MIE HOMPIMPA LEVEL 1", label: "Mie Hompimpa Lv 1" },
-                        { id: "MIE HOMPIMPA LEVEL 2", label: "Mie Hompimpa Lv 2" },
-                        { id: "MIE GACOAN LEVEL 1", label: "Mie Gacoan Lv 1" },
-                        { id: "MIE GACOAN LEVEL 2", label: "Mie Gacoan Lv 2" },
-                        { id: "MIE SUIT LEVEL 0", label: "Mie Suit (Gurih)" },
-                      ].map((m) => {
-                        const isSel = sheetMie === m.id;
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => setSheetMie(m.id)}
-                            className={`min-w-[60px] px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer text-center ${
-                              isSel
-                                ? "bg-white text-gray-950 border-2 border-[#FFD400] font-medium"
-                                : "bg-[#F6F6F6] text-gray-800 border-0 font-normal hover:bg-gray-200/70"
-                            }`}
-                          >
-                            {m.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Dimsum 1 */}
-                  <div className="pt-3 border-t border-gray-100">
-                    <h4 className="text-[13px] text-gray-800 font-normal mb-2.5">
-                      Pilihan Dimsum 1
-                    </h4>
-                    <div className="flex flex-wrap gap-2.5">
-                      {[
-                        { id: "UDANG KEJU", label: "Udang Keju" },
-                        { id: "UDANG RAMBUTAN", label: "Udang Rambutan" },
-                        { id: "SIOMAY", label: "Siomay Ayam" },
-                        { id: "PANGSIT GORENG", label: "Pangsit Goreng" },
-                      ].map((d) => {
-                        const isSel = sheetDimsum1 === d.id;
-                        return (
-                          <button
-                            key={d.id}
-                            type="button"
-                            onClick={() => setSheetDimsum1(d.id)}
-                            className={`min-w-[60px] px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer text-center ${
-                              isSel
-                                ? "bg-white text-gray-950 border-2 border-[#FFD400] font-medium"
-                                : "bg-[#F6F6F6] text-gray-800 border-0 font-normal hover:bg-gray-200/70"
-                            }`}
-                          >
-                            {d.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Dimsum 2 */}
-                  <div className="pt-3 border-t border-gray-100">
-                    <h4 className="text-[13px] text-gray-800 font-normal mb-2.5">
-                      Pilihan Dimsum 2
-                    </h4>
-                    <div className="flex flex-wrap gap-2.5">
-                      {[
-                        { id: "UDANG RAMBUTAN", label: "Udang Rambutan" },
-                        { id: "UDANG KEJU", label: "Udang Keju" },
-                        { id: "SIOMAY", label: "Siomay Ayam" },
-                        { id: "PANGSIT GORENG", label: "Pangsit Goreng" },
-                      ].map((d) => {
-                        const isSel = sheetDimsum2 === d.id;
-                        return (
-                          <button
-                            key={d.id}
-                            type="button"
-                            onClick={() => setSheetDimsum2(d.id)}
-                            className={`min-w-[60px] px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer text-center ${
-                              isSel
-                                ? "bg-white text-gray-950 border-2 border-[#FFD400] font-medium"
-                                : "bg-[#F6F6F6] text-gray-800 border-0 font-normal hover:bg-gray-200/70"
-                            }`}
-                          >
-                            {d.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Minuman */}
-                  <div className="pt-3 border-t border-gray-100">
-                    <h4 className="text-[13px] text-gray-800 font-normal mb-2.5">
-                      Pilihan Minuman (2 Porsi)
-                    </h4>
-                    <div className="flex flex-wrap gap-2.5">
-                      {[
-                        { id: "LEMON TEA - ICED", label: "Lemon Tea Iced" },
-                        { id: "ES GOBAK SODOR", label: "Es Gobak Sodor" },
-                        { id: "ES TEKLEK", label: "Es Teklek" },
-                        { id: "ES SLUKU BATHOK", label: "Es Sluku Bathok" },
-                      ].map((b) => {
-                        const isSel = sheetBeverage === b.id;
-                        return (
-                          <button
-                            key={b.id}
-                            type="button"
-                            onClick={() => setSheetBeverage(b.id)}
-                            className={`min-w-[60px] px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer text-center ${
-                              isSel
-                                ? "bg-white text-gray-950 border-2 border-[#FFD400] font-medium"
-                                : "bg-[#F6F6F6] text-gray-800 border-0 font-normal hover:bg-gray-200/70"
-                            }`}
-                          >
-                            {b.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                /* Level Pedas untuk menu Mie / Makanan */
-                <div>
-                  <h4 className="text-[13px] text-gray-800 font-normal mb-2.5">
-                    Level Pedas
-                  </h4>
-                  <div className="flex flex-wrap gap-2.5">
-                    {["Level 0", "Level 1", "Level 2", "Level 3", "Level 4", "Level 6", "Level 8"].map(
-                      (lvl) => {
-                        const isSel = sheetLevel === lvl;
-                        return (
-                          <button
-                            key={lvl}
-                            type="button"
-                            onClick={() => setSheetLevel(lvl)}
-                            className={`min-w-[60px] px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer text-center ${
-                              isSel
-                                ? "bg-white text-gray-950 border-2 border-[#FFD400] font-medium"
-                                : "bg-[#F6F6F6] text-gray-800 border-0 font-normal hover:bg-gray-200/70"
-                            }`}
-                          >
-                            {lvl}
-                          </button>
-                        );
-                      }
+              {(() => {
+                const orig = variationSheetItem.origItem || variationSheetItem;
+                const notesCopy = getCustomizeNotesCopy(orig, langCopy.customize);
+                return (
+                  <>
+                    {isComboMenuItem(orig) && getComboNoodles(orig).length > 0 && (
+                      <div className="space-y-3">
+                        <div>
+                          <h4 className="text-[13px] text-gray-900 font-semibold">
+                            {langCopy.customize.comboSpicyTitle}
+                          </h4>
+                          <p className="text-[11px] text-gray-400 mt-0.5">
+                            {langCopy.customize.comboSpicySubtitle}
+                          </p>
+                        </div>
+                        {getComboNoodles(orig).map((noodleName, idx) => {
+                          const selectedLvl = sheetComboLevels[idx] || "Level 1";
+                          return (
+                            <div key={`${noodleName}-${idx}`} className="rounded-xl bg-gray-50 border border-gray-100 p-3 space-y-2">
+                              <p className="text-xs font-semibold text-gray-900">
+                                {idx + 1}. {noodleName}
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {SPICE_LEVELS.map((lvl) => {
+                                  const isSel = selectedLvl === lvl;
+                                  return (
+                                    <button
+                                      key={lvl}
+                                      type="button"
+                                      onClick={() =>
+                                        setSheetComboLevels((prev) => {
+                                          const next = [...prev];
+                                          next[idx] = lvl;
+                                          return next;
+                                        })
+                                      }
+                                      className={`min-w-[54px] px-2.5 py-1.5 rounded-md text-[11px] transition-colors cursor-pointer text-center ${
+                                        isSel
+                                          ? "bg-white text-gray-950 border-2 border-[#FFD400] font-semibold"
+                                          : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
+                                      }`}
+                                    >
+                                      {lvl}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     )}
-                  </div>
-                </div>
-              )}
+
+                    {canCustomizeSpiceLevel(orig) && (
+                      <div>
+                        <h4 className="text-[13px] text-gray-800 font-semibold mb-2.5">
+                          {langCopy.customize.spicyTitle}
+                        </h4>
+                        <div className="flex flex-wrap gap-2">
+                          {SPICE_LEVELS.map((lvl) => {
+                            const isSel = sheetLevel === lvl;
+                            return (
+                              <button
+                                key={lvl}
+                                type="button"
+                                onClick={() => setSheetLevel(lvl)}
+                                className={`min-w-[60px] px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer text-center ${
+                                  isSel
+                                    ? "bg-white text-gray-950 border-2 border-[#FFD400] font-semibold"
+                                    : "bg-[#F6F6F6] text-gray-800 border-0 font-normal hover:bg-gray-200/70"
+                                }`}
+                              >
+                                {lvl}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className={isComboMenuItem(orig) || canCustomizeSpiceLevel(orig) ? "pt-3 border-t border-gray-100 space-y-1.5" : "space-y-1.5"}>
+                      <h4 className="text-[13px] text-gray-800 font-semibold">
+                        {notesCopy.title}
+                      </h4>
+                      <p className="text-[11px] text-gray-400">{notesCopy.subtitle}</p>
+                      <textarea
+                        rows={2}
+                        value={sheetNotes}
+                        onChange={(e) => setSheetNotes(e.target.value)}
+                        placeholder={notesCopy.placeholder}
+                        className="w-full mt-1 rounded-xl border border-gray-200 bg-gray-50/60 p-2.5 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FFD400] focus:bg-white resize-none"
+                      />
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
-            {/* Pinned Bottom Controls: Segmented Jumlah & Softly Rounded Konfirmasi Button */}
+            {/* Pinned Bottom Controls */}
             <div className="p-4 border-t border-gray-100 bg-white space-y-3.5 shrink-0">
-              {/* Jumlah Pesanan Segmented Box (Matches Shopee Style) */}
               <div className="flex items-center justify-between">
-                <span className="text-[13px] text-gray-800 font-normal">Jumlah</span>
+                <span className="text-[13px] text-gray-800 font-normal">{langCopy.customize.quantity}</span>
                 <div className="inline-flex items-center border border-gray-200 rounded-md overflow-hidden bg-white">
                   <button
                     type="button"
+                    disabled={sheetQty <= 1}
                     onClick={() => setSheetQty((q) => Math.max(1, q - 1))}
-                    className="w-8 h-7 flex items-center justify-center text-gray-400 hover:bg-gray-50 border-r border-gray-200 transition-colors cursor-pointer text-base select-none leading-none"
-                    aria-label="Kurangi Jumlah"
+                    className={`w-8 h-7 flex items-center justify-center border-r border-gray-200 transition-colors text-base select-none leading-none ${
+                      sheetQty <= 1 ? "text-gray-300 bg-gray-50/70 cursor-not-allowed" : "text-gray-600 hover:bg-gray-50 cursor-pointer"
+                    }`}
+                    aria-label={langCopy.customize.decreaseQty}
                   >
                     −
                   </button>
@@ -2532,101 +2471,52 @@ function DineInContent() {
                     type="button"
                     onClick={() => setSheetQty((q) => q + 1)}
                     className="w-8 h-7 flex items-center justify-center text-gray-700 hover:bg-gray-50 border-l border-gray-200 transition-colors cursor-pointer text-base select-none leading-none"
-                    aria-label="Tambah Jumlah"
+                    aria-label={langCopy.customize.increaseQty}
                   >
                     +
                   </button>
                 </div>
               </div>
 
-              {/* Konfirmasi Button (Sedikit Tumpul Halus / rounded-md) */}
               <button
                 type="button"
                 onClick={handleConfirmVariationSheet}
                 className="w-full h-11 bg-[#FFD400] hover:bg-[#E6BF00] active:scale-[0.99] text-gray-950 text-sm font-semibold rounded-md transition-all cursor-pointer flex items-center justify-center tracking-normal shadow-none"
               >
-                Konfirmasi
+                {langCopy.customize.saveChanges}
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Toast Undo Hapus Item */}
+      {deletedUndoItem && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[120] w-[calc(100%-32px)] max-w-[390px] rounded-xl bg-gray-950 text-white px-4 py-3 shadow-2xl flex items-center justify-between gap-3 text-xs"
+        >
+          <span className="truncate">
+            <strong className="font-semibold">{formatDisplayMenuName(deletedUndoItem.item.name)}</strong>{" "}
+            {langCopy.cart.deletedToastPrefix}
+          </span>
+          <button
+            type="button"
+            onClick={handleUndoDelete}
+            className="shrink-0 font-bold text-[#FFD400] hover:underline cursor-pointer"
+          >
+            {langCopy.cart.undo}
+          </button>
         </div>
       )}
     </>
   );
 }
 
-function getCartItemVariantText(cartItem) {
-  if (cartItem && cartItem.variants && cartItem.variants.length > 0) {
-    const cleaned = cartItem.variants.map((v) => {
-      if (typeof v === "string") return v;
-      return v.name || v.label || "";
-    });
-    return cleaned.join(", ");
-  }
-
-  const id = (cartItem?.itemId || cartItem?.id || "").toLowerCase();
-  const name = (cartItem?.name || "").toLowerCase();
-
-  if (id.includes("mie-suit") || name.includes("suit")) {
-    return "Level 0";
-  }
-  if (id.includes("mie") || name.includes("mie") || id.includes("hompimpa") || id.includes("gacoan") || id.includes("noodle")) {
-    return "Level 1";
-  }
-  if (id.includes("dimsum") || id.includes("udang") || id.includes("siomay") || id.includes("pangsit") || id.includes("lumpia")) {
-    return "Porsi Standar (3 pcs)";
-  }
-  if (id.includes("es") || id.includes("tea") || id.includes("minum") || id.includes("lemon")) {
-    return "Es Dingin";
-  }
-  if (id.includes("combat") || name.includes("combat") || id.includes("paket")) {
-    return "Paket Lengkap";
-  }
-
-  return "Level 1";
-}
-
 function getItemSubtitle(item) {
   if (item.shortDesc) return item.shortDesc;
-  const id = item.id;
-  if (id === "elon-dark-matter") return "Mie Hitam Cumi & Garlic";
-  if (id === "tesla-reactor") return "Miso Pedas Mentega & Telur";
-  if (id === "spacex-orbit-crunch") return "Mie Sarang Crispy & Sapi";
-  if (id === "full-stack") return "Mie Komplit Developer";
-  if (id === "mars-colony-curry") return "Kuah Kari Kental Mars";
-  if (id === "starlink-blue") return "Soda Lemon Biru Segar";
-  if (id === "grok-choco") return "Cokelat Creamy Pekat";
-  if (id === "neuralink-matcha") return "Matcha Susu Creamy";
-  if (id === "tesla-caramel-latte") return "Espresso & Karamel Manis";
-  if (id === "mars-strawberry-milk") return "Susu Stroberi Fruity";
-  if (id === "air-putih") return "Air Mineral Botol Dingin";
-  if (id === "rocket-pop-chicken") return "Ayam Crispy Saus Pedas";
-  if (id === "orbit-crunch") return "Pangsit Renyah Saus Mayo";
-  if (id === "fusion-cheese-bites") return "Bola Keju Lumer Renyah";
-  if (id === "neuralink-enoki") return "Jamur Enoki Krispi Mayo";
-  if (id === "mars-potato-wedges") return "Kentang Tebal & Saus Keju";
-  if (id === "mie-hompimpa") return "Pedas Asin Gurih";
-  if (id === "mie-gacoan") return "Pedas Manis Gurih";
-  if (id === "mie-suit") return "Gurih Original (0 Cabai)";
-  if (id === "udang-keju") return "Keju Lumer (3 pcs)";
-  if (id === "udang-rambutan") return "Renyah Gurih (3 pcs)";
-  if (id === "pangsit-goreng") return "Pangsit Krispi (5 pcs)";
-  if (id === "lumpia-udang") return "Kulit Tahu Renyah";
-  if (id === "siomay") return "Ayam Lembut (3 pcs)";
-  if (id === "es-gobak-sodor") return "Buah Segar & Cincau";
-  if (id === "es-teklek") return "Buah Segar Manis";
-  if (id === "es-petak-umpet") return "Jeruk Nipis & Buah";
-  if (id === "es-sluku-bathok") return "Mocca & Susu Segar";
-  if (id === "lemon-tea") return "Teh Lemon Dingin";
-  if (id === "thai-tea") return "Thai Tea Manis Dingin";
-  if (id === "thai-green-tea") return "Green Tea Segar Dingin";
-  if (id === "teh-tarik") return "Teh Tarik Gurih Manis";
-  if (id === "vanilla-latte") return "Kopi Susu Vanilla";
-  if (id === "orange") return "Jus Jeruk Segar";
-  if (id === "air-mineral") return "Air Mineral Segar";
-  if (id === "tea") return "Es Teh Melati Manis";
-  if (id.startsWith("combat-") || id.startsWith("paket-")) return "Paket Kombo Lengkap";
-  return item.description || "Menu Spesial Gacoan";
+  return item.description || "Menu Spesial Mie Elon Musk";
 }
 
 export default function DineInPage() {

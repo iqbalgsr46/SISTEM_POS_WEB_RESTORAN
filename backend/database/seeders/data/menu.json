@@ -259,32 +259,32 @@
     "channel": "dine_in",
     "code": "dine_in-combat-a",
     "stock_id": "combat-a",
-    "name": "ELON COMBO SPECIAL",
+    "name": "SOLO LAUNCH",
     "category_id": "combat",
     "category_title": "KOMBO ELON MUSK DINE_IN",
-    "price": 55000,
+    "price": 46000,
     "station": "packing",
     "sort_order": 16,
     "details": {
-      "image": "/images/mie-elon-musk-combo-nobg.png",
-      "shortDesc": "Paket Best Seller Komplit",
-      "description": "Paket kombo lengkap 1 Mie Elon Musk + 1 Porsi Fusion Cheese Bites + 1 Tesla Caramel Latte Dingin."
+      "image": "/images/menu/combo-solo-launch.png",
+      "shortDesc": "Paket 1 Orang Komplit",
+      "description": "Paket hemat untuk makan sendiri berisi 1 Full Stack, 1 Fusion Cheese Bites, dan 1 Tesla Caramel Latte. Pas buat isi energi tanpa ribet!"
     }
   },
   {
     "channel": "dine_in",
     "code": "dine_in-combat-b",
     "stock_id": "combat-b",
-    "name": "SPACE EXPLORER COMBO",
+    "name": "DUO ORBIT",
     "category_id": "combat",
     "category_title": "KOMBO ELON MUSK DINE_IN",
-    "price": 52000,
+    "price": 69000,
     "station": "packing",
     "sort_order": 17,
     "details": {
-      "image": "/images/mie-elon-musk-combo-nobg.png",
-      "shortDesc": "Paket Sarang Crispy & Soda",
-      "description": "Paket kombo hemat 1 SpaceX Orbit Crunch + 1 Rocket Pop Chicken + 1 Starlink Blue."
+      "image": "/images/menu/combo-duo-orbit.png",
+      "shortDesc": "Paket 2 Orang Hemat",
+      "description": "Paket pas untuk makan berdua berisi 1 Elon Dark Matter, 1 Tesla Reactor, 1 Rocket Pop Chicken untuk dinikmati bersama, plus 1 Starlink Blue dan 1 Mars Strawberry Milk."
     }
   },
   {
@@ -547,32 +547,32 @@
     "channel": "takeaway",
     "code": "takeaway-combat-a",
     "stock_id": "combat-a",
-    "name": "ELON COMBO SPECIAL",
+    "name": "SOLO LAUNCH",
     "category_id": "combat",
     "category_title": "KOMBO ELON MUSK TAKEAWAY",
-    "price": 55000,
+    "price": 46000,
     "station": "packing",
     "sort_order": 16,
     "details": {
-      "image": "/images/mie-elon-musk-combo-nobg.png",
-      "shortDesc": "Paket Best Seller Komplit",
-      "description": "Paket kombo lengkap 1 Mie Elon Musk + 1 Porsi Fusion Cheese Bites + 1 Tesla Caramel Latte Dingin."
+      "image": "/images/menu/combo-solo-launch.png",
+      "shortDesc": "Paket 1 Orang Komplit",
+      "description": "Paket hemat untuk makan sendiri berisi 1 Full Stack, 1 Fusion Cheese Bites, dan 1 Tesla Caramel Latte. Pas buat isi energi tanpa ribet!"
     }
   },
   {
     "channel": "takeaway",
     "code": "takeaway-combat-b",
     "stock_id": "combat-b",
-    "name": "SPACE EXPLORER COMBO",
+    "name": "DUO ORBIT",
     "category_id": "combat",
     "category_title": "KOMBO ELON MUSK TAKEAWAY",
-    "price": 52000,
+    "price": 69000,
     "station": "packing",
     "sort_order": 17,
     "details": {
-      "image": "/images/mie-elon-musk-combo-nobg.png",
-      "shortDesc": "Paket Sarang Crispy & Soda",
-      "description": "Paket kombo hemat 1 SpaceX Orbit Crunch + 1 Rocket Pop Chicken + 1 Starlink Blue."
+      "image": "/images/menu/combo-duo-orbit.png",
+      "shortDesc": "Paket 2 Orang Hemat",
+      "description": "Paket pas untuk makan berdua berisi 1 Elon Dark Matter, 1 Tesla Reactor, 1 Rocket Pop Chicken untuk dinikmati bersama, plus 1 Starlink Blue dan 1 Mars Strawberry Milk."
     }
   },
   {
@@ -835,32 +835,32 @@
     "channel": "kios",
     "code": "kios-combat-a",
     "stock_id": "combat-a",
-    "name": "ELON COMBO SPECIAL",
+    "name": "SOLO LAUNCH",
     "category_id": "combat",
     "category_title": "KOMBO ELON MUSK KIOS",
-    "price": 55000,
+    "price": 46000,
     "station": "packing",
     "sort_order": 16,
     "details": {
-      "image": "/images/mie-elon-musk-combo-nobg.png",
-      "shortDesc": "Paket Best Seller Komplit",
-      "description": "Paket kombo lengkap 1 Mie Elon Musk + 1 Porsi Fusion Cheese Bites + 1 Tesla Caramel Latte Dingin."
+      "image": "/images/menu/combo-solo-launch.png",
+      "shortDesc": "Paket 1 Orang Komplit",
+      "description": "Paket hemat untuk makan sendiri berisi 1 Full Stack, 1 Fusion Cheese Bites, dan 1 Tesla Caramel Latte. Pas buat isi energi tanpa ribet!"
     }
   },
   {
     "channel": "kios",
     "code": "kios-combat-b",
     "stock_id": "combat-b",
-    "name": "SPACE EXPLORER COMBO",
+    "name": "DUO ORBIT",
     "category_id": "combat",
     "category_title": "KOMBO ELON MUSK KIOS",
-    "price": 52000,
+    "price": 69000,
     "station": "packing",
     "sort_order": 17,
     "details": {
-      "image": "/images/mie-elon-musk-combo-nobg.png",
-      "shortDesc": "Paket Sarang Crispy & Soda",
-      "description": "Paket kombo hemat 1 SpaceX Orbit Crunch + 1 Rocket Pop Chicken + 1 Starlink Blue."
+      "image": "/images/menu/combo-duo-orbit.png",
+      "shortDesc": "Paket 2 Orang Hemat",
+      "description": "Paket pas untuk makan berdua berisi 1 Elon Dark Matter, 1 Tesla Reactor, 1 Rocket Pop Chicken untuk dinikmati bersama, plus 1 Starlink Blue dan 1 Mars Strawberry Milk."
     }
   },
   {
@@ -1123,32 +1123,160 @@
     "channel": "pos",
     "code": "pos-combat-a",
     "stock_id": "combat-a",
-    "name": "ELON COMBO SPECIAL",
+    "name": "SOLO LAUNCH",
     "category_id": "combat",
     "category_title": "KOMBO ELON MUSK POS",
-    "price": 55000,
+    "price": 46000,
     "station": "packing",
     "sort_order": 16,
     "details": {
-      "image": "/images/mie-elon-musk-combo-nobg.png",
-      "shortDesc": "Paket Best Seller Komplit",
-      "description": "Paket kombo lengkap 1 Mie Elon Musk + 1 Porsi Fusion Cheese Bites + 1 Tesla Caramel Latte Dingin."
+      "image": "/images/menu/combo-solo-launch.png",
+      "shortDesc": "Paket 1 Orang Komplit",
+      "description": "Paket hemat untuk makan sendiri berisi 1 Full Stack, 1 Fusion Cheese Bites, dan 1 Tesla Caramel Latte. Pas buat isi energi tanpa ribet!"
     }
   },
   {
     "channel": "pos",
     "code": "pos-combat-b",
     "stock_id": "combat-b",
-    "name": "SPACE EXPLORER COMBO",
+    "name": "DUO ORBIT",
     "category_id": "combat",
     "category_title": "KOMBO ELON MUSK POS",
-    "price": 52000,
+    "price": 69000,
     "station": "packing",
     "sort_order": 17,
     "details": {
-      "image": "/images/mie-elon-musk-combo-nobg.png",
-      "shortDesc": "Paket Sarang Crispy & Soda",
-      "description": "Paket kombo hemat 1 SpaceX Orbit Crunch + 1 Rocket Pop Chicken + 1 Starlink Blue."
+      "image": "/images/menu/combo-duo-orbit.png",
+      "shortDesc": "Paket 2 Orang Hemat",
+      "description": "Paket pas untuk makan berdua berisi 1 Elon Dark Matter, 1 Tesla Reactor, 1 Rocket Pop Chicken untuk dinikmati bersama, plus 1 Starlink Blue dan 1 Mars Strawberry Milk."
+    }
+  },
+  {
+    "channel": "dine_in",
+    "code": "dine_in-combat-c",
+    "stock_id": "combat-c",
+    "name": "TRIO GALAXY",
+    "category_id": "combat",
+    "category_title": "KOMBO ELON MUSK DINE_IN",
+    "price": 113000,
+    "station": "kitchen",
+    "sort_order": 18,
+    "details": {
+      "image": "/images/menu/combo-trio-galaxy.png",
+      "shortDesc": "Paket 3 Orang Puas",
+      "description": "Paket komplit untuk bertiga berisi 1 Full Stack, 1 Mars Colony Curry, 1 SpaceX Orbit Crunch, 2 camilan (Fusion Cheese Bites & Mars Potato Wedges), plus 1 Starlink Blue, 1 Neuralink Matcha, dan 1 Grok Choco."
+    }
+  },
+  {
+    "channel": "dine_in",
+    "code": "dine_in-combat-d",
+    "stock_id": "combat-d",
+    "name": "SQUAD COLONY",
+    "category_id": "combat",
+    "category_title": "KOMBO ELON MUSK DINE_IN",
+    "price": 142000,
+    "station": "kitchen",
+    "sort_order": 19,
+    "details": {
+      "image": "/images/menu/combo-squad-colony.png",
+      "shortDesc": "Paket 4 Orang Rame-Rame",
+      "description": "Paket lengkap untuk berempat berisi 1 Elon Dark Matter, 1 Tesla Reactor, 1 Full Stack, 1 Mars Colony Curry, 2 camilan (Rocket Pop Chicken & Orbit Crunch), plus 1 Starlink Blue, 1 Mars Strawberry Milk, 1 Neuralink Matcha, dan 1 Tesla Caramel Latte."
+    }
+  },
+  {
+    "channel": "takeaway",
+    "code": "takeaway-combat-c",
+    "stock_id": "combat-c",
+    "name": "TRIO GALAXY",
+    "category_id": "combat",
+    "category_title": "KOMBO ELON MUSK TAKEAWAY",
+    "price": 113000,
+    "station": "kitchen",
+    "sort_order": 18,
+    "details": {
+      "image": "/images/menu/combo-trio-galaxy.png",
+      "shortDesc": "Paket 3 Orang Puas",
+      "description": "Paket komplit untuk bertiga berisi 1 Full Stack, 1 Mars Colony Curry, 1 SpaceX Orbit Crunch, 2 camilan (Fusion Cheese Bites & Mars Potato Wedges), plus 1 Starlink Blue, 1 Neuralink Matcha, dan 1 Grok Choco."
+    }
+  },
+  {
+    "channel": "takeaway",
+    "code": "takeaway-combat-d",
+    "stock_id": "combat-d",
+    "name": "SQUAD COLONY",
+    "category_id": "combat",
+    "category_title": "KOMBO ELON MUSK TAKEAWAY",
+    "price": 142000,
+    "station": "kitchen",
+    "sort_order": 19,
+    "details": {
+      "image": "/images/menu/combo-squad-colony.png",
+      "shortDesc": "Paket 4 Orang Rame-Rame",
+      "description": "Paket lengkap untuk berempat berisi 1 Elon Dark Matter, 1 Tesla Reactor, 1 Full Stack, 1 Mars Colony Curry, 2 camilan (Rocket Pop Chicken & Orbit Crunch), plus 1 Starlink Blue, 1 Mars Strawberry Milk, 1 Neuralink Matcha, dan 1 Tesla Caramel Latte."
+    }
+  },
+  {
+    "channel": "kios",
+    "code": "kios-combat-c",
+    "stock_id": "combat-c",
+    "name": "TRIO GALAXY",
+    "category_id": "combat",
+    "category_title": "KOMBO ELON MUSK KIOS",
+    "price": 113000,
+    "station": "kitchen",
+    "sort_order": 18,
+    "details": {
+      "image": "/images/menu/combo-trio-galaxy.png",
+      "shortDesc": "Paket 3 Orang Puas",
+      "description": "Paket komplit untuk bertiga berisi 1 Full Stack, 1 Mars Colony Curry, 1 SpaceX Orbit Crunch, 2 camilan (Fusion Cheese Bites & Mars Potato Wedges), plus 1 Starlink Blue, 1 Neuralink Matcha, dan 1 Grok Choco."
+    }
+  },
+  {
+    "channel": "kios",
+    "code": "kios-combat-d",
+    "stock_id": "combat-d",
+    "name": "SQUAD COLONY",
+    "category_id": "combat",
+    "category_title": "KOMBO ELON MUSK KIOS",
+    "price": 142000,
+    "station": "kitchen",
+    "sort_order": 19,
+    "details": {
+      "image": "/images/menu/combo-squad-colony.png",
+      "shortDesc": "Paket 4 Orang Rame-Rame",
+      "description": "Paket lengkap untuk berempat berisi 1 Elon Dark Matter, 1 Tesla Reactor, 1 Full Stack, 1 Mars Colony Curry, 2 camilan (Rocket Pop Chicken & Orbit Crunch), plus 1 Starlink Blue, 1 Mars Strawberry Milk, 1 Neuralink Matcha, dan 1 Tesla Caramel Latte."
+    }
+  },
+  {
+    "channel": "pos",
+    "code": "pos-combat-c",
+    "stock_id": "combat-c",
+    "name": "TRIO GALAXY",
+    "category_id": "combat",
+    "category_title": "KOMBO ELON MUSK POS",
+    "price": 113000,
+    "station": "kitchen",
+    "sort_order": 18,
+    "details": {
+      "image": "/images/menu/combo-trio-galaxy.png",
+      "shortDesc": "Paket 3 Orang Puas",
+      "description": "Paket komplit untuk bertiga berisi 1 Full Stack, 1 Mars Colony Curry, 1 SpaceX Orbit Crunch, 2 camilan (Fusion Cheese Bites & Mars Potato Wedges), plus 1 Starlink Blue, 1 Neuralink Matcha, dan 1 Grok Choco."
+    }
+  },
+  {
+    "channel": "pos",
+    "code": "pos-combat-d",
+    "stock_id": "combat-d",
+    "name": "SQUAD COLONY",
+    "category_id": "combat",
+    "category_title": "KOMBO ELON MUSK POS",
+    "price": 142000,
+    "station": "kitchen",
+    "sort_order": 19,
+    "details": {
+      "image": "/images/menu/combo-squad-colony.png",
+      "shortDesc": "Paket 4 Orang Rame-Rame",
+      "description": "Paket lengkap untuk berempat berisi 1 Elon Dark Matter, 1 Tesla Reactor, 1 Full Stack, 1 Mars Colony Curry, 2 camilan (Rocket Pop Chicken & Orbit Crunch), plus 1 Starlink Blue, 1 Mars Strawberry Milk, 1 Neuralink Matcha, dan 1 Tesla Caramel Latte."
     }
   }
 ]

@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import {
   Bell,
-  BellOff,
   BellRing,
   CheckCheck,
   CheckCircle2,
@@ -14,12 +13,9 @@ import {
   XCircle,
 } from "lucide-react";
 import OrderingSubpageHeader from "./ordering-subpage-header";
+import { useOrderingLanguage } from "@/lib/ordering-language";
 
-const FILTERS = [
-  { id: "all", label: "Semua" },
-  { id: "kitchen", label: "Dapur & Saji" },
-  { id: "order", label: "Pesanan & Bayar" },
-];
+const FILTER_IDS = ["all", "kitchen", "order"];
 
 function resolveNotificationMeta(item) {
   const titleLower = (item?.title || "").toLowerCase();
@@ -74,15 +70,16 @@ function resolveNotificationMeta(item) {
 export default function OrderingNotificationsView({
   notifications = [],
   unreadCount = 0,
-  permissionStatus = "default",
   channelBadge = null,
   onBack,
   onExploreMenu,
   onClearAll,
   onMarkAllAsRead,
-  onEnablePush,
   onNotificationClick,
 }) {
+  const { lang, copy } = useOrderingLanguage();
+  const n = copy.notifications;
+  const FILTERS = FILTER_IDS.map((id) => ({ id, label: n.filters[id] }));
   const [activeFilter, setActiveFilter] = useState("all");
 
   const filterCounts = useMemo(() => {
@@ -107,18 +104,14 @@ export default function OrderingNotificationsView({
     );
   }, [notifications, activeFilter]);
 
-  const isPushGranted = permissionStatus === "granted";
-  const isPushBlocked = permissionStatus === "denied";
-  const isPushUnsupported = permissionStatus === "unsupported";
-
   return (
     <div
       data-ordering="notifications"
       className="flex-1 flex flex-col bg-[#F5F5F5] min-h-screen pb-16 animate-in fade-in duration-150"
     >
       <OrderingSubpageHeader
-        title="Notifikasi Pesanan"
-        backLabel="Kembali ke Menu"
+        title={n.title}
+        backLabel={n.backLabel}
         mobileAlign="left"
         badge={channelBadge}
         onBack={onBack}
@@ -133,9 +126,15 @@ export default function OrderingNotificationsView({
           <div className="flex items-center justify-between gap-2 px-0.5">
             <span className="text-xs font-medium text-gray-500">
               {unreadCount > 0
-                ? `${unreadCount} belum dibaca · ${notifications.length} total`
+                ? lang === "en"
+                  ? `${unreadCount} unread · ${notifications.length} total`
+                  : `${unreadCount} belum dibaca · ${notifications.length} total`
                 : notifications.length > 0
-                ? `${notifications.length} riwayat notifikasi`
+                ? lang === "en"
+                  ? `${notifications.length} saved updates`
+                  : `${notifications.length} riwayat notifikasi`
+                : lang === "en"
+                ? "No recent activity"
                 : "Belum ada aktivitas terbaru"}
             </span>
             {notifications.length > 0 && (
@@ -144,7 +143,7 @@ export default function OrderingNotificationsView({
                 onClick={onClearAll}
                 className="px-2 py-1 rounded-lg text-xs font-medium text-gray-500 hover:text-rose-600 hover:bg-rose-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Hapus Semua
+                {n.clearAll}
               </button>
             )}
           </div>
@@ -182,19 +181,25 @@ export default function OrderingNotificationsView({
               </div>
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-gray-900 leading-snug">
-                  Pusat Notifikasi
+                  {lang === "en" ? "Notification Center" : "Pusat Notifikasi"}
                 </h2>
                 <p className="text-xs text-gray-500 mt-0.5">
                   {unreadCount > 0
-                    ? `${unreadCount} notifikasi belum dibaca`
+                    ? lang === "en"
+                      ? `${unreadCount} unread notifications`
+                      : `${unreadCount} notifikasi belum dibaca`
                     : notifications.length > 0
-                    ? `${notifications.length} riwayat tersimpan`
+                    ? lang === "en"
+                      ? `${notifications.length} saved updates`
+                      : `${notifications.length} riwayat tersimpan`
+                    : lang === "en"
+                    ? "No recent activity"
                     : "Belum ada aktivitas terbaru"}
                 </p>
               </div>
             </div>
 
-            <nav aria-label="Filter notifikasi" className="mt-4 space-y-1">
+            <nav aria-label={lang === "en" ? "Notification filters" : "Filter notifikasi"} className="mt-4 space-y-1">
               {FILTERS.map((filter) => {
                 const isActive = activeFilter === filter.id;
                 return (
@@ -232,7 +237,7 @@ export default function OrderingNotificationsView({
                     className="w-full py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200/70 text-gray-800 text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <CheckCheck className="w-4 h-4" strokeWidth={1.85} />
-                    <span>Tandai Semua Dibaca</span>
+                    <span>{n.markAllRead}</span>
                   </button>
                 )}
 
@@ -243,54 +248,10 @@ export default function OrderingNotificationsView({
                     className="w-full py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-rose-50 text-gray-600 hover:text-rose-600 text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" strokeWidth={1.85} />
-                    <span>Hapus Semua</span>
+                    <span>{n.clearAll}</span>
                   </button>
                 )}
               </div>
-            )}
-          </div>
-
-          <div className="bg-white rounded-2xl p-5 shadow-[0_1px_4px_rgba(15,23,42,0.04)]">
-            <div className="flex items-start gap-3">
-              <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                  isPushGranted
-                    ? "bg-emerald-50 text-emerald-600"
-                    : isPushBlocked || isPushUnsupported
-                    ? "bg-gray-100 text-gray-500"
-                    : "bg-amber-50 text-amber-600"
-                }`}
-              >
-                {isPushBlocked || isPushUnsupported ? (
-                  <BellOff className="w-4.5 h-4.5" strokeWidth={1.85} />
-                ) : (
-                  <BellRing className="w-4.5 h-4.5" strokeWidth={1.85} />
-                )}
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-gray-900">
-                  Notifikasi Browser
-                </h3>
-                <p className="text-xs text-gray-500 leading-relaxed mt-1">
-                  {isPushGranted
-                    ? "Pembaruan status dapur akan tampil otomatis di perangkat ini."
-                    : isPushBlocked
-                    ? "Izin notifikasi diblokir pada pengaturan browser Anda."
-                    : isPushUnsupported
-                    ? "Browser ini belum mendukung push notification."
-                    : "Aktifkan notifikasi agar tetap mendapat kabar saat pesanan siap saji."}
-                </p>
-              </div>
-            </div>
-
-            {!isPushGranted && !isPushBlocked && !isPushUnsupported && onEnablePush && (
-              <button
-                type="button"
-                onClick={onEnablePush}
-                className="mt-4 w-full py-2.5 px-4 rounded-xl bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 text-xs font-semibold transition-colors active:scale-[0.99] cursor-pointer"
-              >
-                Aktifkan Notifikasi
-              </button>
             )}
           </div>
         </aside>
@@ -298,7 +259,7 @@ export default function OrderingNotificationsView({
         {/* Main Notification Feed */}
         <section
           data-ordering="notifications-list"
-          aria-label="Daftar notifikasi pesanan"
+          aria-label={n.listAriaLabel}
           className="flex flex-col gap-3 min-w-0"
         >
           {filteredNotifications.length === 0 ? (
@@ -307,14 +268,14 @@ export default function OrderingNotificationsView({
                 <Bell className="w-7 h-7" strokeWidth={1.75} />
               </div>
               <h2 className="text-[15px] font-semibold text-gray-900">
-                {notifications.length === 0
-                  ? "Belum Ada Notifikasi"
-                  : "Belum Ada Notifikasi pada Kategori Ini"}
+                {notifications.length === 0 ? n.emptyTitle : n.emptyFilterTitle}
               </h2>
               <p className="text-xs text-gray-500 mt-1.5 max-w-xs leading-relaxed">
                 {notifications.length === 0
-                  ? "Status pesanan mulai dari pembayaran hingga hidangan siap saji akan muncul di sini."
-                  : "Pilih kategori lain untuk melihat riwayat pembaruan pesanan Anda."}
+                  ? n.emptyDesc
+                  : lang === "en"
+                    ? "Pick another filter to view your order updates."
+                    : "Pilih kategori lain untuk melihat riwayat pembaruan pesanan Anda."}
               </p>
               {(onExploreMenu || onBack) && notifications.length === 0 && (
                 <button
@@ -322,7 +283,7 @@ export default function OrderingNotificationsView({
                   onClick={onExploreMenu || onBack}
                   className="mt-5 px-5 py-2.5 rounded-xl bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
                 >
-                  Eksplorasi Menu Sekarang
+                  {n.exploreMenu}
                 </button>
               )}
             </div>
@@ -352,7 +313,7 @@ export default function OrderingNotificationsView({
                           {!item.read && (
                             <span
                               className="w-2 h-2 rounded-full bg-[#FFD400] shrink-0"
-                              aria-label="Belum dibaca"
+                              aria-label={n.unreadLabel}
                             />
                           )}
                           <h2 className="text-sm font-semibold text-gray-900 leading-snug">
@@ -371,10 +332,10 @@ export default function OrderingNotificationsView({
                       {item.orderNumber && (
                         <div className="mt-3 rounded-xl bg-[#F7F8FA] px-3.5 py-2.5 flex items-center justify-between gap-3 group-hover:bg-gray-100/90 transition-colors">
                           <span className="text-xs font-medium text-gray-800 truncate min-w-0 tabular-nums">
-                            Pesanan #{item.orderNumber}
+                            {n.orderPrefix} #{item.orderNumber}
                           </span>
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-900 whitespace-nowrap shrink-0">
-                            Lihat status
+                            {n.viewStatus}
                             <ChevronRight
                               className="w-3.5 h-3.5 text-gray-500 group-hover:translate-x-0.5 transition-transform"
                               strokeWidth={2}
@@ -388,43 +349,6 @@ export default function OrderingNotificationsView({
               );
             })
           )}
-
-          {/* Mobile Push Notification Helper */}
-          <div className="bg-white rounded-2xl p-4 shadow-[0_1px_4px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3 lg:hidden">
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                  isPushGranted
-                    ? "bg-emerald-50 text-emerald-600"
-                    : "bg-amber-50 text-amber-600"
-                }`}
-              >
-                {isPushBlocked || isPushUnsupported ? (
-                  <BellOff className="w-4.5 h-4.5" strokeWidth={1.85} />
-                ) : (
-                  <BellRing className="w-4.5 h-4.5" strokeWidth={1.85} />
-                )}
-              </div>
-              <p className="text-xs text-gray-600 leading-snug">
-                {isPushGranted
-                  ? "Notifikasi browser sudah aktif."
-                  : isPushBlocked
-                  ? "Izin notifikasi browser diblokir."
-                  : isPushUnsupported
-                  ? "Perangkat tidak mendukung notifikasi browser."
-                  : "Aktifkan notifikasi browser untuk update saat layar mati."}
-              </p>
-            </div>
-            {!isPushGranted && !isPushBlocked && !isPushUnsupported && onEnablePush && (
-              <button
-                type="button"
-                onClick={onEnablePush}
-                className="px-3.5 py-2 rounded-xl bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Aktifkan
-              </button>
-            )}
-          </div>
         </section>
       </div>
     </div>

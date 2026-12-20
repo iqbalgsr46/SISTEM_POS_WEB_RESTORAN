@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useOrderingLanguage } from "@/lib/ordering-language";
 
 const HERO_BANNERS = [
   {
@@ -150,6 +151,8 @@ const EXTENDED_BANNERS = [
  *   (Espresso-Tembaga + Cabai-Jeruk + Madu-Emas) dan gelombang kurva SVG.
  */
 export default function OrderingHeroBanner({ allItems = [], onSelectProduct, initialSlideParam = null }) {
+  const { copy } = useOrderingLanguage();
+  const h = copy.hero;
   const initialSlide = initialSlideParam !== null ? (Number(initialSlideParam) % HERO_BANNERS.length) + 1 : 1;
   const [currentSlide, setCurrentSlide] = useState(initialSlide);
   const [isTransitioning, setIsTransitioning] = useState(true);
@@ -384,7 +387,7 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
                   aria-hidden="true"
                   className="absolute left-[36%] top-[44%] -translate-y-1/2 text-[112px] font-black tracking-tighter text-amber-200/[0.05] leading-none select-none"
                 >
-                  {banner.watermark}
+                  {h.banners[banner.id]?.watermark || banner.watermark}
                 </span>
               </div>
 
@@ -402,9 +405,32 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
               {/* Dark Grounding Tabletop Base */}
               <div className="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none z-10" />
 
-              <div className="w-full h-full flex items-center justify-between relative z-10">
+              {/* Right Food Image (z-[12] — sits BELOW mobile text scrim z-[15]) */}
+              <div data-ordering="hero-image" className="absolute -right-7 sm:-right-3 bottom-0 top-0 w-[64%] sm:w-[66%] flex items-center justify-end pointer-events-none z-[12]">
+                <div
+                  className={`relative ${
+                    banner.image.endsWith(".svg")
+                      ? "w-28 h-28 sm:w-32 sm:h-32"
+                      : "w-[275px] h-[185px] sm:w-[325px] sm:h-[215px]"
+                  } drop-shadow-[0_18px_36px_rgba(0,0,0,0.75)]`}
+                >
+                  <Image
+                    src={banner.image}
+                    alt={banner.imageAlt}
+                    fill
+                    priority={index === 1}
+                    draggable={false}
+                    className="object-contain object-right pointer-events-none select-none scale-105 sm:scale-110 origin-right"
+                  />
+                </div>
+              </div>
+
+              {/* Left Text Scrim on Mobile — sits ABOVE food image (z-[15]) and BELOW text (z-20) */}
+              <div className="lg:hidden absolute inset-y-0 left-0 w-[68%] bg-gradient-to-r from-[#0F0703] via-[#0F0703]/85 via-55% to-transparent pointer-events-none z-[15]" />
+
+              <div className="w-full h-full flex items-center justify-between relative z-20">
                 {/* Left Text Column */}
-                <div data-ordering="hero-copy" className="w-[40%] sm:w-[38%] pr-1 flex flex-col justify-center py-1 relative z-20">
+                <div data-ordering="hero-copy" className="w-[46%] sm:w-[44%] pr-1 flex flex-col justify-center py-1 relative z-20">
                   <span
                     className={`${banner.badgeBg} ${banner.badgeText} font-bold text-[9px] sm:text-[9.5px] tracking-wider uppercase px-2 py-0.5 rounded-[4px] self-start inline-block mb-1.5 shadow-xs leading-tight`}
                     style={{
@@ -412,36 +438,36 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
                         '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
                     }}
                   >
-                    {banner.badge}
+                    {h.banners[banner.id]?.badge || banner.badge}
                   </span>
                   <h2
-                    className="text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] leading-[1.08] text-white"
+                    className="text-[16.5px] sm:text-[19px] font-bold tracking-[-0.02em] leading-[1.15] text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)] lg:drop-shadow-none whitespace-nowrap"
                     style={{
                       fontFamily:
                         '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
                     }}
                   >
-                    {banner.headlineWhite}
+                    {h.banners[banner.id]?.headlineWhite || banner.headlineWhite}
                   </h2>
                   <h3
-                    className={`text-[22px] sm:text-[24px] font-bold tracking-[-0.02em] leading-[1.08] ${banner.headlineAccentColor} ${banner.headlineDesktopGradient} mt-0.5`}
+                    className={`text-[16.5px] sm:text-[19px] font-bold tracking-[-0.02em] leading-[1.15] ${banner.headlineAccentColor} ${banner.headlineDesktopGradient} mt-0.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)] lg:drop-shadow-none whitespace-nowrap`}
                     style={{
                       fontFamily:
                         '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
                     }}
                   >
-                    {banner.headlineAccent}
+                    {h.banners[banner.id]?.headlineAccent || banner.headlineAccent}
                   </h3>
                   <div className="lg:flex lg:items-stretch lg:gap-2.5 lg:mt-1.5">
                     <span className="hidden lg:block w-1 rounded-full bg-gradient-to-b from-[#FFBC0D] to-[#EA580C] shrink-0" />
                     <p
-                      className="text-[10px] sm:text-[10.5px] text-white/90 font-normal mt-1 lg:mt-0 leading-snug max-w-[155px]"
+                      className="text-[10px] sm:text-[10.5px] text-white/95 font-normal mt-1.5 lg:mt-0 leading-snug max-w-[132px] sm:max-w-[146px] lg:max-w-[260px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] lg:drop-shadow-none"
                       style={{
                         fontFamily:
                           '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
                       }}
                     >
-                      {banner.description}
+                      {h.banners[banner.id]?.description || banner.description}
                     </p>
                   </div>
 
@@ -465,32 +491,12 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
                           '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
                       }}
                     >
-                      {banner.buttonText}
+                      {h.cta}
                     </span>
                     <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-xs shrink-0 group-hover:translate-x-0.5 transition-transform">
                       <ArrowRight className={`w-3 h-3 ${banner.buttonArrowColor || "text-gray-950"} stroke-[2.5]`} />
                     </span>
                   </button>
-                </div>
-
-                {/* Right Food Image */}
-                <div data-ordering="hero-image" className="absolute -right-3 sm:-right-1 bottom-0 top-0 w-[65%] sm:w-[67%] flex items-center justify-end pointer-events-none z-10">
-                  <div
-                    className={`relative ${
-                      banner.image.endsWith(".svg")
-                        ? "w-28 h-28 sm:w-32 sm:h-32"
-                        : "w-[275px] h-[185px] sm:w-[325px] sm:h-[215px]"
-                    } drop-shadow-[0_18px_36px_rgba(0,0,0,0.75)]`}
-                  >
-                    <Image
-                      src={banner.image}
-                      alt={banner.imageAlt}
-                      fill
-                      priority={index === 1}
-                      draggable={false}
-                      className="object-contain object-right pointer-events-none select-none scale-105 sm:scale-110 origin-right"
-                    />
-                  </div>
                 </div>
               </div>
             </div>
@@ -500,7 +506,7 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
         {/* Laptop-only hover chevrons */}
         <button
           type="button"
-          aria-label="Banner sebelumnya"
+          aria-label={h.prevSlide}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
@@ -512,7 +518,7 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
         </button>
         <button
           type="button"
-          aria-label="Banner berikutnya"
+          aria-label={h.nextSlide}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
@@ -530,7 +536,7 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
               key={dotIndex}
               type="button"
               onClick={() => goToDot(dotIndex)}
-              aria-label={`Pindah ke banner promo ${dotIndex + 1}`}
+              aria-label={`${h.goToSlide} ${dotIndex + 1}`}
               className={`h-1.5 rounded-full transition-all duration-[750ms] ease-[cubic-bezier(0.45,0.05,0.15,0.99)] cursor-pointer ${
                 activeDotIndex === dotIndex
                   ? "w-6 bg-[#FFBC0D] shadow-[0_1px_4px_rgba(255,188,13,0.6)]"
@@ -542,7 +548,7 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
 
         {/* Strip Keunggulan Bawah Borderless (Hanya Laptop >= 1024px) */}
         <div className="hidden lg:grid grid-cols-3 absolute bottom-0 inset-x-0 h-9 bg-black/40 backdrop-blur-sm z-20 pointer-events-none">
-          {DESKTOP_TRUST_ITEMS.map((label) => (
+          {h.trustItems.map((label) => (
             <div key={label} className="flex items-center justify-center gap-2 px-3">
               <span className="w-1.5 h-1.5 rounded-full bg-[#FFBC0D] shrink-0" />
               <span className="text-[11px] font-semibold text-amber-50/90 tracking-tight truncate">
@@ -601,7 +607,7 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
                 <span
                   className={`${side.badgeClass} font-extrabold text-[9px] tracking-wider uppercase px-2 py-[3px] rounded-[5px] inline-block leading-none shadow-xs`}
                 >
-                  {side.badge}
+                  {h.sideBanners?.[side.id]?.badge || side.badge}
                 </span>
                 {side.pills &&
                   side.pills.map((pill) => (
@@ -609,7 +615,7 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
                       key={pill.text}
                       className={`${pill.className} font-bold text-[8.5px] px-2 py-[3px] rounded-[5px] leading-none`}
                     >
-                      {pill.text}
+                      {h.sideBanners?.[side.id]?.pill || pill.text}
                     </span>
                   ))}
               </div>
@@ -618,11 +624,11 @@ export default function OrderingHeroBanner({ allItems = [], onSelectProduct, ini
               </h4>
               {side.subtitle && (
                 <p className={`${side.subtitleClass} text-[11px] font-medium leading-tight mt-0.5 truncate`}>
-                  {side.subtitle}
+                  {h.sideBanners?.[side.id]?.subtitle || side.subtitle}
                 </p>
               )}
               <div className={`mt-2 inline-flex items-center gap-1 text-[11px] font-bold ${side.ctaColor}`}>
-                <span>Pesan Sekarang</span>
+                <span>{h.cta}</span>
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform stroke-[2.5]" />
               </div>
             </div>

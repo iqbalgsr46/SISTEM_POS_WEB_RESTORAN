@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   isPushNotificationSupported,
   requestNotificationPermission,
   showLocalNotification,
   subscribeToPushNotifications,
 } from "@/lib/notifications";
+import { playReadyNotificationChime } from "@/lib/notification-sound";
 
 const STORAGE_KEY = "mie_elon_musk_order_notifications";
 
@@ -14,6 +15,22 @@ export function useOrderNotifications() {
   const [notifications, setNotifications] = useState([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState("default");
+  const [activeToast, setActiveToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setActiveToast(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Load saved notifications
   useEffect(() => {
@@ -69,6 +86,21 @@ export function useOrderNotifications() {
         } catch (e) {}
         return updated;
       });
+
+      // Tampilkan toast pop-up in-app di atas layar (tanpa butuh izin browser)
+      const isUrgent =
+        type === "ready" || String(title || "").toLowerCase().includes("batal");
+      const durationMs = isUrgent ? 8000 : 5000;
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      setActiveToast({ ...newNotif, durationMs });
+      toastTimerRef.current = setTimeout(() => {
+        setActiveToast((current) => (current?.id === newNotif.id ? null : current));
+      }, durationMs);
+
+      // Bunyi ding lembut khusus saat pesanan siap saji
+      if (type === "ready") {
+        playReadyNotificationChime();
+      }
 
       // Tampilkan browser notification jika diizinkan
       showLocalNotification(title, message, url);
@@ -134,6 +166,8 @@ export function useOrderNotifications() {
     isDrawerOpen,
     setIsDrawerOpen,
     addNotification,
+    activeToast,
+    dismissToast,
     markAsRead,
     markAllAsRead,
     clearAll,

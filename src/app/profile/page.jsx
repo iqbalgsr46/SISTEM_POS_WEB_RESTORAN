@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
+  Globe,
   Loader2,
   LogOut,
   Mail,
@@ -20,6 +21,49 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { useCustomerAuth } from "@/components/providers/customer-auth-provider";
 import { CustomerOrdersList } from "@/components/customer/customer-orders-list";
 import { getCustomerInitials } from "@/lib/safe-next-url";
+import { readOrderingLanguage, saveOrderingLanguage } from "@/lib/ordering-language";
+
+function LanguagePreferenceCard({ lang, onSelect }) {
+  return (
+    <section className="rounded-3xl bg-white border border-black/10 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-full bg-[#F5A623]/20 flex items-center justify-center shrink-0">
+          <Globe className="w-5 h-5 text-[#161616]" />
+        </div>
+        <div>
+          <h2 className="text-sm font-bold text-neutral-900">Bahasa Tampilan Pemesanan</h2>
+          <p className="text-xs text-neutral-500 mt-0.5">
+            Atur bahasa header halaman Takeaway dan Dine-In.
+          </p>
+        </div>
+      </div>
+
+      <div role="group" aria-label="Pilih bahasa pemesanan" className="inline-flex rounded-full bg-[#FAF7F2] border border-black/10 p-1 shrink-0 self-start sm:self-auto">
+        {[
+          { code: "id", label: "Indonesia" },
+          { code: "en", label: "English" },
+        ].map((option) => {
+          const active = lang === option.code;
+          return (
+            <button
+              key={option.code}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelect(option.code)}
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                active
+                  ? "bg-[#161616] text-[#F5A623] shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-900"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 export default function CustomerProfilePage() {
   const router = useRouter();
@@ -30,6 +74,11 @@ export default function CustomerProfilePage() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [lang, setLang] = useState("id");
+
+  useEffect(() => {
+    setLang(readOrderingLanguage());
+  }, []);
 
   useEffect(() => {
     if (!customer) return;
@@ -37,6 +86,10 @@ export default function CustomerProfilePage() {
     setPhone(customer.phone || "");
     setAvatarFailed(false);
   }, [customer]);
+
+  const handleLanguageSelect = (nextLang) => {
+    setLang(saveOrderingLanguage(nextLang));
+  };
 
   const handleSaveProfile = async (event) => {
     event.preventDefault();
@@ -80,31 +133,35 @@ export default function CustomerProfilePage() {
             <p className="text-xs font-medium">Memuat profil pelanggan...</p>
           </div>
         ) : !customer ? (
-          <div className="rounded-3xl bg-white border border-black/10 p-8 text-center space-y-4 shadow-xs">
-            <div className="w-12 h-12 rounded-full bg-[#F5A623]/20 flex items-center justify-center mx-auto">
-              <User className="w-6 h-6 text-[#161616]" />
+          <>
+            <div className="rounded-3xl bg-white border border-black/10 p-8 text-center space-y-4 shadow-xs">
+              <div className="w-12 h-12 rounded-full bg-[#F5A623]/20 flex items-center justify-center mx-auto">
+                <User className="w-6 h-6 text-[#161616]" />
+              </div>
+              <div>
+                <h1 className="font-display text-xl font-black uppercase">Masuk untuk melihat profil</h1>
+                <p className="text-xs text-neutral-500 mt-1">
+                  Kamu tetap bisa memesan tanpa login, atau masuk dengan Google untuk melihat profil dan riwayat pesananmu.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <Link
+                  href="/login?next=/profile"
+                  className="rounded-full bg-[#161616] px-6 py-2.5 text-xs font-bold text-[#F5A623] hover:bg-neutral-800 transition"
+                >
+                  Masuk dengan Google
+                </Link>
+                <Link
+                  href="/takeaway"
+                  className="rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 transition"
+                >
+                  Lanjutkan tanpa login
+                </Link>
+              </div>
             </div>
-            <div>
-              <h1 className="font-display text-xl font-black uppercase">Masuk untuk melihat profil</h1>
-              <p className="text-xs text-neutral-500 mt-1">
-                Kamu tetap bisa memesan tanpa login, atau masuk dengan Google untuk melihat profil dan riwayat pesananmu.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              <Link
-                href="/login?next=/profile"
-                className="rounded-full bg-[#161616] px-6 py-2.5 text-xs font-bold text-[#F5A623] hover:bg-neutral-800 transition"
-              >
-                Masuk dengan Google
-              </Link>
-              <Link
-                href="/takeaway"
-                className="rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 transition"
-              >
-                Lanjutkan tanpa login
-              </Link>
-            </div>
-          </div>
+
+            <LanguagePreferenceCard lang={lang} onSelect={handleLanguageSelect} />
+          </>
         ) : (
           <>
             <section className="rounded-3xl bg-white border border-black/10 p-5 sm:p-7 shadow-xs space-y-6">
@@ -255,6 +312,8 @@ export default function CustomerProfilePage() {
                 </div>
               </form>
             </section>
+
+            <LanguagePreferenceCard lang={lang} onSelect={handleLanguageSelect} />
 
             <section id="riwayat" className="space-y-3">
               <div className="flex items-center justify-between gap-2">

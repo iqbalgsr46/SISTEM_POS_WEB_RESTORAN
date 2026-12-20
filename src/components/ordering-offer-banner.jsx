@@ -3,17 +3,22 @@
 import React from "react";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-
-const COMBO_PERKS = ["Mie Favorit", "Snack Crispy", "Minuman Segar"];
+import { useOrderingLanguage } from "@/lib/ordering-language";
 
 /**
- * Bottom Promotional Banner ("Exclusive Offer Up to 30% OFF"):
+ * Bottom Promotional Banner:
  * - Layar HP (< 1024px): Mempertahankan kartu kuning ringkas eksisting tanpa stroke.
  * - Layar Laptop (>= 1024px): Tata letak panggung kombo lebar penuh (seimbang 1200px, tanpa stroke & tanpa emoji)
  *   dengan lapisan gelombang kurva multi-warna emas-karamel-terakota yang nyambung dengan banner atas.
  */
-export default function OrderingOfferBanner({ allItems = [], onSelectProduct }) {
+export default function OrderingOfferBanner({ allItems = [], onSelectProduct, onViewCombos }) {
+  const { copy } = useOrderingLanguage();
+  const o = copy.offer;
   const handleOrderCombo = () => {
+    if (onViewCombos) {
+      onViewCombos();
+      return;
+    }
     if (!onSelectProduct || allItems.length === 0) return;
     const combatA =
       allItems.find((i) => i.id === "combat-a" || i.id.endsWith("-combat-a")) || allItems[0];
@@ -23,17 +28,7 @@ export default function OrderingOfferBanner({ allItems = [], onSelectProduct }) 
   return (
     <div
       data-ordering="offer"
-      onClick={handleOrderCombo}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          handleOrderCombo();
-        }
-      }}
-      aria-label="Promo Exclusive Offer Up to 30% OFF Paket Kombo Pilihan"
-      className="mt-5 rounded-[22px] sm:rounded-[24px] bg-gradient-to-r from-[#FFF0B8] via-[#FFE082] to-[#FFCA28] p-4 sm:p-4.5 shadow-sm relative overflow-hidden flex items-center justify-between cursor-pointer group select-none"
+      className="mt-5 rounded-[22px] sm:rounded-[24px] bg-gradient-to-r from-[#FFF0B8] via-[#FFE082] to-[#FFCA28] p-4 sm:p-4.5 shadow-sm relative overflow-hidden flex items-center justify-between group select-none"
     >
       {/* Gelombang Kurva Latar Kreatif Khusus Laptop (Tanpa Stroke) */}
       <div className="hidden lg:block absolute inset-0 pointer-events-none overflow-hidden">
@@ -71,24 +66,24 @@ export default function OrderingOfferBanner({ allItems = [], onSelectProduct }) 
       {/* Kolom Kiri: Copywriting Promo & Tombol CTA */}
       <div data-ordering="offer-copy" className="w-[48%] min-w-0 pr-1 z-10 flex flex-col items-start">
         <span className="inline-flex items-center gap-1 whitespace-nowrap text-[9.5px] lg:text-[10.5px] font-bold text-[#92400E] lg:bg-[#1D0B04] lg:text-[#FFD400] lg:px-3 lg:py-1 lg:rounded-full lg:shadow-xs tracking-[0.08em] uppercase leading-none">
-          <span>EXCLUSIVE OFFER</span>
-          <span className="hidden lg:inline">• PAKET KOMBO</span>
+          <span>{o.badge}</span>
+          <span className="hidden lg:inline">{o.badgeSub}</span>
         </span>
 
         <h4 className="text-[18px] sm:text-[19px] font-bold text-[#1F1610] tracking-[-0.02em] leading-tight mt-1">
-          Up to <span className="lg:text-[#A61C14]">30% OFF</span>
+          {o.headlinePrefix} <span className="lg:text-[#A61C14]">{o.headlineAccent}</span>
         </h4>
 
         <p className="text-[10px] text-[#5C3A1B] font-medium leading-snug mt-0.5 line-clamp-2 lg:line-clamp-none">
-          Khusus paket kombo pilihan.
+          {o.desc}
           <span className="hidden lg:inline">
-            {" "}Makan bareng jadi lebih hemat setiap hari!
+            {" "}{o.descDesktop}
           </span>
         </p>
 
         {/* Chip Isi Paket (Tanpa Stroke) */}
         <div className="hidden lg:flex flex-nowrap items-center gap-1.5 mt-2">
-          {COMBO_PERKS.map((perk) => (
+          {o.perks.map((perk) => (
             <span
               key={perk}
               className="whitespace-nowrap px-2.5 py-1 rounded-full bg-white/85 backdrop-blur-xs text-[#451A03] text-[10px] xl:text-[10.5px] font-semibold leading-none shadow-2xs"
@@ -106,7 +101,7 @@ export default function OrderingOfferBanner({ allItems = [], onSelectProduct }) 
           }}
           className="mt-2.5 lg:mt-3.5 bg-[#FFD400] lg:bg-[#1D0B04] hover:bg-[#E6BF00] lg:hover:bg-black active:scale-95 text-gray-950 lg:text-[#FFD400] font-bold text-[10.5px] lg:text-[13px] pl-3.5 lg:pl-5 pr-1.5 lg:pr-2 py-1.5 lg:py-2 rounded-full inline-flex items-center gap-1.5 lg:gap-2.5 shadow-[0_2px_8px_rgba(255,212,0,0.3)] lg:shadow-[0_6px_16px_rgba(31,22,16,0.22)] transition-all cursor-pointer select-none"
         >
-          <span>Order Now</span>
+          <span>{o.cta}</span>
           <span className="w-4 h-4 lg:w-6 lg:h-6 rounded-full bg-gray-950 lg:bg-[#FFD400] text-white lg:text-gray-950 flex items-center justify-center shrink-0 shadow-xs group-hover:translate-x-0.5 transition-transform">
             <ArrowRight className="w-2.5 h-2.5 lg:w-3.5 lg:h-3.5 stroke-[2.5]" />
           </span>
@@ -159,14 +154,14 @@ export default function OrderingOfferBanner({ allItems = [], onSelectProduct }) 
         }}
       >
         <span className="hidden lg:inline-block absolute -top-2.5 bg-[#A61C14] text-white text-[9px] font-extrabold tracking-widest uppercase px-2.5 py-0.5 rounded-full shadow-xs">
-          HEMAT
+          {o.saveBadge}
         </span>
         <div className="flex items-start justify-center leading-[0.82] text-[#C23B12]">
-          <span className="text-[34px] font-black tracking-[-0.05em]">30</span>
-          <span className="text-[18px] font-black tracking-[-0.02em] mt-[1px] ml-[0.5px]">%</span>
+          <span className="text-[32px] font-black tracking-[-0.05em]">30</span>
+          <span className="text-[17px] font-black tracking-[-0.02em] mt-[1px] ml-[0.5px]">%</span>
         </div>
-        <span className="text-[15px] font-black text-[#A61C14] tracking-[0.04em] leading-[0.85] mt-[2px]">
-          OFF
+        <span className="text-[10.5px] font-black text-[#A61C14] tracking-[0.04em] leading-[0.85] mt-[3px]">
+          {o.offLabel}
         </span>
       </div>
     </div>

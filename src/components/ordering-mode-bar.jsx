@@ -3,11 +3,12 @@
 import Image from "next/image";
 import { Check, CheckCircle2, ChevronRight, Flame, Receipt } from "lucide-react";
 import { getOrderTrackingState } from "./order-tracking-state.mjs";
+import { useOrderingLanguage } from "@/lib/ordering-language";
 
 const TRACKING_STEPS = [
-  { stage: 1, label: "Diterima", Icon: Receipt },
-  { stage: 2, label: "Dimasak", Icon: Flame },
-  { stage: 3, label: "Siap", Icon: CheckCircle2 },
+  { stage: 1, Icon: Receipt },
+  { stage: 2, Icon: Flame },
+  { stage: 3, Icon: CheckCircle2 },
 ];
 
 /**
@@ -25,15 +26,21 @@ export default function OrderingModeBar({
   trackedOrder = null,
   onOpenTracking,
 }) {
+  const { lang, copy } = useOrderingLanguage();
+  const m = copy.mode;
   const isDineIn = mode === "dine_in";
   const trackingState = trackedOrder ? getOrderTrackingState(trackedOrder) : null;
   const activeStage = trackingState?.stage ?? 0;
   const isCancelled = Boolean(trackingState?.cancelled);
+  const isTakeawayReady = activeStage >= 3 && !isCancelled;
   const trackedModeText = trackedOrder
     ? trackedOrder.orderMode === "dine_in"
-      ? `Meja Nomor ${trackedOrder.tableNumber}`
-      : "Pickup Counter"
+      ? `${m.tableNumber} ${trackedOrder.tableNumber}`
+      : isTakeawayReady
+        ? m.pickupCounter
+        : ""
     : "";
+  const statusSubtitle = lang === "en" ? "View order status" : "Lihat status pesanan";
 
   const progressRatio = isCancelled
     ? 0
@@ -130,7 +137,7 @@ export default function OrderingModeBar({
                 {trackingState.title}
               </span>
               <span className="text-[10.5px] lg:text-[11.5px] text-gray-500 lg:text-amber-100/80 font-normal truncate mt-0.5">
-                {trackedModeText} • Lihat status pesanan
+                {trackedModeText ? `${trackedModeText} • ${statusSubtitle}` : statusSubtitle}
               </span>
             </div>
           </div>
@@ -144,7 +151,8 @@ export default function OrderingModeBar({
                   className="absolute left-3 top-[12px] h-[3px] rounded-full bg-gradient-to-r from-[#FFD400] to-[#FB923C] transition-all duration-300"
                   style={{ width: `calc((100% - 24px) * ${progressRatio})` }}
                 />
-                {TRACKING_STEPS.map(({ stage, label, Icon }) => {
+                {TRACKING_STEPS.map(({ stage, Icon }) => {
+                  const label = m.steps[stage];
                   const done = activeStage > stage;
                   const current = activeStage === stage;
                   return (
@@ -174,7 +182,7 @@ export default function OrderingModeBar({
 
           {/* Kanan: Aksi Lihat */}
           <div className="relative z-10 flex items-center gap-1 text-gray-900 lg:bg-[#FFD400] lg:group-hover:bg-[#FFE14D] lg:text-[#1B0903] lg:px-3.5 lg:py-2 lg:rounded-full text-xs font-medium lg:font-extrabold shrink-0 transition-colors">
-            <span>Lihat</span>
+            <span>{m.viewAction}</span>
             <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
           </div>
         </button>
@@ -269,26 +277,26 @@ export default function OrderingModeBar({
             {/* Mobile Single-Line Text (Preserved Phone Layout) */}
             <div className="flex lg:hidden items-center gap-2 font-bold">
               <span className="font-bold text-gray-950 whitespace-nowrap">
-                {isDineIn ? "Dine-In" : "Takeaway"}
+                {isDineIn ? m.dineIn : m.takeaway}
               </span>
               <span className="text-gray-300 font-normal shrink-0">•</span>
               <span className={`${isDineIn ? "text-gray-950" : "text-amber-700"} font-bold whitespace-nowrap`}>
-                {isDineIn ? `Meja ${tableNumber}` : "Pickup Counter"}
+                {isDineIn ? `${m.table} ${tableNumber}` : m.pickupCounter}
               </span>
             </div>
 
             {/* Laptop Creative Multi-Tone Readout */}
             <div className="hidden lg:flex flex-col min-w-0">
               <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#9A3412] leading-none mb-1.5">
-                Mode Pemesanan
+                {m.heading}
               </span>
               <div className="flex items-center gap-2">
                 <span className="text-[15px] xl:text-[16px] font-black text-[#1B0903] tracking-tight whitespace-nowrap">
-                  {isDineIn ? "Dine-In" : "Takeaway"}
+                  {isDineIn ? m.dineIn : m.takeaway}
                 </span>
                 <span className="w-1.5 h-1.5 rounded-full bg-[#EA580C] shrink-0" />
                 <span className="inline-flex items-center px-2.5 xl:px-3 py-0.5 rounded-full bg-[#1B0903] text-[#FFD400] text-[11px] xl:text-[12px] font-bold whitespace-nowrap shadow-xs">
-                  {isDineIn ? `Meja ${tableNumber}` : "Pickup Counter"}
+                  {isDineIn ? `${m.table} ${tableNumber}` : m.pickupCounter}
                 </span>
               </div>
             </div>
