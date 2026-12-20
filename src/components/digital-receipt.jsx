@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { Printer } from "lucide-react";
+import { getOrderPaymentLabel } from "./order-tracking-state.mjs";
 
 function formatRp(amount) {
   return `Rp${Math.round(Number(amount || 0)).toLocaleString("id-ID")}`;
@@ -168,6 +169,17 @@ export default function DigitalReceipt({
             <div className="flex justify-between gap-2">
               <dt className="text-gray-500">Cashier</dt>
               <dd className="text-right font-medium text-gray-800">{order.cashierName}</dd>
+            </div>
+          )}
+          {order.paymentMethod && (
+            <div className="flex justify-between gap-2">
+              <dt className="text-gray-500">Pembayaran</dt>
+              <dd className="text-right font-semibold text-gray-900">
+                {String(order.paymentMethod).toUpperCase() === "CASH"
+                  ? "TUNAI"
+                  : String(order.paymentMethod).toUpperCase()}{" "}
+                · {getOrderPaymentLabel(order)}
+              </dd>
             </div>
           )}
         </dl>

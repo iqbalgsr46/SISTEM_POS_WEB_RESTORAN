@@ -44,9 +44,9 @@ class RestaurantApiTest extends TestCase
         ], $overrides);
     }
 
-    public function test_order_uses_database_prices_and_pending_payment(): void
+    public function test_order_uses_database_prices_and_pending_payment_for_customer_cash(): void
     {
-        $payload = $this->payload(['totalAmount' => 1, 'paymentStatus' => 'PAID']);
+        $payload = $this->payload(['paymentMethod' => 'CASH', 'totalAmount' => 1, 'paymentStatus' => 'PAID']);
         $payload['items'][0]['unit_price'] = 1;
         $payload['items'][0]['ready'] = true;
         $order = $this->postJson('/api/orders', $payload)->assertCreated()
@@ -56,10 +56,75 @@ class RestaurantApiTest extends TestCase
             ->assertJsonPath('items.0.ready', false)
             ->assertJsonPath('tableNumber', '07')->json();
 
-        $this->assertDatabaseHas('orders', ['public_id' => $order['id'], 'total_amount' => 61600]);
+        $this->assertDatabaseHas('orders', ['public_id' => $order['id'], 'total_amount' => 61600, 'payment_status' => 'PENDING']);
         $this->assertDatabaseHas('restaurant_tables', ['number' => '07', 'status' => 'occupied', 'active_ticket' => $order['ticketNumber']]);
         $this->getJson('/api/orders?id='.$order['id'])->assertOk()->assertJsonPath('id', $order['id']);
         $this->getJson('/api/orders?status=active', $this->staffHeaders('GET', '/api/orders?status=active'))->assertOk()->assertJsonCount(1);
+    }
+
+    public function test_qris_and_pos_orders_auto_settle_while_customer_cash_requires_cashier_confirmation(): void
+    {
+        \App\Models\StaffAccount::create(['google_sub' => 'test-cashier', 'email' => 'cashier@example.com', 'name' => 'Kasir', 'status' => 'approved', 'role' => 'cashier']);
+        \App\Models\StaffAccount::create(['google_sub' => 'test-kitchen', 'email' => 'kitchen@example.com', 'name' => 'Dapur', 'status' => 'approved', 'role' => 'kitchen']);
+
+        $signRole = function (string $sub, string $method, string $uri, array $body) {
+            $payload = rtrim(strtr(base64_encode(json_encode(['purpose' => 'staff', 'sub' => $sub, 'exp' => time() + 30, 'method' => $method, 'uri' => $uri, 'body' => hash('sha256', json_encode($body))])), '+/', '-_'), '=');
+            return ['X-Staff-Identity' => $payload.'.'.hash_hmac('sha256', $payload, config('staff.secret'))];
+        };
+
+        // QRIS from customer channels auto-settles to PAID without cashier confirmation.
+        $qrisOrder = $this->postJson('/api/orders', $this->payload([
+            'source' => 'Takeaway',
+            'tableNumber' => null,
+            'paymentMethod' => 'qris',
+            'paymentStatus' => 'PENDING',
+            'items' => [['menu_item_id' => 'takeaway-elon-dark-matter', 'quantity' => 1, 'selected_variants' => []]],
+        ]))->assertCreated()
+            ->assertJsonPath('paymentMethod', 'QRIS')
+            ->assertJsonPath('paymentStatus', 'PAID')
+            ->json();
+        $this->assertDatabaseHas('orders', ['public_id' => $qrisOrder['id'], 'payment_status' => 'PAID']);
+
+        // Cash at Kasir Fisik auto-settles to PAID because cashier collects cash directly.
+        $posCash = $this->postJson('/api/orders', $this->payload([
+            'source' => 'Kasir Fisik',
+            'tableNumber' => null,
+            'paymentMethod' => 'cash',
+            'items' => [['menu_item_id' => 'pos-elon-dark-matter', 'quantity' => 1, 'selected_variants' => []]],
+        ]))->assertCreated()
+            ->assertJsonPath('paymentStatus', 'PAID')
+            ->json();
+        $this->assertDatabaseHas('orders', ['public_id' => $posCash['id'], 'payment_status' => 'PAID']);
+
+        // Cash from customer channels stays PENDING until cashier or admin confirms payment.
+        $customerCash = $this->postJson('/api/orders', $this->payload([
+            'source' => 'Takeaway',
+            'tableNumber' => null,
+            'paymentMethod' => 'cash',
+            'items' => [['menu_item_id' => 'takeaway-elon-dark-matter', 'quantity' => 1, 'selected_variants' => []]],
+        ]))->assertCreated()
+            ->assertJsonPath('paymentStatus', 'PENDING')
+            ->json();
+
+        $confirmBody = ['id' => $customerCash['id'], 'paymentStatus' => 'PAID'];
+        $this->patchJson('/api/orders', $confirmBody)->assertUnauthorized();
+        $this->patchJson('/api/orders', $confirmBody, $signRole('test-kitchen', 'PATCH', '/api/orders', $confirmBody))->assertForbidden();
+        $this->patchJson('/api/orders', $confirmBody, $signRole('test-cashier', 'PATCH', '/api/orders', $confirmBody))
+            ->assertOk()
+            ->assertJsonPath('paymentStatus', 'PAID');
+        $this->assertDatabaseHas('orders', ['public_id' => $customerCash['id'], 'payment_status' => 'PAID']);
+
+        // Cancelled customer Cash orders cannot later be marked PAID.
+        $cancelledCash = $this->postJson('/api/orders', $this->payload([
+            'source' => 'Takeaway',
+            'tableNumber' => null,
+            'paymentMethod' => 'cash',
+            'items' => [['menu_item_id' => 'takeaway-elon-dark-matter', 'quantity' => 1, 'selected_variants' => []]],
+        ]))->assertCreated()->json();
+        $cancelBody = ['id' => $cancelledCash['id'], 'status' => 'CANCELLED'];
+        $this->patchJson('/api/orders', $cancelBody, $signRole('test-cashier', 'PATCH', '/api/orders', $cancelBody))->assertOk();
+        $this->patchJson('/api/orders', ['id' => $cancelledCash['id'], 'paymentStatus' => 'PAID'], $signRole('test-cashier', 'PATCH', '/api/orders', ['id' => $cancelledCash['id'], 'paymentStatus' => 'PAID']))
+            ->assertUnprocessable();
     }
 
     public function test_each_channel_uses_its_catalog_and_fees(): void

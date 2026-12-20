@@ -256,6 +256,7 @@ function TakeawayContent() {
   // State Order Tracking (Proses Dapur Real-Time)
   const [trackedOrder, setTrackedOrder] = useState(null);
   const lastNotifiedStatusRef = useRef(null);
+  const lastNotifiedPaymentRef = useRef(null);
   const orderIdFromUrl = searchParams.get("orderId");
 
   useEffect(() => {
@@ -287,6 +288,19 @@ function TakeawayContent() {
 
         if (isMounted) {
           const rawStatus = (matched.status || "").toUpperCase();
+          const rawPaymentStatus = (matched.paymentStatus || "").toUpperCase();
+          if (lastNotifiedPaymentRef.current === "PENDING" && rawPaymentStatus === "PAID") {
+            addNotification({
+              type: "paid",
+              title: "Pembayaran Lunas!",
+              message: `Pembayaran untuk tiket #${matched.ticketNumber || matched.orderNumber} telah dikonfirmasi.`,
+              orderNumber: matched.orderNumber || matched.id,
+              url: "/takeaway",
+            });
+          }
+          if (rawPaymentStatus) {
+            lastNotifiedPaymentRef.current = rawPaymentStatus;
+          }
           // Kirim notifikasi jika status diupdate oleh dapur
           if (lastNotifiedStatusRef.current !== rawStatus) {
             if (rawStatus === "COOKING") {
@@ -809,13 +823,17 @@ function TakeawayContent() {
         totalAmount: result.data.totalAmount,
       };
 
+      const isPaid = String(result.data.paymentStatus || "").toUpperCase() === "PAID";
       setSubmittedOrder(newOrder);
       setTrackedOrder(newOrder);
       lastNotifiedStatusRef.current = null;
+      lastNotifiedPaymentRef.current = isPaid ? "PAID" : "PENDING";
       addNotification({
-        type: "info",
-        title: "Pesanan Diterima",
-        message: "Pesanan berhasil dibuat. Pantau status dan pembayaran melalui halaman pesanan.",
+        type: isPaid ? "paid" : "info",
+        title: isPaid ? "Pembayaran QRIS Lunas" : "Pesanan Diterima · Menunggu Tunai",
+        message: isPaid
+          ? "Pembayaran QRIS terverifikasi otomatis tanpa konfirmasi kasir. Pesanan langsung diteruskan ke dapur."
+          : "Pesanan berhasil dibuat. Silakan lakukan pembayaran tunai di kasir.",
         orderNumber: generatedOrderNum,
         url: "/takeaway",
       });
@@ -2135,8 +2153,15 @@ function TakeawayContent() {
                 </div>
                 <div className="flex justify-between items-center pb-1.5 border-b border-gray-200">
                   <span className="text-gray-500 font-medium text-[11px]">Status Pembayaran:</span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                    ● {submittedOrder?.paymentStatus || "paid"} ({paymentMethod.toUpperCase()})
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      submittedOrder?.paymentStatus === "paid"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    ● {submittedOrder?.paymentStatus === "paid" ? "Lunas" : "Menunggu Tunai"} (
+                    {(submittedOrder?.paymentMethod || paymentMethod).toUpperCase()})
                   </span>
                 </div>
                 <div className="flex justify-between items-center pt-0.5">

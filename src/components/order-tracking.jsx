@@ -1,10 +1,13 @@
 "use client";
 
 import DigitalReceipt from "./digital-receipt";
-import { getOrderTrackingState } from "./order-tracking-state.mjs";
+import { getOrderPaymentLabel, getOrderTrackingState } from "./order-tracking-state.mjs";
 
 export default function OrderTracking({ order }) {
   const state = getOrderTrackingState(order);
+  const paymentLabel = getOrderPaymentLabel(order);
+  const paymentMethod = String(order?.paymentMethod || "").toUpperCase();
+  const isPaid = String(order?.paymentStatus || "").toUpperCase() === "PAID";
   const stages = ["Diterima", "Dimasak", "Siap Saji"];
 
   return (
@@ -15,16 +18,34 @@ export default function OrderTracking({ order }) {
       {/* BAGIAN 1: LIVE TRACKER & STEPPER 3 TAHAP */}
       <div className="p-5 space-y-4">
         <div role="status" aria-live="polite" className="pb-3 border-b border-gray-100">
-          <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider block">
-            Status Pesanan
-          </span>
-          <h2
-            className={`text-base font-bold mt-0.5 leading-snug ${
-              state.cancelled ? "text-rose-700" : "text-gray-900"
-            }`}
-          >
-            {state.title}
-          </h2>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider block">
+                Status Pesanan
+              </span>
+              <h2
+                className={`text-base font-bold mt-0.5 leading-snug ${
+                  state.cancelled ? "text-rose-700" : "text-gray-900"
+                }`}
+              >
+                {state.title}
+              </h2>
+            </div>
+            {order && (
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                  state.cancelled
+                    ? "bg-rose-50 text-rose-700"
+                    : isPaid
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-700"
+                }`}
+              >
+                {paymentMethod ? `${paymentMethod === "CASH" ? "Tunai" : paymentMethod} · ` : ""}
+                {paymentLabel}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-gray-600 mt-1.5 leading-relaxed">{state.description}</p>
         </div>
 

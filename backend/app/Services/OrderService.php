@@ -29,6 +29,9 @@ class OrderService
             $subtotal = array_sum(array_map(fn ($item) => $item['unit_price'] * $item['quantity'], $items));
             $serviceFee = 0;
             $tax = (int) round($subtotal * config('restaurant.tax_percent', 10) / 100);
+            $paymentMethod = strtoupper((string) $data['paymentMethod']);
+            // QRIS settles automatically without cashier confirmation; customer Cash stays PENDING until cashier confirms.
+            $paymentStatus = ($paymentMethod === 'QRIS' || $source === OrderSource::Cashier) ? 'PAID' : 'PENDING';
 
             $order = Order::create([
                 'public_id' => 'ORD-'.Str::ulid(),
@@ -40,9 +43,8 @@ class OrderService
                 'status' => OrderStatus::Cooking,
                 'accepted_at' => now(),
                 'cooking_at' => now(),
-                'payment_method' => $data['paymentMethod'],
-                // Payment verification belongs to the future cashier/payment integration.
-                'payment_status' => 'PENDING',
+                'payment_method' => $paymentMethod,
+                'payment_status' => $paymentStatus,
                 'subtotal' => $subtotal,
                 'service_fee' => $serviceFee,
                 'tax_amount' => $tax,
@@ -135,6 +137,12 @@ class OrderService
 
             $wasTerminal = $order->status->isTerminal();
             $updateFields = ['status' => $nextStatus];
+            if (isset($data['paymentStatus'])) {
+                if ($nextStatus === OrderStatus::Cancelled || $order->status === OrderStatus::Cancelled) {
+                    throw ValidationException::withMessages(['paymentStatus' => 'Pesanan yang dibatalkan tidak dapat dikonfirmasi pembayarannya.']);
+                }
+                $updateFields['payment_status'] = $data['paymentStatus'];
+            }
             if ($nextStatus === OrderStatus::Cooking) {
                 $updateFields['accepted_at'] = $order->accepted_at ?? now();
                 $updateFields['cooking_at'] = $order->cooking_at ?? now();

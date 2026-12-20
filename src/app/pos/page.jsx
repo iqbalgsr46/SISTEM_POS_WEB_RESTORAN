@@ -2,7 +2,8 @@
 "use client";
 
 import { useCatalogRefresh } from "@/lib/use-catalog-refresh";
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import Lenis from "lenis";
 import Image from "next/image";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
@@ -322,47 +323,44 @@ const ALL_DISHES = [
 export default function PosPage({ initialCart = [] } = {}) {
  const { data: session, status } = useSession();
  const isAuthChecking = status === "loading";
- const catalogMainRef = React.useRef(null);
+ const catalogMainRef = useRef(null);
+ const catalogContentRef = useRef(null);
+ const catalogLenisRef = useRef(null);
 
- // Smooth Kinetic Wheel Scroll: Gerakan scroll licin, halus tanpa patah-patah & tanpa scrollbar putih
+ // Lenis Smooth Scroll untuk area katalog utama POS agar meluncur halus tanpa konflik scroll-behavior CSS
  useEffect(() => {
- const el = catalogMainRef.current;
- if (!el) return;
+  if (isAuthChecking) return undefined;
+  const wrapper = catalogMainRef.current;
+  const content = catalogContentRef.current;
+  if (!wrapper || !content) return undefined;
 
- let targetScroll = el.scrollTop;
- let isAnimating = false;
- let animId = null;
+  const lenis = new Lenis({
+   wrapper,
+   content,
+   eventsTarget: wrapper,
+   lerp: 0.15,
+   smoothWheel: true,
+   wheelMultiplier: 1.0,
+   touchMultiplier: 1.0,
+   syncTouch: false,
+   autoRaf: true,
+   overscroll: false,
+   autoResize: true,
+   prevent: (node) =>
+    Boolean(
+     node?.closest?.(
+      "[role='dialog'], [data-lenis-prevent-vertical]"
+     )
+    ),
+  });
 
- const smoothScroll = () => {
- const current = el.scrollTop;
- const delta = targetScroll - current;
- if (Math.abs(delta) > 0.4) {
- el.scrollTop = current + delta * 0.15; // Smooth deceleration easing
- animId = requestAnimationFrame(smoothScroll);
- } else {
- el.scrollTop = targetScroll;
- isAnimating = false;
- }
- };
+  catalogLenisRef.current = lenis;
 
- const handleWheel = (e) => {
- if (e.ctrlKey) return; // Izinkan zoom browser bawaan
- e.preventDefault();
- const maxScroll = el.scrollHeight - el.clientHeight;
- // Damping akumulasi 0.85 agar scroll terasa licin, responsif, dan stabil
- targetScroll = Math.max(0, Math.min(maxScroll, targetScroll + e.deltaY * 0.85));
- if (!isAnimating) {
- isAnimating = true;
- animId = requestAnimationFrame(smoothScroll);
- }
- };
-
- el.addEventListener("wheel", handleWheel, { passive: false });
- return () => {
- el.removeEventListener("wheel", handleWheel);
- if (animId) cancelAnimationFrame(animId);
- };
- }, []);
+  return () => {
+   lenis.destroy();
+   catalogLenisRef.current = null;
+  };
+ }, [isAuthChecking]);
 
  const cashierUser = useMemo(() => {
  if (session?.user) {
@@ -445,6 +443,7 @@ export default function PosPage({ initialCart = [] } = {}) {
   // Modals
   const [showTablePicker, setShowTablePicker] = useState(false);
   const [printedReceipt, setPrintedReceipt] = useState(null);
+  const [confirmingPaymentId, setConfirmingPaymentId] = useState(null);
   const [showShiftModal, setShowShiftModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -552,6 +551,17 @@ export default function PosPage({ initialCart = [] } = {}) {
  return true;
  });
  }, [liveOrders, orderFilter]);
+
+ useEffect(() => {
+  const lenis = catalogLenisRef.current;
+  if (!lenis) return;
+  lenis.resize();
+  lenis.scrollTo(0, { immediate: true });
+ }, [activeTab]);
+
+ useEffect(() => {
+  catalogLenisRef.current?.resize();
+ }, [dishes.length, selectedCategory, searchQuery, filteredLiveOrders.length]);
 
  // Cart Handlers
  const handleAddToCart = (dish) => {
@@ -666,11 +676,12 @@ export default function PosPage({ initialCart = [] } = {}) {
         orderType,
         tableNumber: result.tableNumber ?? formattedTableNumber,
         customerName: result.customerName || resolvedCustomerName,
-        items: result.items || [],
+        items: result.items.map((it) => ({ ...it })),
         subtotal: result.subtotal,
         serviceFee: result.serviceFee ?? 0,
         taxAmount: result.taxAmount ?? 0,
         totalAmount: result.totalAmount,
+        grandTotal: result.totalAmount,
         cashTendered: paymentMethod === "CASH" ? cashTendered : undefined,
         changeDue: paymentMethod === "CASH" ? Math.max(0, cashTendered - result.totalAmount) : 0,
         paymentMethod: result.paymentMethod,
@@ -702,6 +713,24 @@ export default function PosPage({ initialCart = [] } = {}) {
  await fetchLiveOrders();
  } catch (err) {
  showToast(err.message);
+ }
+ };
+
+ // Cashier confirmation for pending Cash / counter orders (QRIS is auto-settled as PAID)
+ const handleConfirmPayment = async (orderId) => {
+ if (confirmingPaymentId) return;
+ setConfirmingPaymentId(orderId);
+ try {
+ await requestRestaurant("orders", {
+ method: "PATCH",
+ body: { id: orderId, paymentStatus: "PAID" },
+ });
+ showToast("Pembayaran tunai berhasil dikonfirmasi Lunas!");
+ await fetchLiveOrders();
+ } catch (err) {
+ showToast(err.message || "Gagal mengonfirmasi pembayaran");
+ } finally {
+ setConfirmingPaymentId(null);
  }
  };
 
@@ -833,6 +862,7 @@ export default function PosPage({ initialCart = [] } = {}) {
  data-lenis-prevent="true"
  className="flex-1 min-w-0 h-full overflow-y-auto px-7 py-5 pos-scrollbar bg-[#1F1D2B]"
  >
+ <div ref={catalogContentRef}>
  {/* VIEW 1: DASHBOARD / KATALOG POS */}
  {activeTab === "Dashboard" && (
  <div className="space-y-4 max-w-[1040px] mx-auto">
@@ -1055,6 +1085,11 @@ export default function PosPage({ initialCart = [] } = {}) {
  filteredLiveOrders.map((order) => {
  const isCooking = order.status === "COOKING";
  const isReady = order.status === "READY";
+ const isCancelled = order.status === "CANCELLED";
+ const payMethod = String(order.paymentMethod || "QRIS").toUpperCase();
+ const payStatus = String(order.paymentStatus || "PENDING").toUpperCase();
+ const isPaid = payStatus === "PAID";
+ const methodLabel = payMethod === "CASH" || payMethod === "TUNAI" ? "Tunai" : payMethod;
 
  return (
  <div
@@ -1082,13 +1117,24 @@ export default function PosPage({ initialCart = [] } = {}) {
  </div>
 
  {/* Status Badge */}
- <div className="flex items-center gap-2">
+ <div className="flex items-center gap-2 flex-wrap">
+ <span
+ className={`text-[10.5px] font-medium px-2.5 py-0.5 rounded-full border ${
+ isPaid
+ ? "bg-emerald-950/80 text-emerald-300 border-emerald-800"
+ : "bg-amber-950/80 text-amber-300 border-amber-800"
+ }`}
+ >
+ {isPaid ? `${methodLabel} · Lunas` : `${methodLabel} · Belum Dibayar`}
+ </span>
  <span
  className={`text-[10.5px] font-medium px-2.5 py-0.5 rounded-full ${
  isCooking
  ? "bg-amber-950 text-amber-300 border border-amber-800"
  : isReady
  ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
+ : isCancelled
+ ? "bg-rose-950 text-rose-300 border border-rose-800"
  : "bg-[#1F1D2B] text-[#ABBBC2] border border-[#393C49]"
  }`}
  >
@@ -1096,6 +1142,8 @@ export default function PosPage({ initialCart = [] } = {}) {
  ? "Sedang Dimasak"
  : isReady
  ? "Siap Disajikan"
+ : isCancelled
+ ? "Dibatalkan"
  : "Selesai"}
  </span>
  </div>
@@ -1114,12 +1162,26 @@ export default function PosPage({ initialCart = [] } = {}) {
  </div>
 
  {/* Controls */}
- <div className="flex items-center justify-between pt-2 border-t border-[#2F3142]">
+ <div className="flex items-center justify-between pt-2 border-t border-[#2F3142] gap-2">
  <span className="text-xs font-semibold text-[#EA7C69]">
  Rp{(order.totalAmount || 0).toLocaleString("id-ID")}
  </span>
 
- <div className="flex items-center gap-2">
+ <div className="flex items-center gap-2 flex-wrap justify-end">
+ {!isPaid && !isCancelled && (
+ <button
+ type="button"
+ disabled={confirmingPaymentId === order.id}
+ onClick={() => handleConfirmPayment(order.id)}
+ className="px-3 py-1 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-gray-950 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+ >
+ {confirmingPaymentId === order.id
+ ? "Memproses..."
+ : payMethod === "CASH" || payMethod === "TUNAI"
+ ? "Konfirmasi Tunai"
+ : "Konfirmasi Bayar"}
+ </button>
+ )}
  {isCooking && (
  <button
  onClick={() => handleUpdateOrderStatus(order.id, "READY")}
@@ -1159,31 +1221,57 @@ export default function PosPage({ initialCart = [] } = {}) {
  </header>
 
  <div className="space-y-2.5 pb-8">
- {liveOrders.map((order, idx) => (
+ {liveOrders.map((order, idx) => {
+ const payMethod = String(order.paymentMethod || "QRIS").toUpperCase();
+ const payStatus = String(order.paymentStatus || "PENDING").toUpperCase();
+ const isPaid = payStatus === "PAID";
+ const isCancelled = order.status === "CANCELLED";
+ const methodLabel = payMethod === "CASH" || payMethod === "TUNAI" ? "Tunai" : payMethod;
+
+ return (
  <div
  key={order.id || idx}
- className="bg-[#252836] rounded-2xl p-4 border border-[#2D303E] hover:border-[#393C49] flex items-center justify-between transition-colors "
+ className="bg-[#252836] rounded-2xl p-4 border border-[#2D303E] hover:border-[#393C49] flex items-center justify-between gap-3 transition-colors"
  >
- <div className="space-y-1">
- <div className="flex items-center gap-2">
+ <div className="space-y-1 min-w-0">
+ <div className="flex items-center gap-2 flex-wrap">
  <span className="text-xs font-semibold text-white">
  #{order.ticketNumber}
  </span>
  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#1F1D2B] text-[#ABBBC2]">
  {order.source}
  </span>
+ <span
+ className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${
+ isPaid
+ ? "bg-emerald-950/80 text-emerald-300 border-emerald-800"
+ : "bg-amber-950/80 text-amber-300 border-amber-800"
+ }`}
+ >
+ {isPaid ? `${methodLabel} · Lunas` : `${methodLabel} · Belum Dibayar`}
+ </span>
  </div>
- <p className="text-xs text-[#8E90A6]">
+ <p className="text-xs text-[#8E90A6] truncate">
  {order.customerName ||
  (order.tableNumber ? `Meja ${order.tableNumber}` : "Pelanggan")}{" "}
  • {order.items?.length || 0} item
  </p>
  </div>
 
- <div className="flex items-center gap-3">
+ <div className="flex items-center gap-2.5 shrink-0">
  <span className="text-xs font-semibold text-[#EA7C69]">
  Rp{(order.totalAmount || 0).toLocaleString("id-ID")}
  </span>
+ {!isPaid && !isCancelled && (
+ <button
+ type="button"
+ disabled={confirmingPaymentId === order.id}
+ onClick={() => handleConfirmPayment(order.id)}
+ className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-xs font-semibold text-gray-950 transition-colors cursor-pointer"
+ >
+ {confirmingPaymentId === order.id ? "Memproses..." : "Konfirmasi Tunai"}
+ </button>
+ )}
  <button
  onClick={() => {
  setPrintedReceipt({
@@ -1201,6 +1289,7 @@ export default function PosPage({ initialCart = [] } = {}) {
  serviceFee: order.serviceFee ?? 0,
  taxAmount: order.taxAmount ?? 0,
  totalAmount: order.totalAmount ?? 0,
+ grandTotal: order.totalAmount ?? 0,
  paymentMethod: order.paymentMethod || "QRIS",
  paymentStatus: order.paymentStatus,
  cashierName: cashierUser.name,
@@ -1213,7 +1302,8 @@ export default function PosPage({ initialCart = [] } = {}) {
  </button>
  </div>
  </div>
- ))}
+ );
+ })}
  </div>
  </div>
  )}
@@ -1231,18 +1321,35 @@ export default function PosPage({ initialCart = [] } = {}) {
  </header>
 
  {/* KPI Cards */}
+ {(() => {
+ const settledOrders = liveOrders.filter(
+ (o) => String(o.paymentStatus || "").toUpperCase() === "PAID" && o.status !== "CANCELLED"
+ );
+ const pendingCashCount = liveOrders.filter(
+ (o) => String(o.paymentStatus || "").toUpperCase() !== "PAID" && o.status !== "CANCELLED"
+ ).length;
+ const cashRevenue = settledOrders
+ .filter((o) => o.paymentMethod === "CASH" || o.paymentMethod === "TUNAI")
+ .reduce((acc, it) => acc + (it.totalAmount || 0), 0);
+ const digitalRevenue = settledOrders
+ .filter((o) => o.paymentMethod !== "CASH" && o.paymentMethod !== "TUNAI")
+ .reduce((acc, it) => acc + (it.totalAmount || 0), 0);
+ return (
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
  <div className="bg-[#252836] rounded-2xl p-4 border border-[#2D303E]">
  <span className="text-[10px] font-semibold text-[#8E90A6] uppercase tracking-wider block">
- Total Omset Shift Ini
+ Total Omset Lunas Shift Ini
  </span>
  <h3 className="text-base font-semibold text-white mt-1">
  Rp
- {liveOrders
+ {settledOrders
  .reduce((acc, it) => acc + (it.totalAmount || 0), 0)
  .toLocaleString("id-ID")}
  </h3>
- <p className="text-[10.5px] text-[#8E90A6] mt-1">Dari {liveOrders.length} transaksi</p>
+ <p className="text-[10.5px] text-[#8E90A6] mt-1">
+ Dari {settledOrders.length} transaksi lunas
+ {pendingCashCount > 0 ? ` (${pendingCashCount} tunai menunggu konfirmasi)` : ""}
+ </p>
  </div>
 
  <div className="bg-[#252836] rounded-2xl p-4 border border-[#2D303E]">
@@ -1250,13 +1357,9 @@ export default function PosPage({ initialCart = [] } = {}) {
  Metode Tunai (Cash)
  </span>
  <h3 className="text-base font-semibold text-white mt-1">
- Rp
- {liveOrders
- .filter((o) => o.paymentMethod === "CASH" || o.paymentMethod === "TUNAI")
- .reduce((acc, it) => acc + (it.totalAmount || 0), 0)
- .toLocaleString("id-ID")}
+ Rp{cashRevenue.toLocaleString("id-ID")}
  </h3>
- <p className="text-[10.5px] text-[#8E90A6] mt-1">Uang fisik laci kasir</p>
+ <p className="text-[10.5px] text-[#8E90A6] mt-1">Uang fisik terkonfirmasi lunas</p>
  </div>
 
  <div className="bg-[#252836] rounded-2xl p-4 border border-[#2D303E]">
@@ -1264,15 +1367,13 @@ export default function PosPage({ initialCart = [] } = {}) {
  Metode QRIS &amp; Digital
  </span>
  <h3 className="text-base font-semibold text-[#EA7C69] mt-1">
- Rp
- {liveOrders
- .filter((o) => o.paymentMethod !== "CASH" && o.paymentMethod !== "TUNAI")
- .reduce((acc, it) => acc + (it.totalAmount || 0), 0)
- .toLocaleString("id-ID")}
+ Rp{digitalRevenue.toLocaleString("id-ID")}
  </h3>
- <p className="text-[10.5px] text-[#8E90A6] mt-1">Settlement otomatis</p>
+ <p className="text-[10.5px] text-[#8E90A6] mt-1">Settlement otomatis tanpa konfirmasi kasir</p>
  </div>
  </div>
+ );
+ })()}
  </div>
  )}
 
@@ -1322,6 +1423,7 @@ export default function PosPage({ initialCart = [] } = {}) {
  </div>
  </div>
  )}
+ </div>
  </main>
 
  {/* ========================================================= */}
@@ -1610,7 +1712,7 @@ export default function PosPage({ initialCart = [] } = {}) {
  {/* 4. MODAL DIALOG E-STRUK THERMAL DIGITAL (SAMA DENGAN TAKEAWAY) */}
  {/* ========================================================= */}
  {printedReceipt && (
- <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto print:static print:bg-transparent print:p-0 print:block print:overflow-visible">
+ <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto print:static print:bg-transparent print:p-0 print:block print:overflow-visible">
  <div className="w-full max-w-[380px] rounded-2xl bg-[#252836] p-4 border border-[#393C49] space-y-3 my-auto print:border-none print:bg-transparent print:p-0 print:max-w-none print:space-y-0">
  <div className="flex items-center justify-between text-white px-1 print:hidden">
  <span className="text-xs font-semibold text-[#ABBBC2]">
@@ -1657,7 +1759,7 @@ export default function PosPage({ initialCart = [] } = {}) {
  {/* 5. MODAL PICKER NOMOR MEJA (DARK THEME) */}
  {/* ========================================================= */}
  {showTablePicker && (
- <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+ <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
  <div className="bg-[#252836] text-white rounded-2xl w-full max-w-[400px] p-5 border border-[#393C49] space-y-4">
  <div className="flex items-center justify-between pb-2 border-b border-[#2D303E]">
  <h3 className="text-sm font-semibold text-white">Pilih Nomor Meja Tamu</h3>
@@ -1710,7 +1812,7 @@ export default function PosPage({ initialCart = [] } = {}) {
  {/* 6. MODAL REKAPITULASI & TUTUP SHIFT KASIR (DARK THEME) */}
  {/* ========================================================= */}
  {showShiftModal && (
- <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+ <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
  <div className="bg-[#252836] text-white rounded-2xl w-full max-w-[420px] p-6 border border-[#393C49] space-y-4">
  <div className="flex items-center justify-between pb-2 border-b border-[#2D303E]">
  <h3 className="text-sm font-semibold text-white">Laporan &amp; Tutup Shift Kasir</h3>
@@ -1800,7 +1902,7 @@ export default function PosPage({ initialCart = [] } = {}) {
     {/* 7. MODAL KONFIRMASI LOGOUT KASIR (POSFOOD STANDARD)       */}
     {/* ========================================================= */}
     {showLogoutModal && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+      <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in duration-150">
         <div className="bg-[#1F1D2B] border border-[#2D303E] rounded-3xl w-full max-w-sm p-6 text-white shadow-2xl relative">
           <button
             type="button"

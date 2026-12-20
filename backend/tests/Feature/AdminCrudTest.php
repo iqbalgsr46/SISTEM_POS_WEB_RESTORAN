@@ -55,7 +55,7 @@ class AdminCrudTest extends TestCase
         $copy->save();
         $order = $this->order($item['id']);
         $this->assertSame(48000, $order['subtotal']);
-        $this->assertSame('PENDING', $order['paymentStatus']);
+        $this->assertSame('PAID', $order['paymentStatus']);
         $body = ['id' => $item['adminId'], 'name' => 'Menu Diubah', 'price' => 30000, 'description' => 'Deskripsi'];
         $this->patchJson('/api/menu', $body, $this->signed('PATCH', '/api/menu', $body))->assertOk()->assertJsonPath('price', 30000)->assertJsonPath('variants.0', 'Level 1');
         $this->getJson('/api/menu?channel=takeaway')->assertOk()->assertJsonPath('0.items.0.name', 'Menu Diubah');
@@ -187,12 +187,12 @@ class AdminCrudTest extends TestCase
             $menu = MenuItem::where('stock_id', $stockId)->where('channel', $channel)->firstOrFail();
             $order = $this->order($menu->code, $source, '01');
             $this->assertSame($menu->station, $order['items'][0]['station']);
-            $this->assertSame('PENDING', $order['paymentStatus']);
+            $this->assertSame('PAID', $order['paymentStatus']);
             $body = ['id' => $order['id'], 'status' => 'READY'];
             $this->patchJson('/api/orders', $body, $this->signed('PATCH', '/api/orders', $body, 'kitchen'))->assertOk()->assertJsonPath('items.0.ready', true);
             $body['status'] = 'COMPLETED';
             $this->patchJson('/api/orders', $body, $this->signed('PATCH', '/api/orders', $body, 'cashier'))->assertOk();
-            $this->getJson('/api/orders?id='.$order['id'])->assertOk()->assertJsonPath('status', 'COMPLETED')->assertJsonPath('paymentStatus', 'PENDING');
+            $this->getJson('/api/orders?id='.$order['id'])->assertOk()->assertJsonPath('status', 'COMPLETED')->assertJsonPath('paymentStatus', 'PAID');
             $this->assertDatabaseHas('restaurant_tables', ['number' => '01', 'status' => 'cleaning']);
             $table = RestaurantTable::where('number', '01')->firstOrFail();
             $body = ['id' => $table->id, 'status' => 'available'];

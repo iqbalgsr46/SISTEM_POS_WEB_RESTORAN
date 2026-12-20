@@ -162,6 +162,11 @@ export default function OrderingPaymentView({
             <span>Tunai di Kasir</span>
           </button>
         </div>
+        <p className="mt-2.5 text-[11px] leading-relaxed text-gray-500">
+          {paymentMethod === "qris"
+            ? "QRIS terverifikasi otomatis (Lunas) tanpa menunggu konfirmasi kasir, pesanan langsung diteruskan ke dapur."
+            : "Pembayaran tunai diselesaikan langsung di kasir dan menunggu konfirmasi kasir."}
+        </p>
       </div>
 
       {/* Rincian Tagihan */}

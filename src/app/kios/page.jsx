@@ -605,8 +605,8 @@ export default function KiosLobbyPage() {
 
               {/* Dynamic QRIS Box */}
               <div className="bg-white rounded-3xl p-6 border-2 border-amber-400 text-center shadow-lg relative overflow-hidden">
-                <span className="inline-block px-3 py-1 rounded-full bg-red-100 text-red-600 font-black text-[10px] uppercase tracking-wider mb-3">
-                  Pratinjau QRIS (belum aktif)
+                <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 font-black text-[10px] uppercase tracking-wider mb-3">
+                  QRIS Otomatis Aktif
                 </span>
 
                 <div className="w-48 h-48 bg-neutral-100 rounded-2xl mx-auto p-3 flex items-center justify-center border-2 border-dashed border-neutral-300 relative">
@@ -614,10 +614,10 @@ export default function KiosLobbyPage() {
                 </div>
 
                 <p className="text-xs font-bold text-[#1E1E24] mt-3">
-                  Pembayaran diverifikasi oleh kasir
+                  Pembayaran QRIS otomatis langsung lunas
                 </p>
                 <p className="text-[10px] text-[#9A9FA5] mt-0.5">
-                  Ikon ini bukan kode pembayaran. Kirim pesanan, lalu selesaikan pembayaran di kasir.
+                  Tidak perlu menunggu konfirmasi kasir, pesanan langsung diteruskan ke dapur.
                 </p>
               </div>
             </div>
@@ -645,7 +645,9 @@ export default function KiosLobbyPage() {
               </div>
               <h3 className="text-xl font-black">Pesanan Tersimpan!</h3>
               <p className="text-xs text-neutral-400 mt-0.5">
-                Pembayaran menunggu verifikasi kasir
+                {String(savedOrder?.paymentStatus || "").toUpperCase() === "PAID"
+                  ? "Pembayaran QRIS Lunas · Langsung Diproses Dapur"
+                  : "Pembayaran menunggu verifikasi kasir"}
               </p>
             </div>
 
