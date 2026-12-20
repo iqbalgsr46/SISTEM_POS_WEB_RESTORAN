@@ -452,9 +452,9 @@ export default function PosPage({ initialCart = [] } = {}) {
   const handleLogout = useCallback(async () => {
     setIsLoggingOut(true);
     try {
-      await signOut({ redirect: true, callbackUrl: "/login?logged_out=1" });
+      await signOut({ redirect: true, callbackUrl: "/staff/login?logged_out=1" });
     } catch {
-      window.location.href = "/login?logged_out=1";
+      window.location.href = "/staff/login?logged_out=1";
     }
   }, []);
 

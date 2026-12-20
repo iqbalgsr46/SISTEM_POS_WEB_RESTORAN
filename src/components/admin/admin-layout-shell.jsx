@@ -129,7 +129,7 @@ export default function AdminLayoutShell({ children, account }) {
         </div>
         <div className="mx-3 mb-3 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-slate-800/70 bg-slate-900/80 p-2">
           <div className="flex min-w-0 items-center gap-2">{avatar('h-8 w-8 shrink-0')}<div className="min-w-0"><p className="truncate text-xs font-medium text-white">{name}</p><p className="truncate text-xs text-slate-400">{email || 'Administrator'}</p></div></div>
-          <button type="button" onClick={() => signOut({ callbackUrl: '/login' })} title="Keluar admin" aria-label="Keluar admin" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 ${focusClass}`}><LogOut size={15} aria-hidden="true" /></button>
+          <button type="button" onClick={() => signOut({ callbackUrl: '/staff/login' })} title="Keluar admin" aria-label="Keluar admin" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-400 ${focusClass}`}><LogOut size={15} aria-hidden="true" /></button>
         </div>
       </div>
     </aside>

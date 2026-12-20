@@ -14,6 +14,7 @@ import orderingStyles from "@/components/ordering-responsive.module.css";
 import { useCatalogRefresh } from "@/lib/use-catalog-refresh";
 import { useOrderNotifications } from "@/lib/use-order-notifications";
 import { fetchTrackedOrderById } from "@/lib/load-tracked-order";
+import { useCustomerAuth } from "@/components/providers/customer-auth-provider";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
@@ -263,6 +264,43 @@ function DineInContent() {
   const [paymentMethod, setPaymentMethod] = useState("qris"); // 'qris' | 'cash'
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const { customer: authCustomer } = useCustomerAuth();
+  const dineInCartKey = `elon_cart_dinein_${tableNumber || "default"}`;
+  const dineInCartHydratedKeyRef = useRef(null);
+
+  // Pertahankan keranjang saat pelanggan berpindah ke halaman login/register
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(dineInCartKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setCart(parsed);
+          setSelectedCartItemIds(new Set(parsed.map((it) => it.id)));
+        }
+      }
+    } catch {
+      /* abaikan error parsing sessionStorage */
+    } finally {
+      dineInCartHydratedKeyRef.current = dineInCartKey;
+    }
+  }, [dineInCartKey]);
+
+  useEffect(() => {
+    if (dineInCartHydratedKeyRef.current !== dineInCartKey) return;
+    try {
+      sessionStorage.setItem(dineInCartKey, JSON.stringify(cart));
+    } catch {
+      /* abaikan quota error */
+    }
+  }, [cart, dineInCartKey]);
+
+  // Autofill data pelanggan yang sudah login tanpa menimpa input manual
+  useEffect(() => {
+    if (!authCustomer) return;
+    setCustomerName((prev) => (prev.trim() ? prev : authCustomer.name || ""));
+    setCustomerPhone((prev) => (prev.trim() ? prev : authCustomer.phone || ""));
+  }, [authCustomer]);
 
   // State Order Tracking (Proses Dapur Real-Time)
   const [trackedOrder, setTrackedOrder] = useState(null);
@@ -819,7 +857,7 @@ function DineInContent() {
         orderNumber: generatedOrderNum,
         paymentNumber: generatedPayNum,
         orderMode: orderMode,
-        tableNumber: tableNumber,
+        tableNumber: orderMode === "dine_in" ? (result.data.tableNumber ?? tableNumber) : null,
         customerName: result.data.customerName || customerName.trim(),
         status: result.data.status?.toLowerCase() || "pending",
         paymentMethod: result.data.paymentMethod?.toLowerCase() || paymentMethod,

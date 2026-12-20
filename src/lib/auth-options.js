@@ -16,7 +16,7 @@ export const authOptions = {
    }
   })
  ],
- pages:{signIn:'/login',error:'/login'},
+ pages:{signIn:'/staff/login',error:'/staff/login'},
  callbacks:createStaffCallbacks(staffBackend),
  session:{strategy:'jwt',maxAge:8*60*60},
  secret:process.env.NEXTAUTH_SECRET,

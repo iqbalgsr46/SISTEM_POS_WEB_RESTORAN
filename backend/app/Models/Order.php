@@ -15,7 +15,7 @@ class Order extends Model
     use HasDefaultFields;
 
     protected $fillable = [
-        'public_id', 'ticket_number', 'source', 'restaurant_table_id', 'customer_name',
+        'public_id', 'ticket_number', 'source', 'restaurant_table_id', 'user_id', 'customer_name',
         'customer_phone', 'guest_count', 'notes', 'cancel_reason', 'status', 'payment_method', 'payment_status',
         'subtotal', 'service_fee', 'tax_amount', 'total_amount', 'refund_amount', 'is_simulation',
         'accepted_at', 'cooking_at', 'ready_at', 'completed_at',
@@ -43,6 +43,11 @@ class Order extends Model
     public function restaurantTable(): BelongsTo
     {
         return $this->belongsTo(RestaurantTable::class)->withTrashed();
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function scopeActive(Builder $query): void

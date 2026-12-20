@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Enums\OrderSource;
+use App\Http\Middleware\SignedIdentity;
 use App\Http\Requests\StoreOrderRequest;
 use App\Http\Requests\UpdateOrderRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,7 +59,13 @@ class OrderController extends Controller
 
     public function store(StoreOrderRequest $request, OrderService $orders): JsonResponse
     {
-        return response()->json(new OrderResource($orders->create($request->validated())), 201);
+        $customer = null;
+        $claims = SignedIdentity::verifyHeader($request, 'X-Customer-Identity');
+        if (is_array($claims) && ($claims['purpose'] ?? '') === 'customer' && is_int($claims['user_id'] ?? null) && $claims['user_id'] > 0) {
+            $customer = User::query()->where('id', $claims['user_id'])->where('role', 'CUSTOMER')->first();
+        }
+
+        return response()->json(new OrderResource($orders->create($request->validated(), $customer)), 201);
     }
 
     public function update(UpdateOrderRequest $request, OrderService $orders): JsonResponse

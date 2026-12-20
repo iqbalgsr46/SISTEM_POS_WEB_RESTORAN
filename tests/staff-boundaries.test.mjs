@@ -7,7 +7,7 @@ test('staff page boundaries use server authorization, never localStorage grants'
   assert.match(read(`src/app/${role}/layout.jsx`),/requireStaff/);
   assert.doesNotMatch(read(`src/app/${role}/page.jsx`),/localStorage/);
  }
- assert.doesNotMatch(read('src/app/login/page.jsx'),/localStorage|handleLogin|password/);
+ assert.doesNotMatch(read('src/app/staff/login/page.jsx'),/localStorage|handleLogin|password/);
 });
 test('admin provides account approval reject disable and role controls',()=>{
  const ui=read('src/app/admin/accounts/page.jsx');
@@ -27,7 +27,7 @@ test('proxy obtains server identity, validates same origin and never forwards cl
  assert.match(proxy,/staffBackend/);
 });
 test('login page auto-redirects approved accounts and displays waiting card only for pending accounts',()=>{
- const login=read('src/app/login/page.jsx');
+ const login=read('src/app/staff/login/page.jsx');
  assert.match(login, /router\.replace\(targetWorkspace\)/);
  assert.doesNotMatch(login, /Buka ruang kerja/);
  assert.match(login, /Menunggu Persetujuan Admin/);

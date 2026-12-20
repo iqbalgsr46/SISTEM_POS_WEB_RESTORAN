@@ -44,15 +44,18 @@ export const metadata = {
 
 import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provider";
 import AuthProvider from "@/components/providers/auth-provider";
+import { CustomerAuthProvider } from "@/components/providers/customer-auth-provider";
 
 export default function RootLayout({ children }) {
   return (
     <html lang="id" className={`${outfit.variable} ${fredoka.variable} ${inter.variable}`}>
       <body className="font-sans antialiased text-gacoan-black selection:bg-gacoan-black selection:text-gacoan-yellow">
         <AuthProvider>
-          <SmoothScrollProvider>
-            {children}
-          </SmoothScrollProvider>
+          <CustomerAuthProvider>
+            <SmoothScrollProvider>
+              {children}
+            </SmoothScrollProvider>
+          </CustomerAuthProvider>
         </AuthProvider>
       </body>
     </html>

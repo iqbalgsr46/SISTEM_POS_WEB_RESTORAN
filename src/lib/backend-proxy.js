@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from './auth-options';
 import { staffBackend } from './staff-backend';
+import { getCustomerSessionFromCookies } from './customer-session';
 export async function proxyToBackend(request, resource) {
  const url = new URL(request.url);
  const mutation = !['GET','HEAD'].includes(request.method);
@@ -16,7 +17,11 @@ export async function proxyToBackend(request, resource) {
          name: session.user.account?.name || session.user.account?.email || 'Administrator POS'
        }
      : undefined;
-  const data = await staffBackend(resource+url.search,{method:request.method,body:mutation ? await request.text() : '',claims});
+   const customerSession = resource === 'orders' && request.method === 'POST' ? getCustomerSessionFromCookies() : null;
+   const customerClaims = customerSession
+     ? { purpose: 'customer', user_id: customerSession.userId }
+     : undefined;
+  const data = await staffBackend(resource+url.search,{method:request.method,body:mutation ? await request.text() : '',claims,customerClaims});
   return NextResponse.json(data,{status:request.method==='POST'?201:200,headers:{'Cache-Control':'no-store'}});
  } catch(error) {
   const status = error.status && error.status < 500 ? error.status : 503;

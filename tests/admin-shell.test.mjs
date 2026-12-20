@@ -34,7 +34,7 @@ test('admin shell provides keyboard/mobile controls and no decorative emoji', ()
   assert.match(shell, /focus-visible:ring/);
   assert.match(shell, /overflow-y-auto/);
   assert.match(shell, /lg:ml-64/);
-  assert.match(shell, /signOut\(\{ callbackUrl: '\/login' \}\)/);
+  assert.match(shell, /signOut\(\{ callbackUrl: '\/staff\/login' \}\)/);
   assert.doesNotMatch(shell, /\p{Extended_Pictographic}/u);
 });
 

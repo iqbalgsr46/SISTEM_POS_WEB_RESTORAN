@@ -8,15 +8,16 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\RestaurantTable;
 use App\Models\Stock;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
-    public function create(array $data): Order
+    public function create(array $data, ?User $customer = null): Order
     {
-        return DB::transaction(function () use ($data) {
+        return DB::transaction(function () use ($data, $customer) {
             $source = OrderSource::from($data['source']);
             $table = empty($data['tableNumber']) ? null : RestaurantTable::query()
                 ->where('number', $data['tableNumber'])->lockForUpdate()->firstOrFail();
@@ -37,8 +38,9 @@ class OrderService
                 'public_id' => 'ORD-'.Str::ulid(),
                 'source' => $source,
                 'restaurant_table_id' => $table?->id,
-                'customer_name' => $data['customerName'] ?? ($table ? 'Tamu Meja '.$table->number : 'Pelanggan'),
-                'customer_phone' => $data['customerPhone'] ?? null,
+                'user_id' => $customer?->id,
+                'customer_name' => $data['customerName'] ?? ($customer?->name ?? ($table ? 'Tamu Meja '.$table->number : 'Pelanggan')),
+                'customer_phone' => $data['customerPhone'] ?? ($customer?->phone ?: null),
                 'notes' => $data['notes'] ?? null,
                 'status' => OrderStatus::Cooking,
                 'accepted_at' => now(),

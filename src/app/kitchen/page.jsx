@@ -318,7 +318,7 @@ export default function DapurKDSPage() {
             <button
               type="button"
               onClick={() => {
-                signOut({ callbackUrl: "/login" });
+                signOut({ callbackUrl: "/staff/login" });
               }}
               title="Keluar dari Kitchen"
               className="p-1.5 rounded-md text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"

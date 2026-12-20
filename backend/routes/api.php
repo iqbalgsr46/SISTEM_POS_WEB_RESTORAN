@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(RequireLocalDevelopment::class)->group(function () {
     Route::post('/auth/google', [\App\Http\Controllers\StaffAuthController::class, 'provision'])->middleware(\App\Http\Middleware\SignedIdentity::class);
     Route::get('/auth/me', [\App\Http\Controllers\StaffAuthController::class, 'me'])->middleware(\App\Http\Middleware\SignedIdentity::class);
+    Route::post('/customer/google', [\App\Http\Controllers\CustomerAuthController::class, 'google'])->middleware(\App\Http\Middleware\SignedIdentity::class);
+    Route::get('/customer/me', [\App\Http\Controllers\CustomerAuthController::class, 'me'])->middleware(\App\Http\Middleware\CustomerIdentity::class);
+    Route::patch('/customer/profile', [\App\Http\Controllers\CustomerAuthController::class, 'updateProfile'])->middleware(\App\Http\Middleware\CustomerIdentity::class);
+    Route::get('/customer/orders', [\App\Http\Controllers\CustomerAuthController::class, 'orders'])->middleware(\App\Http\Middleware\CustomerIdentity::class);
     Route::delete('/accounts', [\App\Http\Controllers\StaffAuthController::class, 'destroy'])->middleware(\App\Http\Middleware\StaffIdentity::class.':admin');
     Route::get('/accounts', [\App\Http\Controllers\StaffAuthController::class, 'index'])->middleware(\App\Http\Middleware\StaffIdentity::class.':admin');
     Route::patch('/accounts', [\App\Http\Controllers\StaffAuthController::class, 'update'])->middleware(\App\Http\Middleware\StaffIdentity::class.':admin');
