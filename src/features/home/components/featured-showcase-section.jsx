@@ -2,9 +2,10 @@
 
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { highlightCards } from "@/data/restaurant-data";
 
-export function FeaturedShowcaseSection({ onOpenOrder }) {
+export function FeaturedShowcaseSection() {
   return (
     <section
       id="highlight"
@@ -98,10 +99,11 @@ export function FeaturedShowcaseSection({ onOpenOrder }) {
           {/* 3 Kolom Sejajar Langsung (Kesamping) Baik di Mobile Maupun Desktop */}
           <div className="grid grid-cols-3 gap-2.5 min-[380px]:gap-3 sm:gap-4 md:gap-5">
             {highlightCards.map((card) => (
-              <div
+              <Link
                 key={card.id}
-                onClick={onOpenOrder}
-                className="group relative rounded-[20px] min-[360px]:rounded-[24px] min-[400px]:rounded-[28px] sm:rounded-[34px] md:rounded-[38px] p-0 overflow-hidden shadow-md sm:shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1.5 cursor-pointer aspect-square select-none flex items-center justify-center bg-transparent"
+                href="/takeaway"
+                aria-label={`Pesan ${card.title} via Takeaway`}
+                className="group relative rounded-[20px] min-[360px]:rounded-[24px] min-[400px]:rounded-[28px] sm:rounded-[34px] md:rounded-[38px] p-0 overflow-hidden shadow-md sm:shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1.5 cursor-pointer aspect-square select-none flex items-center justify-center bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
               >
                 {/* Poster Menu Penuh (Elon Dark Matter, Full Stack, Fusion Cheese Bites) Pas & Proporsional */}
                 <div className="relative w-full h-full overflow-hidden">
@@ -114,21 +116,20 @@ export function FeaturedShowcaseSection({ onOpenOrder }) {
                     priority
                   />
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
 
-        {/* Single Centered Pill Button (GRAB A BITE) Persis Cloning Referensi CRISPR (media_1790424005136.png & media_1790424021642.png) */}
+        {/* Single Centered Pill Button (GRAB A BITE) langsung ke /takeaway */}
         <div className="mt-4 min-[400px]:mt-5 sm:mt-5 md:mt-6 flex justify-center items-center">
-          <button
-            type="button"
-            onClick={onOpenOrder}
+          <Link
+            href="/takeaway"
             style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
             className="inline-flex items-center justify-center rounded-full bg-[#FF380C] hover:bg-[#E52E06] text-white font-bold text-[11px] min-[360px]:text-[12px] sm:text-[13px] md:text-sm px-5 min-[360px]:px-5.5 sm:px-6.5 md:px-7 py-2 min-[360px]:py-2.5 sm:py-2.5 md:py-3 uppercase tracking-normal leading-none select-none border-0 border-none shadow-none hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF380C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFC903]"
           >
             GRAB A BITE
-          </button>
+          </Link>
         </div>
       </div>
     </section>

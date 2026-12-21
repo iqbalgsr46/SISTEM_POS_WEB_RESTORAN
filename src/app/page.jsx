@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { MarqueeBanner } from "@/components/layout/marquee-banner";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { OrderModal } from "@/components/ui/order-modal";
 import { HeroSection } from "@/features/home/components/hero-section";
 import { FeaturedShowcaseSection } from "@/features/home/components/featured-showcase-section";
 import { IndulgenceComboSection } from "@/features/home/components/indulgence-combo-section";
@@ -12,16 +11,6 @@ import { StoryCommunitySection } from "@/features/home/components/story-communit
 import { marqueeItems, biteIntoHappinessItems } from "@/data/restaurant-data";
 
 export default function HomePage() {
-  const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
-
-  const handleOpenOrder = () => {
-    setIsOrderModalOpen(true);
-  };
-
-  const handleCloseOrder = () => {
-    setIsOrderModalOpen(false);
-  };
-
   return (
     <main className="min-h-screen flex flex-col bg-elon-yellow relative scrollbar-yellow">
       {/* 1. Header / Navbar Sticky Sesuai Referensi CRISPR */}
@@ -48,7 +37,7 @@ export default function HomePage() {
 
         {/* 3.2 Featured 3-Column Showcase Cards */}
         <div className="relative z-10">
-          <FeaturedShowcaseSection onOpenOrder={handleOpenOrder} />
+          <FeaturedShowcaseSection />
         </div>
 
         {/* 3.3 Indulgence Combo Section ("YOUR FAVORITE INDULGENCE" Sesuai Gambar 1) */}
@@ -86,9 +75,6 @@ export default function HomePage() {
       </div>
 
       </div>
-
-      {/* Modal Dialog Pemesanan Online */}
-      <OrderModal isOpen={isOrderModalOpen} onClose={handleCloseOrder} />
     </main>
   );
 }

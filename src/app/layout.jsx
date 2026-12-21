@@ -30,11 +30,10 @@ export const viewport = {
 export const metadata = {
   title: "Mie Elon Musk Cikarang - Sensasi Pedas No. 1 di Cikarang",
   description:
-    "Website resmi Mie Elon Musk Cikarang (Jababeka & Lippo Cikarang). Cek daftar menu mie pedas level 0-8, snack krispi lumer, minuman segar khas Mie Elon Musk, dan info outlet resmi.",
+    "Website resmi Mie Elon Musk Cikarang (Outlet Thamrin Cikarang). Cek daftar menu mie pedas level 0-8, snack krispi lumer, minuman segar khas Mie Elon Musk, dan pesan takeaway langsung.",
   keywords: [
     "Mie Elon Musk Cikarang",
-    "Mie Elon Musk Jababeka",
-    "Mie Elon Musk Lippo Cikarang",
+    "Mie Elon Musk Thamrin Cikarang",
     "Menu Mie Elon Musk",
     "Mie Elon Musk Level Pedas",
     "Fusion Cheese Bites Cikarang",

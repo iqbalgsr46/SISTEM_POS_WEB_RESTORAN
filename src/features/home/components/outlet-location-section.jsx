@@ -32,8 +32,8 @@ export function OutletLocationSection() {
           </p>
         </div>
 
-        {/* Grid 2 Outlet Cikarang */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+        {/* Kartu Outlet Resmi */}
+        <div className="grid grid-cols-1 gap-8 max-w-2xl mx-auto">
           {restaurantInfo.outlets.map((outlet) => (
             <div
               key={outlet.id}

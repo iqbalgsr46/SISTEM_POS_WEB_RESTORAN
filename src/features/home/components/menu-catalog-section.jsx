@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Flame, Star, Sparkles, Plus } from "lucide-react";
 import { fullMenuItems, menuCategories, spicyLevels } from "@/data/restaurant-data";
 import { formatRupiah } from "@/lib/utils";
@@ -106,15 +107,16 @@ export function MenuCatalogSection({ onOpenOrder }) {
                   </span>
                 </div>
 
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="rounded-full px-3 py-1.5 text-xs font-black uppercase tracking-wider"
-                  onClick={onOpenOrder}
-                >
-                  <Plus className="w-3.5 h-3.5 mr-1" />
-                  Pesan
-                </Button>
+                <Link href="/takeaway" onClick={onOpenOrder}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="rounded-full px-3 py-1.5 text-xs font-black uppercase tracking-wider"
+                  >
+                    <Plus className="w-3.5 h-3.5 mr-1" />
+                    Pesan
+                  </Button>
+                </Link>
               </div>
             </div>
           ))}
