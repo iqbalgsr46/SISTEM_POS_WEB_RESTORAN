@@ -48,16 +48,17 @@ export function SiteFooter() {
         </div>
       </div>
 
-      {/* 2. Baris Bawah: Typography Raksasa Wordmark "ELON MUSK" + Logo MIE Hitam Transparan */}
-      <div className="mt-8 sm:mt-12 md:mt-16 flex items-center gap-2 sm:gap-4 md:gap-5 w-full overflow-hidden">
-        {/* Logo MIE Asli dengan Warna Hitam & Teks Putih Berlatar Transparan */}
-        <div className="shrink-0 flex items-center justify-center">
+      {/* 2. Baris Bawah: Typography Raksasa Wordmark "ELON MUSK" + Logo Resmi */}
+      <div className="mt-8 sm:mt-12 md:mt-16 flex items-center gap-3 sm:gap-5 md:gap-6 w-full overflow-hidden">
+        {/* Logo Resmi Mie Elon Musk */}
+        <div className="shrink-0 h-14 w-14 min-[360px]:h-16 min-[360px]:w-16 sm:h-24 sm:w-24 md:h-32 md:w-32 lg:h-36 lg:w-36 overflow-hidden rounded-full bg-white ring-2 sm:ring-4 ring-white shadow-[0_4px_16px_rgba(0,0,0,0.16)] flex items-center justify-center">
           <Image
-            src="/images/logo-mie-black.png"
+            src="/images/logo-mie-elon-musk-bw.jpg"
             alt="Logo Mie Elon Musk"
-            width={912}
-            height={896}
-            className="h-12 min-[360px]:h-14 min-[400px]:h-16 sm:h-24 md:h-32 lg:h-36 w-auto object-contain select-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.15)]"
+            width={200}
+            height={200}
+            unoptimized
+            className="h-full w-full object-cover scale-[1.18] select-none"
           />
         </div>
 

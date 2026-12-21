@@ -62,25 +62,28 @@ export function SiteHeader() {
       }`}
     >
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between">
-        {/* SISI KIRI: Brand Logo (Ikon Solid Hitam + Teks Bold Hitam) */}
+        {/* SISI KIRI: Brand Logo Resmi + Teks Bold Hitam */}
         <Link
           href="/"
-          className="flex items-center gap-2 group focus:outline-none"
+          className="flex items-center gap-2.5 group focus:outline-none"
           aria-label="Mie Elon Musk Cikarang - Beranda"
         >
-          {/* Logo MIE Hitam Transparan */}
-          <Image
-            src="/images/logo-mie-black.png"
-            alt="Logo Mie Elon Musk"
-            width={912}
-            height={896}
-            className="h-7 sm:h-8 w-auto object-contain transition-transform group-hover:scale-105"
-            priority
-          />
+          {/* Logo Resmi Mie Elon Musk */}
+          <div className="h-9 w-9 sm:h-10 sm:w-10 overflow-hidden rounded-full bg-white ring-2 ring-white shadow-sm shrink-0">
+            <Image
+              src="/images/logo-mie-elon-musk-bw.jpg"
+              alt="Logo Mie Elon Musk"
+              width={80}
+              height={80}
+              unoptimized
+              className="h-full w-full object-cover scale-[1.18] transition-transform duration-200 group-hover:scale-[1.24]"
+              priority
+            />
+          </div>
 
           {/* Nama Brand Bold All-Caps */}
-          <span className="font-display font-black text-2xl sm:text-3xl tracking-tight text-black leading-none uppercase">
-            ELON MUSK
+          <span className="font-display font-black text-xl sm:text-2xl tracking-tight text-black leading-none uppercase">
+            MIE ELON MUSK
           </span>
         </Link>
 
