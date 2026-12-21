@@ -38,10 +38,6 @@ export default function LoginPage() {
   }[account?.role] || '/staff/login';
 
   useEffect(() => {
-    router.prefetch('/admin');
-    router.prefetch('/pos');
-    router.prefetch('/kitchen');
-
     const params = new URLSearchParams(window.location.search);
     if (params.has('logged_out')) {
       setToastTone('success');

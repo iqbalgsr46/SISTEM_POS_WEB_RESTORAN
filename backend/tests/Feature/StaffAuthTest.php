@@ -53,6 +53,17 @@ class StaffAuthTest extends TestCase
         $superAdmin = \App\Models\StaffAccount::create(['google_sub'=>'super-sub', 'email'=>'ikbalgsr46@gmail.com', 'name'=>'Super Admin', 'status'=>'approved', 'role'=>'admin']);
         $demoteSuper = ['id'=>$superAdmin->id, 'status'=>'disabled', 'role'=>'admin'];
         $this->patchJson('/api/accounts', $demoteSuper, $this->signed('PATCH','/api/accounts',$demoteSuper,['purpose'=>'staff','sub'=>'admin']))->assertForbidden();
+
+        // A pending bootstrap admin account (e.g. registered before being listed) can be approved via PATCH and resolves to admin role.
+        $pendingBootstrap = \App\Models\StaffAccount::create(['google_sub'=>'sopian-sub', 'email'=>'msopianm12@gmail.com', 'name'=>'Muhamad Sopian Maulana', 'status'=>'pending', 'role'=>null]);
+        $approvePendingBootstrap = ['id'=>$pendingBootstrap->id, 'status'=>'approved', 'role'=>'cashier'];
+        $this->patchJson('/api/accounts', $approvePendingBootstrap, $this->signed('PATCH','/api/accounts',$approvePendingBootstrap,['purpose'=>'staff','sub'=>'admin']))
+            ->assertOk()
+            ->assertJsonPath('status', 'approved')
+            ->assertJsonPath('role', 'admin');
+        $demoteApprovedBootstrap = ['id'=>$pendingBootstrap->id, 'status'=>'approved', 'role'=>'cashier'];
+        $this->patchJson('/api/accounts', $demoteApprovedBootstrap, $this->signed('PATCH','/api/accounts',$demoteApprovedBootstrap,['purpose'=>'staff','sub'=>'admin']))->assertForbidden();
+
         $this->getJson('/api/accounts', $this->signed('GET','/api/accounts',[],['purpose'=>'staff','sub'=>'pending']))->assertForbidden();
         $this->getJson('/api/auth/me', $this->signed('GET','/api/auth/me',[],['purpose'=>'staff','sub'=>'pending']))->assertOk()->assertJsonPath('role','cashier');
     }

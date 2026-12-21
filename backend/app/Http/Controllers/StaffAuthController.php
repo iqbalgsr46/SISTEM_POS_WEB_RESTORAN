@@ -234,10 +234,18 @@ class StaffAuthController extends Controller
             abort_unless($account, 404);
             $bootstrapAdmins = config('staff.bootstrap_admins', ['ikbalgsr46@gmail.com']);
             $targetEmail = strtolower(trim((string) $account->email));
+            $isBootstrapTarget = $targetEmail !== '' && in_array($targetEmail, $bootstrapAdmins, true);
+
+            // Allow approving non-approved bootstrap admins from /admin/accounts
+            // while ensuring they always receive the admin role.
+            if ($isBootstrapTarget && ! $archive && $data['status'] === 'approved' && $account->status !== 'approved') {
+                $data['role'] = 'admin';
+            }
+
             $removing = $archive || $data['status'] !== 'approved' || ($data['role'] ?? null) !== 'admin';
             abort_if($account->id === $actor->id && $removing, 409, 'Tidak dapat mencabut akses atau menurunkan peran akun sendiri.');
             abort_if(
-                $targetEmail !== '' && in_array($targetEmail, $bootstrapAdmins, true) && $account->id !== $actor->id && $removing,
+                $isBootstrapTarget && $account->id !== $actor->id && $removing,
                 403,
                 'Akun Super Admin utama tidak dapat dinonaktifkan atau diturunkan perannya.'
             );
@@ -295,7 +303,11 @@ class StaffAuthController extends Controller
             $isBootstrap = in_array($normalizedEmail, $bootstrapAdmins, true);
             if ($existing) {
                 if ($existing->trashed()) {
-                    return $existing;
+                    if ($isBootstrap) {
+                        $existing->restore();
+                    } else {
+                        return $existing;
+                    }
                 }
                 if ($isBootstrap && ($existing->status !== 'approved' || $existing->role !== 'admin')) {
                     $existing->update(['status' => 'approved', 'role' => 'admin']);
