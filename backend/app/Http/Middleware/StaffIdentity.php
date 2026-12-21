@@ -21,7 +21,7 @@ class StaffIdentity
         return (new SignedIdentity)->handle($request, function ($request) use ($next, $roles) {
             $identity = $request->attributes->get('identity');
             abort_unless(($identity['purpose'] ?? '') === 'staff', 403);
-            $account = \App\Models\StaffAccount::where('google_sub', $identity['sub'] ?? '')->first();
+            $account = \App\Models\StaffAccount::findByIdentitySub($identity['sub'] ?? null);
             abort_unless($account && $account->status === 'approved' && in_array($account->role, $roles, true), 403);
             $request->attributes->set('staff', $account);
             return $next($request);

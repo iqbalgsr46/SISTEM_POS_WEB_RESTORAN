@@ -43,6 +43,9 @@ export default function DigitalReceipt({
   order,
   showPrintButton = true,
   className = "",
+  receiptContainerClassName = "",
+  actionsContainerClassName = "",
+  actionButtonClassName = "",
 }) {
   const [qrUrl, setQrUrl] = useState("");
   const [isSavingPdf, setIsSavingPdf] = useState(false);
@@ -70,7 +73,7 @@ export default function DigitalReceipt({
     const origin =
       typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
     const modePath = isDineIn ? "/dine-in" : "/takeaway";
-    const payload = `${origin}${modePath}?order=${encodeURIComponent(orderRef)}`;
+    const payload = `${origin}${modePath}?view=tracking&orderId=${encodeURIComponent(orderRef)}`;
 
     QRCode.toDataURL(payload, {
       width: 180,
@@ -110,6 +113,24 @@ export default function DigitalReceipt({
       ? Number(order.grandTotal)
       : subtotal + serviceFee + taxAmount;
 
+  const isCashPayment =
+    String(order?.paymentMethod || "").toUpperCase() === "CASH" ||
+    String(order?.paymentMethod || "").toUpperCase() === "TUNAI";
+  const cashTendered =
+    isCashPayment && Number(order?.cashTendered || 0) > 0
+      ? Math.round(Number(order.cashTendered))
+      : 0;
+  const changeDue =
+    cashTendered > 0
+      ? Math.max(0, Number(order?.changeDue ?? cashTendered - grandTotal))
+      : 0;
+
+  const rawCustomerName = String(order?.customerName || "").trim();
+  const displayCustomerName =
+    isDineIn && /^meja\s+\d+$/i.test(rawCustomerName)
+      ? "Tamu"
+      : rawCustomerName || "Pelanggan";
+
   const purposeLabel = isDineIn
     ? order?.tableNumber
       ? `DINE IN · MEJA ${String(order.tableNumber).padStart(2, "0")}`
@@ -131,7 +152,7 @@ export default function DigitalReceipt({
       await downloadReceiptPdf({
         dateLabel: formatReceiptDate(order.createdAt),
         ticketNumber: order.ticketNumber,
-        customerName: order.customerName || "Pelanggan",
+        customerName: displayCustomerName,
         purposeLabel,
         cashierName: order.cashierName,
         paymentLabel,
@@ -141,6 +162,8 @@ export default function DigitalReceipt({
         serviceFee,
         taxAmount,
         grandTotal,
+        cashTendered,
+        changeDue,
         qrDataUrl: qrUrl,
       });
     } catch {
@@ -154,10 +177,11 @@ export default function DigitalReceipt({
 
   return (
     <div className={className}>
-      <div
-        id="printable-receipt"
-        className="mx-auto rounded-xl border border-gray-200 bg-[#FFFEFC] px-4 py-4 text-gray-800 shadow-xs font-mono text-[11px] leading-relaxed"
-      >
+      <div className={receiptContainerClassName || undefined}>
+        <div
+          id="printable-receipt"
+          className="mx-auto rounded-xl border border-gray-200 bg-[#FFFEFC] px-4 py-4 text-gray-800 shadow-xs font-mono text-[11px] leading-relaxed"
+        >
         {/* Header Brand & Outlet */}
         <div className="text-center pb-3 border-b border-dashed border-gray-300">
           <div className="flex flex-col items-center justify-center gap-1">
@@ -195,7 +219,7 @@ export default function DigitalReceipt({
           <div className="flex justify-between gap-2">
             <dt className="text-gray-500">Nama</dt>
             <dd className="text-right font-medium text-gray-800">
-              {order.customerName || "Pelanggan"}
+              {displayCustomerName}
             </dd>
           </div>
           <div className="flex justify-between gap-2">
@@ -251,7 +275,9 @@ export default function DigitalReceipt({
                 </div>
               );
             })}
-            <p className="pt-1 text-[10px] font-semibold text-gray-600">{totalQty} items</p>
+            <p className="pt-1 text-[10px] font-semibold text-gray-600">
+              {totalQty} {totalQty === 1 ? "item" : "items"}
+            </p>
           </div>
         )}
 
@@ -280,6 +306,18 @@ export default function DigitalReceipt({
               {formatRp(grandTotal)}
             </span>
           </div>
+          {cashTendered > 0 && (
+            <div className="pt-1 space-y-0.5 text-[10.5px]">
+              <div className="flex justify-between text-gray-600">
+                <span>Tunai</span>
+                <span className="tabular-nums font-medium text-gray-800">{formatRp(cashTendered)}</span>
+              </div>
+              <div className="flex justify-between text-gray-600">
+                <span>Kembalian</span>
+                <span className="tabular-nums font-semibold text-gray-900">{formatRp(changeDue)}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer & QR Code Tracking */}
@@ -304,17 +342,22 @@ export default function DigitalReceipt({
             </div>
           )}
         </div>
+        </div>
       </div>
 
       {/* Tombol Simpan PDF & Cetak (Hanya muncul di layar) */}
       {showPrintButton && (
-        <div className="mt-3 flex flex-col items-end gap-1.5 print:hidden">
-          <div className="flex items-center justify-end gap-2">
+        <div className={`mt-3 flex flex-col gap-1.5 print:hidden ${actionsContainerClassName || "items-end"}`}>
+          <div className={`flex items-center gap-2 ${actionsContainerClassName ? "w-full" : "justify-end"}`}>
             <button
               type="button"
               disabled={isSavingPdf}
               onClick={handleSavePdf}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 shadow-xs transition-colors hover:bg-gray-100 cursor-pointer disabled:opacity-60"
+              className={
+                actionButtonClassName
+                  ? `inline-flex flex-1 items-center justify-center gap-1.5 ${actionButtonClassName}`
+                  : "inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 shadow-xs transition-colors hover:bg-gray-100 cursor-pointer disabled:opacity-60"
+              }
             >
               <Download size={13} aria-hidden="true" />
               <span>{isSavingPdf ? "Menyimpan..." : "Simpan PDF"}</span>
@@ -324,14 +367,18 @@ export default function DigitalReceipt({
               onClick={() => {
                 if (typeof window !== "undefined") window.print();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-xs transition-colors hover:bg-gray-100 cursor-pointer"
+              className={
+                actionButtonClassName
+                  ? `inline-flex flex-1 items-center justify-center gap-1.5 ${actionButtonClassName}`
+                  : "inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-xs transition-colors hover:bg-gray-100 cursor-pointer"
+              }
             >
               <Printer size={13} aria-hidden="true" />
               <span>Cetak</span>
             </button>
           </div>
           {saveError && (
-            <p role="alert" className="text-[11px] font-medium text-rose-600">
+            <p role="alert" className="text-[11px] font-medium text-rose-500">
               {saveError}
             </p>
           )}

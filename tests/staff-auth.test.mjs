@@ -10,6 +10,18 @@ test('Google verified subject is required and registration failure denies login'
  assert.equal(await cb.signIn({account:{provider:'google'},profile:{sub:'123',email:'x@example.com',email_verified:true,name:'X'}}),true);
  assert.equal(calls.length,1);
  assert.equal(await createStaffCallbacks(async()=>{throw Error('offline');}).signIn({account:{provider:'google'},profile:{sub:'123',email:'x@example.com',email_verified:true}}),false);
+test('credentials provider accepts only local:<id> staffSub and resolves live backend me', async () => {
+ const calls=[];
+ const cb=createStaffCallbacks(async (...args)=>{ calls.push(args); return {id:7,status:'approved',role:'cashier',auth_provider:'local'}; });
+ assert.equal(await cb.signIn({account:{provider:'credentials'},user:{staffSub:'evil'}}),false);
+ assert.equal(await cb.signIn({account:{provider:'credentials'},user:{staffSub:'local:7'}}),true);
+ const token=await cb.jwt({token:{},account:{provider:'credentials'},user:{staffSub:'local:7'}});
+ assert.equal(token.googleSub,'local:7');
+ const session=await cb.session({session:{user:{}},token});
+ assert.equal(session.user.account.role,'cashier');
+ assert.equal(calls[0][0],'auth/me');
+ assert.deepEqual(calls[0][1].claims,{purpose:'staff',sub:'local:7'});
+});
 });
 test('identity envelope is short lived and binds method URL and body',()=>{
  assert.throws(()=>signIdentity('', 'GET','/api/orders','',{sub:'1'}));

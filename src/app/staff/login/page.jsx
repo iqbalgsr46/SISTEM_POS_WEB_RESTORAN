@@ -11,12 +11,21 @@ import {
   ShieldAlert,
   RefreshCw,
   LogOut,
+  Eye,
+  EyeOff,
+  Lock,
+  User,
 } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isCredLoading, setIsCredLoading] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [credError, setCredError] = useState('');
   const [toastMessage, setToastMessage] = useState('');
   const account = session?.user?.account;
 
@@ -47,8 +56,46 @@ export default function LoginPage() {
 
   // Tombol login memulai OAuth Google, lalu kembali ke halaman ini untuk pemeriksaan status akun.
   const handleGoogleSignIn = () => {
+    setCredError('');
     setIsGoogleLoading(true);
-    signIn('google', {callbackUrl:'/staff/login'});
+    signIn('google', { callbackUrl: '/staff/login' });
+  };
+
+  // Login staf lokal dengan Username & Password buatan Admin (diverifikasi via HMAC + bcrypt + rate limit).
+  const handleCredentialsSignIn = async (e) => {
+    e.preventDefault();
+    if (isCredLoading || isGoogleLoading) return;
+    setCredError('');
+    const cleanUser = username.trim().toLowerCase();
+    if (!cleanUser || !password) {
+      setCredError('Username dan password wajib diisi.');
+      return;
+    }
+
+    setIsCredLoading(true);
+    try {
+      const result = await signIn('credentials', {
+        username: cleanUser,
+        password,
+        redirect: false,
+      });
+      if (result?.error) {
+        const msg =
+          result.error === 'CredentialsSignin'
+            ? 'Username atau password salah.'
+            : result.error;
+        setCredError(msg);
+        return;
+      }
+      if (result?.ok) {
+        await update();
+        router.refresh();
+      }
+    } catch {
+      setCredError('Tidak dapat terhubung ke server login. Coba lagi.');
+    } finally {
+      setIsCredLoading(false);
+    }
   };
 
   return (
@@ -247,21 +294,19 @@ export default function LoginPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-[#0E0E10]/85 via-transparent to-[#0E0E10]/90" />
         </div>
 
-        {/* Logo Minimalis di Puncak Strip */}
+        {/* Logo Resmi Mie Elon Musk di Puncak Strip */}
         <div className="relative z-10 flex flex-col items-center text-center px-2 select-none">
-          <svg className="w-8 h-8 mb-1.5" viewBox="0 0 36 36" fill="none">
-            <circle cx="18" cy="18" r="16" stroke="#F5A623" strokeWidth="1.5" />
-            <path
-              d="M10 22 C14 26, 22 26, 26 22 L24 16 L12 16 Z"
-              fill="#F5A623"
+          <div className="w-12 h-12 rounded-full bg-white p-0.5 mb-2 ring-2 ring-[#F5A623]/80 shadow-lg overflow-hidden flex items-center justify-center">
+            <Image
+              src="/images/logo-mie-elon-musk-bw.jpg"
+              alt="Logo Mie Elon Musk Cikarang"
+              width={48}
+              height={48}
+              priority
+              unoptimized
+              className="w-full h-full object-contain rounded-full"
             />
-            <path
-              d="M14 12 C14 8, 16 8, 16 14 M18 11 C18 7, 20 7, 20 14 M22 12 C22 8, 24 8, 24 14"
-              stroke="#FFFFFF"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          </svg>
+          </div>
           <span className="text-white text-[10px] tracking-[0.25em] font-semibold uppercase leading-tight drop-shadow-sm">
             MIE ELON MUSK
           </span>
@@ -280,38 +325,38 @@ export default function LoginPage() {
       {/* 3.1 KLUSTER 3 MANGKUK MIE RAPAT (SESUAI REFERENSI)        */}
       {/* ========================================================= */}
       <div className="hidden md:block absolute top-[11.5%] lg:top-[12%] xl:top-[12.5%] left-[3%] lg:left-[4.5%] xl:left-[5.5%] z-20 pointer-events-none w-[330px] lg:w-[390px] xl:w-[440px] h-[520px] lg:h-[600px] xl:h-[660px]">
-        {/* Mangkuk 1 (Atas) */}
-        <div className="absolute top-0 left-[6%] w-[82%] drop-shadow-[0_24px_42px_rgba(0,0,0,0.55)] z-30 transition-transform duration-500 hover:scale-105 pointer-events-auto">
+        {/* Mangkuk 1 (Atas) — Elon Dark Matter */}
+        <div className="absolute top-[4%] left-[6%] w-[82%] drop-shadow-[0_24px_42px_rgba(0,0,0,0.55)] z-30 transition-transform duration-500 hover:scale-105 pointer-events-auto">
           <Image
-            src="/images/login-bowl-top.png"
-            alt="Mie Elon Musk Spesial Pedas Manis"
+            src="/images/menu/elon-dark-matter.png"
+            alt="Elon Dark Matter"
             width={360}
-            height={296}
+            height={277}
             priority
             unoptimized
             className="w-full h-auto object-contain"
           />
         </div>
 
-        {/* Mangkuk 2 (Tengah) */}
-        <div className="absolute top-[46%] left-[42%] w-[58%] drop-shadow-[0_20px_35px_rgba(0,0,0,0.5)] z-20 transition-transform duration-500 hover:scale-105 pointer-events-auto">
+        {/* Mangkuk 2 (Tengah) — Tesla Reactor */}
+        <div className="absolute top-[44%] left-[42%] w-[60%] drop-shadow-[0_20px_35px_rgba(0,0,0,0.5)] z-20 transition-transform duration-500 hover:scale-105 pointer-events-auto">
           <Image
-            src="/images/login-bowl-mid.png"
-            alt="Mie Hompimpa Gurih Asin Pedas"
-            width={250}
-            height={205}
+            src="/images/menu/tesla-reactor.png"
+            alt="Tesla Reactor"
+            width={260}
+            height={200}
             unoptimized
             className="w-full h-auto object-contain"
           />
         </div>
 
-        {/* Mangkuk 3 (Bawah) */}
-        <div className="absolute top-[62%] left-[4%] w-[46%] drop-shadow-[0_18px_32px_rgba(0,0,0,0.45)] z-10 transition-transform duration-500 hover:scale-105 pointer-events-auto">
+        {/* Mangkuk 3 (Bawah) — Mars Colony Curry */}
+        <div className="absolute top-[60%] left-[2%] w-[52%] drop-shadow-[0_18px_32px_rgba(0,0,0,0.45)] z-10 transition-transform duration-500 hover:scale-105 pointer-events-auto">
           <Image
-            src="/images/login-bowl-bot.png"
-            alt="Mie Kuah Pedas Spesial Mangkuk Putih"
-            width={200}
-            height={208}
+            src="/images/menu/mars-colony-curry.png"
+            alt="Mars Colony Curry"
+            width={220}
+            height={170}
             unoptimized
             className="w-full h-auto object-contain"
           />
@@ -407,19 +452,92 @@ export default function LoginPage() {
               </button>
             </div>
           ) : (
-            /* KONDISI 4: BELUM LOGIN (TAMPILKAN TOMBOL MASUK DENGAN GOOGLE) */
-            <>
-              <p className="text-xs text-center text-slate-600">
-                Daftar atau masuk dengan Google. Akun baru menunggu persetujuan admin sebelum mengakses sistem staf.
-              </p>
+            /* KONDISI 4: BELUM LOGIN (DUAL LOGIN: USERNAME/PASSWORD + GOOGLE) */
+            <div className="space-y-3.5">
+              <form onSubmit={handleCredentialsSignIn} className="space-y-2.5 md:rounded-2xl md:bg-[#FAF7F2]/85 md:p-3.5 md:backdrop-blur-[2px]" noValidate>
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-700">Username</span>
+                  <div className="relative">
+                    <User className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      autoComplete="username"
+                      value={username}
+                      onChange={(e) => {
+                        setUsername(e.target.value);
+                        if (credError) setCredError('');
+                      }}
+                      placeholder="Masukkan username"
+                      maxLength={40}
+                      disabled={isCredLoading || isGoogleLoading}
+                      className="w-full h-10 pl-9 pr-3.5 rounded-xl border border-[#E5E7EB] bg-white text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#161616] transition-colors disabled:opacity-60"
+                    />
+                  </div>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-700">Password</span>
+                  <div className="relative">
+                    <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (credError) setCredError('');
+                      }}
+                      placeholder="Masukkan password staf"
+                      maxLength={128}
+                      disabled={isCredLoading || isGoogleLoading}
+                      className="w-full h-10 pl-9 pr-10 rounded-xl border border-[#E5E7EB] bg-white text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#161616] transition-colors disabled:opacity-60"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </label>
+
+                {credError && (
+                  <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">
+                    {credError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isCredLoading || isGoogleLoading || status === 'loading'}
+                  className="w-full h-10 rounded-full bg-[#161616] hover:bg-black text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-all active:scale-98 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                >
+                  {isCredLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Memverifikasi...</span>
+                    </>
+                  ) : (
+                    <span>Masuk Staf</span>
+                  )}
+                </button>
+              </form>
+
+              <div className="flex items-center gap-2.5 py-0.5">
+                <span className="h-px flex-1 bg-slate-200" />
+                <span className="text-[10.5px] font-semibold text-slate-400 uppercase tracking-wider">atau</span>
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
 
               {/* Tombol Login Google Asli */}
               <div>
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
-                  disabled={isGoogleLoading || status === "loading"}
-                  className="w-full h-11 px-4 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] hover:border-neutral-300 flex items-center justify-center gap-2.5 text-xs sm:text-sm font-semibold text-[#374151] shadow-2xs transition-all active:scale-98 cursor-pointer disabled:opacity-60 disabled:cursor-wait group"
+                  disabled={isGoogleLoading || isCredLoading || status === "loading"}
+                  className="w-full h-10 px-4 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] hover:border-neutral-300 flex items-center justify-center gap-2.5 text-xs sm:text-sm font-semibold text-[#374151] shadow-2xs transition-all active:scale-98 cursor-pointer disabled:opacity-60 disabled:cursor-wait group"
                 >
                   {isGoogleLoading ? (
                     <Loader2 className="w-4 h-4 animate-spin text-[#4285F4]" />
@@ -448,20 +566,20 @@ export default function LoginPage() {
               </div>
 
               {/* Tautan Hubungi Manager */}
-              <p className="text-[11px] text-[#6B7280] text-center pt-2">
-                Belum punya akun?{" "}
+              <p className="text-[11px] text-[#6B7280] text-center pt-1">
+                Akun staf baru dibuat oleh Admin.{" "}
                 <a
                   href="#register"
                   onClick={(e) => {
                     e.preventDefault();
-                    setToastMessage("Untuk registrasi staf baru, silakan masuk dengan Google terlebih dahulu lalu hubungi Manager.");
+                    setToastMessage("Untuk akun username/password, hubungi Admin Outlet. Atau masuk dengan Google untuk pengajuan akses baru.");
                   }}
                   className="text-[#70B92B] font-semibold hover:underline cursor-pointer"
                 >
-                  Hubungi Manager
+                  Info Akses
                 </a>
               </p>
-            </>
+            </div>
           )}
         </div>
       </div>

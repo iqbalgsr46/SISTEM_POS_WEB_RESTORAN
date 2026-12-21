@@ -84,5 +84,123 @@ class StaffAuthTest extends TestCase
         $this->patchJson('/api/orders', [])->assertUnauthorized();
         $this->patchJson('/api/stock', [])->assertUnauthorized();
         $this->patchJson('/api/tables', [])->assertUnauthorized();
+        $this->postJson('/api/accounts', [])->assertUnauthorized();
+        $this->patchJson('/api/accounts/password', [])->assertUnauthorized();
+        $this->postJson('/api/auth/credentials', [])->assertUnauthorized();
+    }
+
+    public function test_admin_creates_local_staff_with_hidden_hash_role_checks_and_reset_password(): void
+    {
+        $admin = \App\Models\StaffAccount::create([
+            'google_sub' => 'admin-sub',
+            'email' => 'admin@example.com',
+            'auth_provider' => 'google',
+            'name' => 'Admin',
+            'status' => 'approved',
+            'role' => 'admin',
+        ]);
+
+        // Reject weak password and invalid username
+        $badPayload = ['name' => 'Kasir', 'username' => 'a!', 'password' => '123', 'role' => 'cashier'];
+        $this->postJson('/api/accounts', $badPayload, $this->signed('POST', '/api/accounts', $badPayload, ['purpose' => 'staff', 'sub' => 'admin-sub']))
+            ->assertUnprocessable();
+
+        // Admin creates local cashier account
+        $createBody = ['name' => 'Kasir Andi', 'username' => 'kasir_andi', 'password' => 'Rahasia123!', 'role' => 'cashier', 'email' => 'andi@outlet.id'];
+        $created = $this->postJson('/api/accounts', $createBody, $this->signed('POST', '/api/accounts', $createBody, ['purpose' => 'staff', 'sub' => 'admin-sub']))
+            ->assertCreated()
+            ->assertJsonPath('username', 'kasir_andi')
+            ->assertJsonPath('auth_provider', 'local')
+            ->assertJsonPath('status', 'approved')
+            ->assertJsonPath('role', 'cashier')
+            ->assertJsonMissingPath('password')
+            ->assertJsonMissingPath('google_sub');
+
+        $cashierId = $created->json('id');
+
+        // Duplicate username rejected
+        $this->postJson('/api/accounts', $createBody, $this->signed('POST', '/api/accounts', $createBody, ['purpose' => 'staff', 'sub' => 'admin-sub']))
+            ->assertUnprocessable();
+
+        // Password is stored hashed, never plaintext
+        $dbRow = \App\Models\StaffAccount::findOrFail($cashierId);
+        $this->assertNotEquals('Rahasia123!', $dbRow->password);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('Rahasia123!', $dbRow->password));
+
+        // Cashier cannot create accounts or reset passwords
+        $this->postJson('/api/accounts', $createBody, $this->signed('POST', '/api/accounts', $createBody, ['purpose' => 'staff', 'sub' => 'local:'.$cashierId]))
+            ->assertForbidden();
+        $resetBody = ['id' => $cashierId, 'password' => 'BaruMantap99!'];
+        $this->patchJson('/api/accounts/password', $resetBody, $this->signed('PATCH', '/api/accounts/password', $resetBody, ['purpose' => 'staff', 'sub' => 'local:'.$cashierId]))
+            ->assertForbidden();
+
+        // Google account refuses local password reset
+        $googleReset = ['id' => $admin->id, 'password' => 'BaruMantap99!'];
+        $this->patchJson('/api/accounts/password', $googleReset, $this->signed('PATCH', '/api/accounts/password', $googleReset, ['purpose' => 'staff', 'sub' => 'admin-sub']))
+            ->assertUnprocessable();
+
+        // Local cashier credentials login requires signed HMAC purpose=credentials_login
+        $loginBody = ['username' => 'kasir_andi', 'password' => 'Rahasia123!', 'client_ip' => '127.0.0.1'];
+        $this->postJson('/api/auth/credentials', $loginBody, $this->signed('POST', '/api/auth/credentials', $loginBody, ['purpose' => 'staff', 'sub' => 'admin-sub']))
+            ->assertForbidden();
+
+        $this->postJson('/api/auth/credentials', $loginBody, $this->signed('POST', '/api/auth/credentials', $loginBody, ['purpose' => 'credentials_login']))
+            ->assertOk()
+            ->assertJsonPath('sub', 'local:'.$cashierId)
+            ->assertJsonPath('account.role', 'cashier')
+            ->assertJsonMissingPath('account.password')
+            ->assertJsonMissingPath('account.google_sub');
+
+        // Local sub works with StaffIdentity role guards & /auth/me
+        $this->getJson('/api/auth/me', $this->signed('GET', '/api/auth/me', [], ['purpose' => 'staff', 'sub' => 'local:'.$cashierId]))
+            ->assertOk()
+            ->assertJsonMissingPath('password');
+        $this->getJson('/api/orders', $this->signed('GET', '/api/orders', [], ['purpose' => 'staff', 'sub' => 'local:'.$cashierId]))
+            ->assertOk();
+        $this->patchJson('/api/stock', [], $this->signed('PATCH', '/api/stock', [], ['purpose' => 'staff', 'sub' => 'local:'.$cashierId]))
+            ->assertForbidden();
+
+        // Admin resets password -> old rejected, new accepted
+        $this->patchJson('/api/accounts/password', $resetBody, $this->signed('PATCH', '/api/accounts/password', $resetBody, ['purpose' => 'staff', 'sub' => 'admin-sub']))
+            ->assertOk();
+        $this->postJson('/api/auth/credentials', $loginBody, $this->signed('POST', '/api/auth/credentials', $loginBody, ['purpose' => 'credentials_login']))
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Username atau password salah.');
+        $newLogin = ['username' => 'kasir_andi', 'password' => 'BaruMantap99!', 'client_ip' => '127.0.0.1'];
+        $this->postJson('/api/auth/credentials', $newLogin, $this->signed('POST', '/api/auth/credentials', $newLogin, ['purpose' => 'credentials_login']))
+            ->assertOk();
+
+        // Disabling immediately revokes both active session and credentials login
+        $disableBody = ['id' => $cashierId];
+        $this->deleteJson('/api/accounts', $disableBody, $this->signed('DELETE', '/api/accounts', $disableBody, ['purpose' => 'staff', 'sub' => 'admin-sub']))
+            ->assertOk();
+        $this->getJson('/api/orders', $this->signed('GET', '/api/orders', [], ['purpose' => 'staff', 'sub' => 'local:'.$cashierId]))
+            ->assertForbidden();
+        $this->postJson('/api/auth/credentials', $newLogin, $this->signed('POST', '/api/auth/credentials', $newLogin, ['purpose' => 'credentials_login']))
+            ->assertForbidden();
+
+        // Google provision cannot hijack email belonging to a local account
+        $googleHijack = ['sub' => 'evil-google', 'email' => 'andi@outlet.id', 'email_verified' => true, 'name' => 'Evil'];
+        $this->postJson('/api/auth/google', $googleHijack, $this->signed('POST', '/api/auth/google', $googleHijack, ['purpose' => 'provision']))
+            ->assertStatus(409);
+
+        // Rate limit: 5 failed attempts allowed (401), 6th blocked (429)
+        \Illuminate\Support\Facades\RateLimiter::clear('staff-cred-login:'.hash('sha256', 'unknown_user|10.0.0.99'));
+        $badLogin = ['username' => 'unknown_user', 'password' => 'WrongPass1!', 'client_ip' => '10.0.0.99'];
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/auth/credentials', $badLogin, $this->signed('POST', '/api/auth/credentials', $badLogin, ['purpose' => 'credentials_login']))
+                ->assertUnauthorized()
+                ->assertJsonPath('message', 'Username atau password salah.');
+        }
+        $this->postJson('/api/auth/credentials', $badLogin, $this->signed('POST', '/api/auth/credentials', $badLogin, ['purpose' => 'credentials_login']))
+            ->assertStatus(429);
+
+        // Admin index listing never exposes password hashes
+        $list = $this->getJson('/api/accounts', $this->signed('GET', '/api/accounts', [], ['purpose' => 'staff', 'sub' => 'admin-sub']))
+            ->assertOk();
+        foreach ($list->json() as $row) {
+            $this->assertArrayNotHasKey('password', $row);
+            $this->assertArrayNotHasKey('google_sub', $row);
+        }
     }
 }

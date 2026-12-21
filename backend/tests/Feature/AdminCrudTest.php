@@ -42,7 +42,9 @@ class AdminCrudTest extends TestCase
 
     private function order(string $code, string $source = 'Takeaway', ?string $number = null): array
     {
-        return $this->postJson('/api/orders', ['source' => $source, 'tableNumber' => $number, 'paymentMethod' => 'qris', 'items' => [['menu_item_id' => $code, 'quantity' => 2, 'unit_price' => 1]]])->assertCreated()->json();
+        $body = ['source' => $source, 'tableNumber' => $number, 'paymentMethod' => 'qris', 'items' => [['menu_item_id' => $code, 'quantity' => 2, 'unit_price' => 1]]];
+        $headers = $source === 'Kasir Fisik' ? $this->signed('POST', '/api/orders', $body, 'cashier') : [];
+        return $this->postJson('/api/orders', $body, $headers)->assertCreated()->json();
     }
 
     public function test_admin_menu_create_edit_archive_preserves_shared_stock_history_and_server_price(): void
@@ -178,7 +180,8 @@ class AdminCrudTest extends TestCase
             $catalog = collect($this->getJson('/api/menu?channel='.$channel)->assertOk()->json())->flatMap(fn ($category) => $category['items']);
             $this->assertFalse($catalog->firstWhere('id', $menu->code)['available']);
             $payload = ['source' => $source, 'tableNumber' => $channel === 'dine_in' ? '01' : null, 'paymentMethod' => 'CASH', 'items' => [['menu_item_id' => $menu->code, 'quantity' => 1]]];
-            $this->postJson('/api/orders', $payload)->assertUnprocessable();
+            $headers = $source === 'Kasir Fisik' ? $this->signed('POST', '/api/orders', $payload, 'cashier') : [];
+            $this->postJson('/api/orders', $payload, $headers)->assertUnprocessable();
         }
         $this->assertDatabaseCount('orders', 0);
         $body['available'] = true;

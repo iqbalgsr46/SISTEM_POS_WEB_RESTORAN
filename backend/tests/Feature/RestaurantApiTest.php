@@ -85,13 +85,18 @@ class RestaurantApiTest extends TestCase
             ->json();
         $this->assertDatabaseHas('orders', ['public_id' => $qrisOrder['id'], 'payment_status' => 'PAID']);
 
-        // Cash at Kasir Fisik auto-settles to PAID because cashier collects cash directly.
-        $posCash = $this->postJson('/api/orders', $this->payload([
+        // Anonymous or non-cashier callers cannot spoof Kasir Fisik to mint PAID cash orders.
+        $kasirCashBody = $this->payload([
             'source' => 'Kasir Fisik',
             'tableNumber' => null,
             'paymentMethod' => 'cash',
             'items' => [['menu_item_id' => 'pos-elon-dark-matter', 'quantity' => 1, 'selected_variants' => []]],
-        ]))->assertCreated()
+        ]);
+        $this->postJson('/api/orders', $kasirCashBody)->assertUnauthorized();
+        $this->postJson('/api/orders', $kasirCashBody, $signRole('test-kitchen', 'POST', '/api/orders', $kasirCashBody))->assertForbidden();
+
+        // Cash at Kasir Fisik auto-settles to PAID because authenticated cashier collects cash directly.
+        $posCash = $this->postJson('/api/orders', $kasirCashBody, $signRole('test-cashier', 'POST', '/api/orders', $kasirCashBody))->assertCreated()
             ->assertJsonPath('paymentStatus', 'PAID')
             ->json();
         $this->assertDatabaseHas('orders', ['public_id' => $posCash['id'], 'payment_status' => 'PAID']);
@@ -135,10 +140,12 @@ class RestaurantApiTest extends TestCase
             ['Kasir Fisik', 'pos-elon-dark-matter', 28000, 0, 2800, 'C-'],
         ];
         foreach ($cases as [$source, $code, $price, $fee, $tax, $prefix]) {
-            $order = $this->postJson('/api/orders', $this->payload([
+            $body = $this->payload([
                 'source' => $source, 'tableNumber' => null,
                 'items' => [['menu_item_id' => $code, 'qty' => 1]],
-            ]))->assertCreated()->assertJsonPath('subtotal', $price)
+            ]);
+            $headers = $source === 'Kasir Fisik' ? $this->staffHeaders('POST', '/api/orders', $body) : [];
+            $order = $this->postJson('/api/orders', $body, $headers)->assertCreated()->assertJsonPath('subtotal', $price)
                 ->assertJsonPath('serviceFee', $fee)->assertJsonPath('taxAmount', $tax)
                 ->assertJsonPath('totalAmount', $price + $fee + $tax)->json();
             $this->assertStringStartsWith($prefix, $order['ticketNumber']);
@@ -153,9 +160,10 @@ class RestaurantApiTest extends TestCase
 
         $this->staffPatch('/api/stock', ['id' => 'elon-dark-matter', 'available' => false])->assertOk();
         $this->postJson('/api/orders', $this->payload())->assertUnprocessable();
-        $this->postJson('/api/orders', $this->payload([
+        $soldOutPos = $this->payload([
             'source' => 'Kasir Fisik', 'items' => [['menu_item_id' => 'pos-elon-dark-matter', 'qty' => 1]],
-        ]))->assertUnprocessable();
+        ]);
+        $this->postJson('/api/orders', $soldOutPos, $this->staffHeaders('POST', '/api/orders', $soldOutPos))->assertUnprocessable();
 
         $this->assertDatabaseCount('orders', 0);
         $this->assertDatabaseCount('order_items', 0);

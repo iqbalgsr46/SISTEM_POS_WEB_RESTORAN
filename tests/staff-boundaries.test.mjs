@@ -7,7 +7,9 @@ test('staff page boundaries use server authorization, never localStorage grants'
   assert.match(read(`src/app/${role}/layout.jsx`),/requireStaff/);
   assert.doesNotMatch(read(`src/app/${role}/page.jsx`),/localStorage/);
  }
- assert.doesNotMatch(read('src/app/staff/login/page.jsx'),/localStorage|handleLogin|password/);
+ const loginPage=read('src/app/staff/login/page.jsx');
+ assert.doesNotMatch(loginPage,/localStorage|handleLogin/);
+ assert.match(loginPage,/signIn\('credentials'/);
 });
 test('admin provides account approval reject disable and role controls',()=>{
  const ui=read('src/app/admin/accounts/page.jsx');

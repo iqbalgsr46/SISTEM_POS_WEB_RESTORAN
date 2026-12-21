@@ -146,6 +146,8 @@ export async function downloadReceiptPdf({
   serviceFee = 0,
   taxAmount = 0,
   grandTotal = 0,
+  cashTendered = 0,
+  changeDue = 0,
   qrDataUrl = "",
 }) {
   const [logoImg, qrImg] = await Promise.all([
@@ -205,10 +207,11 @@ export async function downloadReceiptPdf({
     }
     y += 28 + 16; // X items + divider gap
   }
+  const hasCashDetails = Number(cashTendered || 0) > 0;
   y += 22 + 30; // Subtotal
   if (serviceFee > 0) y += 30;
   if (taxAmount > 0) y += 30;
-  y += 20 + 38 + 24; // dashed + Grand Total + divider
+  y += 20 + 38 + (hasCashDetails ? 68 : 0) + 24; // dashed + Grand Total + optional Tunai/Kembalian + divider
   y += 26 + 24 + 24 + 28; // thank you + enjoy + scan label
   if (qrImg) y += 196;
   y += 42; // bottom margin
@@ -314,7 +317,7 @@ export async function downloadReceiptPdf({
     ctx.textAlign = "left";
     ctx.fillStyle = "#475569";
     ctx.font = `700 17px ${mono}`;
-    ctx.fillText(`${totalQty} items`, padX, curY + 16);
+    ctx.fillText(`${totalQty} ${totalQty === 1 ? "item" : "items"}`, padX, curY + 16);
     curY += 36;
 
     drawDashedLine(curY);
@@ -353,6 +356,13 @@ export async function downloadReceiptPdf({
   ctx.font = `900 30px ${sans}`;
   ctx.fillText(formatRp(grandTotal), width - padX, curY + 26);
   curY += 46;
+
+  if (hasCashDetails) {
+    curY += 4;
+    drawCostRow("Tunai", cashTendered);
+    drawCostRow("Kembalian", changeDue);
+    curY += 4;
+  }
 
   drawDashedLine(curY);
   curY += 30;

@@ -9,6 +9,7 @@ use App\Http\Requests\StoreOrderRequest;
 use App\Http\Requests\UpdateOrderRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
+use App\Models\StaffAccount;
 use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
@@ -59,13 +60,27 @@ class OrderController extends Controller
 
     public function store(StoreOrderRequest $request, OrderService $orders): JsonResponse
     {
+        $validated = $request->validated();
+        if (($validated['source'] ?? null) === OrderSource::Cashier->value) {
+            abort_unless($request->header('X-Staff-Identity'), 401, 'Autentikasi kasir diperlukan untuk pesanan Kasir Fisik.');
+            $staffClaims = SignedIdentity::verifyHeader($request, 'X-Staff-Identity');
+            $staff = is_array($staffClaims) && ($staffClaims['purpose'] ?? '') === 'staff'
+                ? StaffAccount::findByIdentitySub($staffClaims['sub'] ?? null)
+                : null;
+            abort_unless(
+                $staff && $staff->status === 'approved' && in_array($staff->role, ['admin', 'cashier'], true),
+                403,
+                'Akses ditolak untuk pesanan Kasir Fisik.'
+            );
+        }
+
         $customer = null;
         $claims = SignedIdentity::verifyHeader($request, 'X-Customer-Identity');
         if (is_array($claims) && ($claims['purpose'] ?? '') === 'customer' && is_int($claims['user_id'] ?? null) && $claims['user_id'] > 0) {
             $customer = User::query()->where('id', $claims['user_id'])->where('role', 'CUSTOMER')->first();
         }
 
-        return response()->json(new OrderResource($orders->create($request->validated(), $customer)), 201);
+        return response()->json(new OrderResource($orders->create($validated, $customer)), 201);
     }
 
     public function update(UpdateOrderRequest $request, OrderService $orders): JsonResponse
