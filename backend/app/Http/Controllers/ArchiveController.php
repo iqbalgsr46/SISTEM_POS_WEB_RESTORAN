@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MenuItem;
 use App\Models\RestaurantTable;
+use App\Models\StaffAccount;
 use App\Models\Traits\HasDefaultFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,9 +46,24 @@ class ArchiveController extends Controller
             ])
             ->values();
 
+        $archivedAccounts = StaffAccount::onlyTrashed()
+            ->orderByDesc('deleted_at')
+            ->get(['id', 'name', 'username', 'email', 'auth_provider', 'deleted_at'])
+            ->map(fn ($account) => [
+                'id' => $account->id,
+                'type' => 'account',
+                'name' => $account->name,
+                'username' => $account->username,
+                'email' => $account->email,
+                'auth_provider' => $account->auth_provider ?: 'google',
+                'deleted_at' => $account->deleted_at->toIso8601String(),
+            ])
+            ->values();
+
         return response()->json([
             'menus' => $archivedMenus,
             'tables' => $archivedTables,
+            'accounts' => $archivedAccounts,
         ]);
     }
 
@@ -57,7 +73,7 @@ class ArchiveController extends Controller
     public function restore(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'type' => ['required', Rule::in(['menu', 'table'])],
+            'type' => ['required', Rule::in(['menu', 'table', 'account'])],
             'id' => ['required', 'integer', 'min:1'],
         ]);
 
@@ -77,7 +93,7 @@ class ArchiveController extends Controller
                 } else {
                     $item->restore();
                 }
-            } else {
+            } elseif ($data['type'] === 'table') {
                 $table = RestaurantTable::onlyTrashed()->lockForUpdate()->findOrFail($data['id']);
                 // Pastikan nomor meja tidak bentrok dengan meja aktif
                 if (RestaurantTable::where('number', $table->number)->exists()) {
@@ -86,6 +102,10 @@ class ArchiveController extends Controller
                     ]);
                 }
                 $table->restore();
+            } else {
+                $account = StaffAccount::onlyTrashed()->lockForUpdate()->findOrFail($data['id']);
+                // Pulihkan ke status nonaktif agar admin dapat meninjau ulang sebelum mengaktifkan kembali
+                $account->restore();
             }
         });
 
@@ -98,11 +118,11 @@ class ArchiveController extends Controller
     public function purge(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'type' => ['required', Rule::in(['menu', 'table'])],
+            'type' => ['required', Rule::in(['menu', 'table', 'account'])],
             'id' => ['required', 'integer', 'min:1'],
         ]);
 
-        DB::transaction(function () use ($data) {
+        DB::transaction(function () use ($data, $request) {
             if ($data['type'] === 'menu') {
                 $item = MenuItem::onlyTrashed()->lockForUpdate()->findOrFail($data['id']);
                 if ($item->stock_id) {
@@ -113,7 +133,7 @@ class ArchiveController extends Controller
                 } else {
                     $item->forceDelete();
                 }
-            } else {
+            } elseif ($data['type'] === 'table') {
                 $table = RestaurantTable::onlyTrashed()->lockForUpdate()->findOrFail($data['id']);
                 // Tidak boleh hapus permanen jika masih terikat ke riwayat order (foreign key integrity)
                 if ($table->orders()->exists()) {
@@ -122,6 +142,11 @@ class ArchiveController extends Controller
                     ]);
                 }
                 $table->forceDelete();
+            } else {
+                $account = StaffAccount::onlyTrashed()->lockForUpdate()->findOrFail($data['id']);
+                $actor = $request->attributes->get('staff');
+                abort_if($actor && $account->id === $actor->id, 409, 'Tidak dapat menghapus permanen akun sendiri.');
+                $account->forceDelete();
             }
         });
 

@@ -4,10 +4,11 @@ namespace App\Models;
 
 use App\Models\Traits\HasDefaultFields;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class StaffAccount extends Model
 {
-    use HasDefaultFields;
+    use HasDefaultFields, SoftDeletes;
 
     protected $guarded = ['id'];
 

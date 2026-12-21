@@ -67,4 +67,52 @@ class ArchiveTest extends TestCase
         $purgeTable->assertOk();
         $this->assertDatabaseMissing('restaurant_tables', ['id' => $table->id]);
     }
+
+    public function test_archived_staff_account_can_be_listed_restored_and_permanently_purged(): void
+    {
+        $staff = StaffAccount::create([
+            'username' => 'kasir_arsip',
+            'password' => \Illuminate\Support\Facades\Hash::make('Rahasia123!'),
+            'email' => 'arsip@outlet.id',
+            'auth_provider' => 'local',
+            'name' => 'Kasir Arsip',
+            'status' => 'approved',
+            'role' => 'cashier',
+        ]);
+
+        // Archive via DELETE /api/accounts
+        $deleteBody = ['id' => $staff->id];
+        $this->deleteJson('/api/accounts', $deleteBody, $this->signed('DELETE', '/api/accounts', $deleteBody))
+            ->assertOk()
+            ->assertJsonPath('status', 'disabled');
+
+        // Not visible in active accounts, visible in archive
+        $this->getJson('/api/accounts', $this->signed('GET', '/api/accounts'))
+            ->assertOk()
+            ->assertJsonCount(1);
+
+        $this->getJson('/api/archive', $this->signed('GET', '/api/archive'))
+            ->assertOk()
+            ->assertJsonCount(1, 'accounts')
+            ->assertJsonPath('accounts.0.username', 'kasir_arsip');
+
+        // Restore keeps status disabled
+        $restoreBody = ['type' => 'account', 'id' => $staff->id];
+        $this->postJson('/api/archive/restore', $restoreBody, $this->signed('POST', '/api/archive/restore', $restoreBody))
+            ->assertOk();
+
+        $fresh = $staff->fresh();
+        $this->assertFalse($fresh->trashed());
+        $this->assertSame('disabled', $fresh->status);
+
+        // Archive again then permanently purge
+        $this->deleteJson('/api/accounts', $deleteBody, $this->signed('DELETE', '/api/accounts', $deleteBody))
+            ->assertOk();
+
+        $purgeBody = ['type' => 'account', 'id' => $staff->id];
+        $this->postJson('/api/archive/purge', $purgeBody, $this->signed('POST', '/api/archive/purge', $purgeBody))
+            ->assertOk();
+
+        $this->assertDatabaseMissing('staff_accounts', ['id' => $staff->id]);
+    }
 }

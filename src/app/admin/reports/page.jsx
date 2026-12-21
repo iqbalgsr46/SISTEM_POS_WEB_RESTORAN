@@ -360,22 +360,20 @@ export default function ReportsAdminPage() {
               <button
                 type="button"
                 onClick={() => { setMode('production'); setPage(1); }}
-                className={`rounded-lg px-3.5 py-1.5 font-semibold transition-colors duration-150 ${
-                  mode === 'production'
+                className={`rounded-lg px-3.5 py-1.5 font-semibold transition-colors duration-150 ${mode === 'production'
                     ? 'bg-gradient-to-r from-[#059669] to-[#047857] text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                  }`}
               >
                 Produksi
               </button>
               <button
                 type="button"
                 onClick={() => { setMode('simulation'); setPage(1); }}
-                className={`rounded-lg px-3.5 py-1.5 font-semibold transition-colors duration-150 ${
-                  mode === 'simulation'
+                className={`rounded-lg px-3.5 py-1.5 font-semibold transition-colors duration-150 ${mode === 'simulation'
                     ? 'bg-gradient-to-r from-[#059669] to-[#047857] text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                  }`}
               >
                 Simulasi
               </button>

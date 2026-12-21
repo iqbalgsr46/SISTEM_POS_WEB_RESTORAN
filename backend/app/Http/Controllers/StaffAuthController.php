@@ -130,7 +130,7 @@ class StaffAuthController extends Controller
             ], 429);
         }
 
-        $account = StaffAccount::query()
+        $account = StaffAccount::withTrashed()
             ->where('auth_provider', 'local')
             ->where('username', $username)
             ->first();
@@ -150,7 +150,7 @@ class StaffAuthController extends Controller
             ], 401);
         }
 
-        if ($account->status !== 'approved' || empty($account->role)) {
+        if ($account->trashed() || $account->status !== 'approved' || empty($account->role)) {
             RateLimiter::hit($rateKey, 60);
 
             return response()->json([
@@ -170,31 +170,69 @@ class StaffAuthController extends Controller
     {
         $data = $request->validate(['id' => 'required|integer|min:1']);
 
-        return $this->changeAccount($request, ['id' => $data['id'], 'status' => 'disabled', 'role' => null]);
+        return $this->changeAccount($request, ['id' => $data['id'], 'status' => 'disabled', 'role' => null], true);
     }
 
     public function update(Request $request)
     {
+        $id = (int) $request->input('id', 0);
+
+        if ($request->has('username')) {
+            $rawUsername = $request->input('username');
+            $request->merge([
+                'username' => is_string($rawUsername) ? strtolower(trim($rawUsername)) : $rawUsername,
+            ]);
+        }
+        if ($request->has('email')) {
+            $rawEmail = $request->input('email');
+            $request->merge([
+                'email' => is_string($rawEmail) && trim($rawEmail) !== '' ? strtolower(trim($rawEmail)) : null,
+            ]);
+        }
+
         $data = $request->validate([
             'id' => 'required|integer|min:1',
             'status' => 'required|in:pending,approved,rejected,disabled',
             'role' => 'nullable|in:admin,cashier,kitchen',
+            'name' => 'sometimes|required|string|min:2|max:120',
+            'username' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'min:4',
+                'max:40',
+                'regex:/\A[a-z0-9._-]+\z/',
+                Rule::unique('staff_accounts', 'username')->ignore($id),
+            ],
+            'email' => [
+                'sometimes',
+                'nullable',
+                'email',
+                'max:255',
+                Rule::unique('staff_accounts', 'email')->ignore($id),
+            ],
+        ], [
+            'name.min' => 'Nama lengkap minimal 2 karakter.',
+            'username.min' => 'Username minimal 4 karakter.',
+            'username.regex' => 'Username hanya boleh berisi huruf kecil, angka, titik, garis bawah, atau strip.',
+            'username.unique' => 'Username sudah digunakan.',
+            'email.unique' => 'Email sudah terdaftar pada akun staf lain.',
         ]);
         abort_if($data['status'] === 'approved' && empty($data['role']), 422);
 
         return $this->changeAccount($request, $data);
     }
 
-    private function changeAccount(Request $request, array $data)
+    private function changeAccount(Request $request, array $data, bool $archive = false)
     {
-        return DB::transaction(function () use ($request, $data) {
+        return DB::transaction(function () use ($request, $data, $archive) {
             // Stable lock order serializes simultaneous admin removals.
             $accounts = StaffAccount::orderBy('id')->lockForUpdate()->get();
             $actor = $accounts->firstWhere('id', $request->attributes->get('staff')->id);
             abort_unless($actor && $actor->status === 'approved' && $actor->role === 'admin', 403);
             $account = $accounts->firstWhere('id', $data['id']);
             abort_unless($account, 404);
-            $removing = $data['status'] !== 'approved' || ($data['role'] ?? null) !== 'admin';
+            $removing = $archive || $data['status'] !== 'approved' || ($data['role'] ?? null) !== 'admin';
             abort_if($account->id === $actor->id && $removing, 409, 'Tidak dapat mencabut akses atau menurunkan peran akun sendiri.');
             abort_if(
                 $account->status === 'approved' && $account->role === 'admin' && $removing
@@ -202,7 +240,31 @@ class StaffAuthController extends Controller
                 409,
                 'Cannot remove the last approved admin.'
             );
-            $account->update(['status' => $data['status'], 'role' => $data['role'] ?? null]);
+
+            $updates = [
+                'status' => $data['status'],
+                'role' => $data['role'] ?? null,
+            ];
+            if (array_key_exists('name', $data)) {
+                $updates['name'] = trim($data['name']);
+            }
+            if (array_key_exists('username', $data)) {
+                if ($account->auth_provider === 'local') {
+                    abort_if(empty($data['username']), 422, 'Username wajib diisi untuk akun lokal.');
+                    $updates['username'] = $data['username'];
+                }
+            }
+            if (array_key_exists('email', $data)) {
+                if ($account->auth_provider === 'google' && empty($data['email'])) {
+                    abort(422, 'Email tidak dapat dikosongkan untuk akun Google.');
+                }
+                $updates['email'] = $data['email'];
+            }
+
+            $account->update($updates);
+            if ($archive) {
+                $account->delete();
+            }
 
             return response()->json($account);
         });
@@ -220,17 +282,20 @@ class StaffAuthController extends Controller
         ]);
         abort_unless($request->input('email_verified') === true, 422);
         $account = DB::transaction(function () use ($data) {
-            $existing = StaffAccount::where('google_sub', $data['sub'])->lockForUpdate()->first();
+            $existing = StaffAccount::withTrashed()->where('google_sub', $data['sub'])->lockForUpdate()->first();
             $bootstrapAdmins = ['ikbalgsr46@gmail.com', 'msopianm12@gmail.com'];
             $isBootstrap = in_array($data['email'], $bootstrapAdmins, true);
             if ($existing) {
+                if ($existing->trashed()) {
+                    return $existing;
+                }
                 if ($isBootstrap && ($existing->status !== 'approved' || $existing->role !== 'admin')) {
                     $existing->update(['status' => 'approved', 'role' => 'admin']);
                 }
 
                 return $existing;
             }
-            abort_if(StaffAccount::where('email', $data['email'])->exists(), 409, 'Email already linked.');
+            abort_if(StaffAccount::withTrashed()->where('email', $data['email'])->exists(), 409, 'Email already linked.');
 
             return StaffAccount::create([
                 'google_sub' => $data['sub'],

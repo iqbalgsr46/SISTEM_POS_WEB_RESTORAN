@@ -5,7 +5,7 @@ import { adminNavigation, isAdminRouteActive } from '../src/components/admin/adm
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('admin routes remain stable across refresh, nested paths, and trailing slashes', () => {
-  assert.deepEqual(adminNavigation.map(item => item.href), ['/admin', '/admin/orders', '/admin/menu', '/admin/stock', '/admin/tables', '/admin/accounts', '/admin/reports', '/admin/archive']);
+  assert.deepEqual(adminNavigation.map(item => item.href), ['/admin', '/admin/orders', '/admin/menu', '/admin/tables', '/admin/accounts', '/admin/reports', '/admin/archive']);
   for (const { href } of adminNavigation) {
     assert.equal(adminNavigation.filter(item => isAdminRouteActive(href, item.href)).length, 1);
     assert.equal(isAdminRouteActive(`${href}/`, href), true);
@@ -63,8 +63,8 @@ test('compact routes use legible scoped controls and explicit mutation safeguard
   const accounts = read('src/app/admin/accounts/page.jsx');
   assert.match(accounts, /resource.error \|\| own/);
   assert.match(accounts, /if \(locked\) return/);
-  assert.match(accounts, /window.confirm\(`Tolak/);
-  assert.match(accounts, /window.confirm\(`Nonaktifkan/);
+  assert.match(accounts, /onRequestConfirm\(\{ kind: 'reject', account \}\)/);
+  assert.match(accounts, /onRequestConfirm\(\{ kind: 'disable', account \}\)/);
   assert.match(accounts, /session\?\.user\?\.account\?\.id/);
   assert.match(accounts, /account.email === session.user.email/);
   assert.match(read('src/app/admin/stock/page.jsx'), /setInterval\(reload, 30000\)/);

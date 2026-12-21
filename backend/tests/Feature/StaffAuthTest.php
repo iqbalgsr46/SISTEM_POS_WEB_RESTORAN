@@ -203,4 +203,91 @@ class StaffAuthTest extends TestCase
             $this->assertArrayNotHasKey('google_sub', $row);
         }
     }
+
+    public function test_admin_can_edit_staff_identity_fields_with_validation(): void
+    {
+        $admin = \App\Models\StaffAccount::create([
+            'google_sub' => 'edit-admin-sub',
+            'email' => 'edit-admin@example.com',
+            'auth_provider' => 'google',
+            'name' => 'Admin Utama',
+            'status' => 'approved',
+            'role' => 'admin',
+        ]);
+        $local = \App\Models\StaffAccount::create([
+            'username' => 'kasir_satu',
+            'password' => \Illuminate\Support\Facades\Hash::make('Rahasia123!'),
+            'email' => 'kasir1@outlet.id',
+            'auth_provider' => 'local',
+            'name' => 'Kasir Satu',
+            'status' => 'approved',
+            'role' => 'cashier',
+        ]);
+        $other = \App\Models\StaffAccount::create([
+            'username' => 'dapur_satu',
+            'password' => \Illuminate\Support\Facades\Hash::make('Rahasia123!'),
+            'email' => 'dapur1@outlet.id',
+            'auth_provider' => 'local',
+            'name' => 'Dapur Satu',
+            'status' => 'approved',
+            'role' => 'kitchen',
+        ]);
+
+        // Update name, username, email, and role of local account
+        $editBody = [
+            'id' => $local->id,
+            'status' => 'approved',
+            'role' => 'kitchen',
+            'name' => 'Kasir Senior',
+            'username' => 'kasir.senior',
+            'email' => 'senior@outlet.id',
+        ];
+        $this->patchJson('/api/accounts', $editBody, $this->signed('PATCH', '/api/accounts', $editBody, ['purpose' => 'staff', 'sub' => 'edit-admin-sub']))
+            ->assertOk()
+            ->assertJsonPath('name', 'Kasir Senior')
+            ->assertJsonPath('username', 'kasir.senior')
+            ->assertJsonPath('email', 'senior@outlet.id')
+            ->assertJsonPath('role', 'kitchen');
+
+        // Duplicate username rejected (422)
+        $dupUser = [
+            'id' => $local->id,
+            'status' => 'approved',
+            'role' => 'kitchen',
+            'username' => $other->username,
+        ];
+        $this->patchJson('/api/accounts', $dupUser, $this->signed('PATCH', '/api/accounts', $dupUser, ['purpose' => 'staff', 'sub' => 'edit-admin-sub']))
+            ->assertUnprocessable();
+
+        // Duplicate email rejected (422)
+        $dupEmail = [
+            'id' => $local->id,
+            'status' => 'approved',
+            'role' => 'kitchen',
+            'email' => $other->email,
+        ];
+        $this->patchJson('/api/accounts', $dupEmail, $this->signed('PATCH', '/api/accounts', $dupEmail, ['purpose' => 'staff', 'sub' => 'edit-admin-sub']))
+            ->assertUnprocessable();
+
+        // Clearing username on local account rejected (422)
+        $emptyLocalUser = [
+            'id' => $local->id,
+            'status' => 'approved',
+            'role' => 'kitchen',
+            'username' => '',
+        ];
+        $this->patchJson('/api/accounts', $emptyLocalUser, $this->signed('PATCH', '/api/accounts', $emptyLocalUser, ['purpose' => 'staff', 'sub' => 'edit-admin-sub']))
+            ->assertUnprocessable();
+
+        // Clearing email on Google account rejected (422)
+        $emptyGoogleEmail = [
+            'id' => $admin->id,
+            'status' => 'approved',
+            'role' => 'admin',
+            'name' => 'Admin Updated',
+            'email' => '',
+        ];
+        $this->patchJson('/api/accounts', $emptyGoogleEmail, $this->signed('PATCH', '/api/accounts', $emptyGoogleEmail, ['purpose' => 'staff', 'sub' => 'edit-admin-sub']))
+            ->assertUnprocessable();
+    }
 }

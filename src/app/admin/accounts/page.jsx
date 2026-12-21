@@ -3,8 +3,9 @@
 import AdminSelect from '@/components/admin/admin-select';
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { Eye, EyeOff, KeyRound, Plus, X } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, KeyRound, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AdminShell, EmptyState, Feedback, useAdminResource } from '@/components/admin/admin-ui';
+import { useAdminLanguage } from '@/components/admin/admin-language';
 import {
   CompactTable,
   CompactField,
@@ -20,18 +21,39 @@ import {
   pillRose,
 } from '@/components/admin/admin-compact';
 
-const statusLabels = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak', disabled: 'Nonaktif' };
-const accountPills = { pending: pillAmber, approved: pillEmerald, rejected: pillRose, disabled: compactBadge };
+const accountPills = {
+  pending: pillAmber,
+  approved: pillEmerald,
+  rejected: pillRose,
+  disabled: compactBadge,
+};
+
+const modalBackdropClass =
+  'fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]';
+const modalCardClass =
+  'w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900';
+const modalHeaderClass =
+  'flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4';
+const modalTitleClass = 'text-sm font-semibold text-slate-900 dark:text-slate-100';
+const modalSubtitleClass = 'mt-0.5 text-[11px] text-slate-500 dark:text-slate-400';
+const modalCloseBtnClass =
+  'rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer disabled:opacity-50';
+const modalErrorClass =
+  'rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-200';
+const modalLabelClass = 'block text-xs font-medium text-slate-700 dark:text-slate-300';
+const modalFooterClass =
+  'flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-3';
 
 function getAccountIdentifier(account) {
   return account.username || account.email || `akun-${account.id}`;
 }
 
-function getProviderLabel(account) {
-  return account.auth_provider === 'local' ? 'Username' : 'Google';
+function getProviderLabel(account, t) {
+  return account.auth_provider === 'local' ? t.providers.local : t.providers.google;
 }
 
-function CreateStaffModal({ open, onClose, onCreated }) {
+function CreateStaffModal({ open, onClose, onCreated, t }) {
+  const m = t.createModal;
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -40,6 +62,15 @@ function CreateStaffModal({ open, onClose, onCreated }) {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, submitting, onClose]);
 
   if (!open) return null;
 
@@ -50,15 +81,15 @@ function CreateStaffModal({ open, onClose, onCreated }) {
 
     const cleanUsername = username.trim().toLowerCase();
     if (name.trim().length < 2) {
-      setError('Nama lengkap minimal 2 karakter.');
+      setError(m.errName);
       return;
     }
     if (!/^[a-z0-9._-]{4,40}$/.test(cleanUsername)) {
-      setError('Username 4-40 karakter (huruf kecil, angka, titik, _, -).');
+      setError(m.errUsername);
       return;
     }
     if (password.length < 8) {
-      setError('Password awal minimal 8 karakter.');
+      setError(m.errPassword);
       return;
     }
 
@@ -78,7 +109,7 @@ function CreateStaffModal({ open, onClose, onCreated }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const firstFieldErr = data?.errors ? Object.values(data.errors)[0]?.[0] : null;
-        setError(firstFieldErr || data?.message || 'Gagal membuat akun staf.');
+        setError(firstFieldErr || data?.message || m.errGeneric);
         return;
       }
       setName('');
@@ -86,10 +117,10 @@ function CreateStaffModal({ open, onClose, onCreated }) {
       setEmail('');
       setPassword('');
       setRole('cashier');
-      onCreated(`Akun staf @${cleanUsername} berhasil dibuat.`);
+      onCreated(`${m.successPrefix} @${cleanUsername} ${m.successSuffix}`);
       onClose();
     } catch {
-      setError('Tidak dapat terhubung ke server. Coba ulangi.');
+      setError(m.errNetwork);
     } finally {
       setSubmitting(false);
     }
@@ -100,120 +131,119 @@ function CreateStaffModal({ open, onClose, onCreated }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-staff-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+      className={modalBackdropClass}
       onClick={() => !submitting && onClose()}
     >
-      <div
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <div>
-            <h2 id="create-staff-title" className="text-sm font-semibold text-slate-900">
-              Tambah akun staf lokal
-            </h2>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Akun langsung aktif (Disetujui) dengan peran pilihan Admin.
-            </p>
-          </div>
+      <div className={modalCardClass} onClick={(e) => e.stopPropagation()}>
+        <div className={modalHeaderClass}>
+          <h2 id="create-staff-title" className={modalTitleClass}>
+            {m.title}
+          </h2>
           <button
             type="button"
             disabled={submitting}
             onClick={onClose}
-            aria-label="Tutup modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            aria-label={m.closeLabel}
+            className={modalCloseBtnClass}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 px-5 py-4" noValidate>
-          <CompactField label="Nama lengkap">
-            <input
-              type="text"
-              className={compactInput}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Contoh: Andi Saputra"
-              maxLength={120}
-              disabled={submitting}
-              required
-            />
-          </CompactField>
-
-          <CompactField label="Username (huruf kecil, tanpa spasi)">
-            <input
-              type="text"
-              className={compactInput}
-              value={username}
-              onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
-              placeholder="contoh: kasir_andi"
-              maxLength={40}
-              disabled={submitting}
-              required
-            />
-          </CompactField>
-
-          <CompactField label="Email (opsional)">
-            <input
-              type="email"
-              className={compactInput}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="andi@outlet.id"
-              maxLength={255}
-              disabled={submitting}
-            />
-          </CompactField>
-
-          <CompactField label="Password awal (minimal 8 karakter)">
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                className={`${compactInput} pr-9`}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimal 8 karakter"
-                maxLength={128}
-                disabled={submitting}
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-          </CompactField>
-
-          <CompactField label="Peran">
-            <AdminSelect
-              className={compactInput}
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              disabled={submitting}
-            >
-              <option value="cashier">Kasir (/pos)</option>
-              <option value="kitchen">Dapur (/kitchen)</option>
-              <option value="admin">Admin (/admin)</option>
-            </AdminSelect>
-          </CompactField>
-
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-3.5 px-5 py-4">
           {error && (
-            <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <p role="alert" className={modalErrorClass}>
               {error}
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button type="button" className={compactButton} disabled={submitting} onClick={onClose}>
-              Batal
+          <label className={modalLabelClass}>
+            {m.nameLabel}
+            <input
+              type="text"
+              name="staff_full_name"
+              autoComplete="off"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={m.namePlaceholder}
+              className={`${compactInput} mt-1 w-full`}
+            />
+          </label>
+
+          <label className={modalLabelClass}>
+            {m.usernameLabel}
+            <input
+              type="text"
+              name="staff_new_username"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
+              placeholder={m.usernamePlaceholder}
+              className={`${compactInput} mt-1 w-full`}
+            />
+          </label>
+
+          <label className={modalLabelClass}>
+            {m.emailLabel}
+            <input
+              type="email"
+              name="staff_new_email"
+              autoComplete="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={m.emailPlaceholder}
+              className={`${compactInput} mt-1 w-full`}
+            />
+          </label>
+
+          <div className={modalLabelClass}>
+            <span className="mb-1 block">{m.roleLabel}</span>
+            <AdminSelect
+              className={`${compactInput} w-full`}
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+            >
+              <option value="cashier">{t.roles.cashier}</option>
+              <option value="kitchen">{t.roles.kitchen}</option>
+              <option value="admin">{t.roles.admin}</option>
+            </AdminSelect>
+          </div>
+
+          <label className={modalLabelClass}>
+            {m.passwordLabel}
+            <div className="relative mt-1">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="staff_new_password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={m.passwordPlaceholder}
+                className={`${compactInput} w-full pr-9`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? m.hidePassword : m.showPassword}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </label>
+
+          <div className={modalFooterClass}>
+            <button type="button" disabled={submitting} onClick={onClose} className={compactButton}>
+              {m.cancel}
             </button>
-            <button type="submit" className={compactPrimary} disabled={submitting}>
-              {submitting ? 'Menyimpan...' : 'Buat akun'}
+            <button type="submit" disabled={submitting} className={compactPrimary}>
+              {submitting ? m.submitting : m.submit}
             </button>
           </div>
         </form>
@@ -222,11 +252,218 @@ function CreateStaffModal({ open, onClose, onCreated }) {
   );
 }
 
-function ResetPasswordModal({ account, onClose, onResetDone }) {
+function EditStaffModal({ account, own, onClose, onSaved, t }) {
+  const m = t.editModal;
+  const isLocal = account?.auth_provider === 'local';
+  const [name, setName] = useState(account?.name || '');
+  const [username, setUsername] = useState(account?.username || '');
+  const [email, setEmail] = useState(account?.email || '');
+  const [role, setRole] = useState(account?.role || 'cashier');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!account) return;
+    setName(account.name || '');
+    setUsername(account.username || '');
+    setEmail(account.email || '');
+    setRole(account.role || 'cashier');
+    setError('');
+  }, [account]);
+
+  useEffect(() => {
+    if (!account) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [account, submitting, onClose]);
+
+  if (!account) return null;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submitting) return;
+    setError('');
+
+    if (name.trim().length < 2) {
+      setError(m.errName);
+      return;
+    }
+
+    const cleanUsername = username.trim().toLowerCase();
+    if (isLocal && !/^[a-z0-9._-]{4,40}$/.test(cleanUsername)) {
+      setError(m.errUsername);
+      return;
+    }
+
+    const nextStatus = account.status === 'pending' ? 'approved' : account.status;
+    const body = {
+      id: account.id,
+      name: name.trim(),
+      status: own ? 'approved' : nextStatus,
+      role: own ? 'admin' : role,
+      ...(isLocal ? { username: cleanUsername, email: email.trim() || null } : {}),
+    };
+
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/accounts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const firstFieldErr = data?.errors ? Object.values(data.errors)[0]?.[0] : null;
+        setError(firstFieldErr || data?.message || m.errGeneric);
+        return;
+      }
+      onSaved(`${m.successPrefix} ${name.trim()} ${m.successSuffix}`);
+      onClose();
+    } catch {
+      setError(m.errNetwork);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-staff-title"
+      className={modalBackdropClass}
+      onClick={() => !submitting && onClose()}
+    >
+      <div className={modalCardClass} onClick={(e) => e.stopPropagation()}>
+        <div className={modalHeaderClass}>
+          <h2 id="edit-staff-title" className={modalTitleClass}>
+            {m.title}
+          </h2>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={onClose}
+            aria-label={m.closeLabel}
+            className={modalCloseBtnClass}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-3.5 px-5 py-4">
+          {error && (
+            <p role="alert" className={modalErrorClass}>
+              {error}
+            </p>
+          )}
+
+          <label className={modalLabelClass}>
+            {m.nameLabel}
+            <input
+              type="text"
+              name="edit_staff_name"
+              autoComplete="off"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={`${compactInput} mt-1 w-full`}
+            />
+          </label>
+
+          {isLocal ? (
+            <>
+              <label className={modalLabelClass}>
+                {m.usernameLabel}
+                <input
+                  type="text"
+                  name="edit_staff_username"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
+                  className={`${compactInput} mt-1 w-full`}
+                />
+              </label>
+
+              <label className={modalLabelClass}>
+                {m.emailLabel}
+                <input
+                  type="email"
+                  name="edit_staff_email"
+                  autoComplete="off"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={`${compactInput} mt-1 w-full`}
+                />
+              </label>
+            </>
+          ) : (
+            <label className={modalLabelClass}>
+              {m.emailLabelRequired}
+              <input
+                type="email"
+                disabled
+                value={email}
+                className={`${compactInput} mt-1 w-full opacity-70`}
+              />
+            </label>
+          )}
+
+          <div className={modalLabelClass}>
+            <span className="mb-1 block">{m.roleLabel}</span>
+            <AdminSelect
+              disabled={own}
+              className={`${compactInput} w-full`}
+              value={own ? 'admin' : role}
+              onChange={(e) => setRole(e.target.value)}
+            >
+              <option value="admin">{t.roles.admin}</option>
+              <option value="cashier">{t.roles.cashier}</option>
+              <option value="kitchen">{t.roles.kitchen}</option>
+            </AdminSelect>
+          </div>
+
+          <div className={modalFooterClass}>
+            <button type="button" disabled={submitting} onClick={onClose} className={compactButton}>
+              {m.cancel}
+            </button>
+            <button type="submit" disabled={submitting} className={compactPrimary}>
+              {submitting ? m.submitting : m.submit}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function ResetPasswordModal({ account, onClose, onResetDone, t }) {
+  const m = t.resetModal;
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!account) return;
+    setPassword('');
+    setShowPassword(false);
+    setError('');
+  }, [account]);
+
+  useEffect(() => {
+    if (!account) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [account, submitting, onClose]);
 
   if (!account) return null;
 
@@ -235,7 +472,7 @@ function ResetPasswordModal({ account, onClose, onResetDone }) {
     if (submitting) return;
     setError('');
     if (password.length < 8) {
-      setError('Password baru minimal 8 karakter.');
+      setError(m.errPassword);
       return;
     }
 
@@ -249,14 +486,14 @@ function ResetPasswordModal({ account, onClose, onResetDone }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const firstFieldErr = data?.errors ? Object.values(data.errors)[0]?.[0] : null;
-        setError(firstFieldErr || data?.message || 'Gagal mereset password.');
+        setError(firstFieldErr || data?.message || m.errGeneric);
         return;
       }
       setPassword('');
-      onResetDone(`Password akun @${account.username} berhasil diperbarui.`);
+      onResetDone(`${m.successPrefix} ${account.name} ${m.successSuffix}`);
       onClose();
     } catch {
-      setError('Tidak dapat terhubung ke server. Coba ulangi.');
+      setError(m.errNetwork);
     } finally {
       setSubmitting(false);
     }
@@ -266,20 +503,17 @@ function ResetPasswordModal({ account, onClose, onResetDone }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="reset-password-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+      aria-labelledby="reset-pw-title"
+      className={modalBackdropClass}
       onClick={() => !submitting && onClose()}
     >
-      <div
-        className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <div className={`${modalCardClass} max-w-sm`} onClick={(e) => e.stopPropagation()}>
+        <div className={modalHeaderClass}>
           <div>
-            <h2 id="reset-password-title" className="text-sm font-semibold text-slate-900">
-              Reset password staf
+            <h2 id="reset-pw-title" className={modalTitleClass}>
+              {m.title}
             </h2>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className={modalSubtitleClass}>
               {account.name} (@{account.username})
             </p>
           </div>
@@ -287,49 +521,51 @@ function ResetPasswordModal({ account, onClose, onResetDone }) {
             type="button"
             disabled={submitting}
             onClick={onClose}
-            aria-label="Tutup modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            aria-label={m.closeLabel}
+            className={modalCloseBtnClass}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 px-5 py-4" noValidate>
-          <CompactField label="Password baru (minimal 8 karakter)">
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                className={`${compactInput} pr-9`}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimal 8 karakter"
-                maxLength={128}
-                disabled={submitting}
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-          </CompactField>
-
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-3.5 px-5 py-4">
           {error && (
-            <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            <p role="alert" className={modalErrorClass}>
               {error}
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button type="button" className={compactButton} disabled={submitting} onClick={onClose}>
-              Batal
+          <label className={modalLabelClass}>
+            {m.newPasswordLabel}
+            <div className="relative mt-1">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="reset_staff_password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={m.newPasswordPlaceholder}
+                className={`${compactInput} w-full pr-9`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? m.hidePassword : m.showPassword}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </label>
+
+          <div className={modalFooterClass}>
+            <button type="button" disabled={submitting} onClick={onClose} className={compactButton}>
+              {m.cancel}
             </button>
-            <button type="submit" className={compactPrimary} disabled={submitting}>
-              {submitting ? 'Menyimpan...' : 'Simpan password'}
+            <button type="submit" disabled={submitting} className={compactPrimary}>
+              {submitting ? m.submitting : m.submit}
             </button>
           </div>
         </form>
@@ -338,94 +574,188 @@ function ResetPasswordModal({ account, onClose, onResetDone }) {
   );
 }
 
-function AccountRow({ account, own, resource, index, onOpenResetPassword }) {
-  const [role, setRole] = useState(account.role || 'cashier');
-  const locked = resource.busy || resource.loading || !!resource.error || own;
-  const identifier = getAccountIdentifier(account);
-  const isLocal = account.auth_provider === 'local';
+function ConfirmActionModal({ action, busy, onCancel, onConfirm, t }) {
+  const m = t.confirmModal;
 
-  const save = () => {
+  useEffect(() => {
+    if (!action) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !busy) onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [action, busy, onCancel]);
+
+  if (!action) return null;
+
+  const isReject = action.kind === 'reject';
+  const isDelete = action.kind === 'archive';
+  const modalTitle = isDelete ? m.deleteTitle : isReject ? m.rejectTitle : m.disableTitle;
+  const modalDesc = isDelete ? m.deleteDesc : isReject ? m.rejectDesc : m.disableDesc;
+  const confirmLabel = isDelete ? m.deleteBtn : isReject ? m.rejectBtn : m.disableBtn;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-account-title"
+      className={modalBackdropClass}
+      onClick={() => !busy && onCancel()}
+    >
+      <div className={`${modalCardClass} max-w-sm p-5 space-y-4`} onClick={(e) => e.stopPropagation()}>
+        <div>
+          <h2 id="confirm-account-title" className={modalTitleClass}>
+            {modalTitle}
+          </h2>
+          <p className="mt-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+            {action.account.name}{' '}
+            <span className="font-normal text-slate-500 dark:text-slate-400">
+              ({getAccountIdentifier(action.account)})
+            </span>
+          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            {modalDesc}
+          </p>
+        </div>
+
+        <div className="flex items-center justify-end gap-2">
+          <button type="button" disabled={busy} onClick={onCancel} className={compactButton}>
+            {m.cancel}
+          </button>
+          <button type="button" disabled={busy} onClick={onConfirm} className={compactDanger}>
+            {busy ? m.processing : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AccountRow({
+  account,
+  own,
+  resource,
+  index,
+  onOpenEdit,
+  onOpenResetPassword,
+  onRequestConfirm,
+  t,
+}) {
+  const locked = resource.loading || resource.busy || !!resource.error || own;
+  const isLocal = account.auth_provider === 'local';
+  const roleLabel = t.roles[account.role] || t.roles.cashier;
+
+  const activate = () => {
     if (locked) return;
-    resource.mutate('accounts', 'PATCH', { id: account.id, status: 'approved', role }, 'Peran dan persetujuan akun berhasil disimpan.');
-  };
-  const reject = () => {
-    if (!locked && window.confirm(`Tolak permintaan akses ${identifier}?`)) {
-      resource.mutate('accounts', 'PATCH', { id: account.id, status: 'rejected', role: account.role || 'cashier' }, 'Permintaan akses ditolak.');
-    }
-  };
-  const disable = () => {
-    if (!locked && account.status !== 'disabled' && window.confirm(`Nonaktifkan akun ${identifier}? Akun tidak lagi dapat mengakses area staf; riwayat akun tetap tersimpan.`)) {
-      resource.mutate('accounts', 'DELETE', { id: account.id }, 'Akun berhasil dinonaktifkan.');
-    }
+    resource.mutate(
+      'accounts',
+      'PATCH',
+      { id: account.id, status: 'approved', role: account.role || 'cashier' },
+      `${t.messages.approvedPrefix} ${account.name} ${t.messages.approvedSuffix}`
+    );
   };
 
   return (
-    <tr className={`${index % 2 === 1 ? 'bg-[#F8F9FE]' : 'bg-white'} hover:bg-[#EEF1FA] transition-colors border-t border-[#F0F2F6]`}>
-      <td className="w-12 px-4 py-3.5 font-medium text-slate-400 tabular-nums">{index + 1}</td>
-      <th scope="row" className={`${cellClass} max-w-64 font-normal`}>
-        <span className="block break-words font-medium text-slate-800">
-          {account.name || identifier}
-          {own && <span className="ml-2 text-[11px] font-normal text-slate-500">Anda</span>}
-        </span>
-        <span className="block break-all text-[11px] text-slate-500">
+    <tr className="bg-white dark:bg-slate-900/60 transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+      <td className="w-12 px-4 py-3.5 align-middle text-xs font-medium text-slate-400 dark:text-slate-500 tabular-nums">
+        {index + 1}
+      </td>
+      <td className={cellClass}>
+        <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+          {account.name}
+          {own && (
+            <span className="ml-2 inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10.5px] font-medium text-slate-600 dark:text-slate-300">
+              {t.table.youBadge}
+            </span>
+          )}
+        </p>
+        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
           {isLocal ? `@${account.username}` : account.email}
           {isLocal && account.email ? ` · ${account.email}` : ''}
-        </span>
-      </th>
+        </p>
+      </td>
       <td className={cellClass}>
-        <span className={compactBadge}>{getProviderLabel(account)}</span>
+        <span className={compactBadge}>{getProviderLabel(account, t)}</span>
       </td>
       <td className={cellClass}>
         <span className={accountPills[account.status] || compactBadge}>
-          {statusLabels[account.status] || account.status}
+          {t.statuses[account.status] || account.status}
         </span>
       </td>
       <td className={cellClass}>
-        <AdminSelect
-          aria-label={`Peran ${identifier}`}
-          className={`${compactInput} w-28`}
-          value={role}
-          onChange={(event) => setRole(event.target.value)}
-          disabled={locked}
-        >
-          <option value="cashier">Kasir</option>
-          <option value="kitchen">Dapur</option>
-          <option value="admin">Admin</option>
-        </AdminSelect>
+        <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+          {account.role ? roleLabel : '-'}
+        </span>
       </td>
       <td className={cellClass}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {account.status === 'pending' && (
+            <>
+              <button type="button" disabled={locked} onClick={activate} className={compactPrimary}>
+                {t.actions.approve}
+              </button>
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() => {
+                  if (locked) return;
+                  onRequestConfirm({ kind: 'reject', account });
+                }}
+                className={compactDanger}
+              >
+                {t.actions.reject}
+              </button>
+            </>
+          )}
           <button
             type="button"
-            className={account.status === 'pending' ? compactPrimary : compactButton}
-            disabled={locked || (account.status === 'approved' && role === account.role)}
-            onClick={save}
+            disabled={resource.loading || resource.busy || !!resource.error}
+            onClick={() => onOpenEdit(account, own)}
+            className={compactButton}
           >
-            {account.status === 'approved' ? 'Simpan peran' : 'Setujui'}
+            <Pencil className="mr-1 inline h-3 w-3" />
+            {t.actions.edit}
           </button>
           {isLocal && (
             <button
               type="button"
-              className={compactButton}
-              disabled={resource.busy || resource.loading || !!resource.error}
+              disabled={resource.loading || resource.busy || !!resource.error}
               onClick={() => onOpenResetPassword(account)}
+              className={compactButton}
             >
               <KeyRound className="mr-1 inline h-3 w-3" />
-              Reset PW
+              {t.actions.resetPw}
             </button>
           )}
-          {account.status === 'pending' && (
-            <button type="button" className={compactDanger} disabled={locked} onClick={reject}>
-              Tolak
+          {account.status === 'rejected' || account.status === 'disabled' ? (
+            <button type="button" disabled={locked} onClick={activate} className={compactPrimary}>
+              {t.actions.activate}
             </button>
-          )}
+          ) : account.status === 'approved' ? (
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => {
+                if (locked) return;
+                onRequestConfirm({ kind: 'disable', account });
+              }}
+              className={compactDanger}
+            >
+              {t.actions.disable}
+            </button>
+          ) : null}
           <button
             type="button"
-            className={compactDanger}
-            disabled={locked || account.status === 'disabled'}
-            onClick={disable}
+            disabled={locked}
+            title={t.actions.delete}
+            aria-label={`${t.actions.delete} ${account.name}`}
+            onClick={() => {
+              if (locked) return;
+              onRequestConfirm({ kind: 'archive', account });
+            }}
+            className={`${compactDanger} px-2`}
           >
-            Nonaktifkan
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       </td>
@@ -434,11 +764,22 @@ function AccountRow({ account, own, resource, index, onOpenResetPassword }) {
 }
 
 export default function AccountsPage() {
+  const { copy } = useAdminLanguage();
+  const t = copy.accounts;
   const resource = useAdminResource('accounts');
   const { reload, busy } = resource;
+
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState(null); // { account, own }
   const [resetTarget, setResetTarget] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null); // { kind: 'disable' | 'reject' | 'archive', account }
   const [localMessage, setLocalMessage] = useState('');
+
+  useEffect(() => {
+    if (!localMessage) return;
+    const timer = setTimeout(() => setLocalMessage(''), 3500);
+    return () => clearTimeout(timer);
+  }, [localMessage]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -457,24 +798,55 @@ export default function AccountsPage() {
   const { data: session } = useSession();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [providerFilter, setProviderFilter] = useState('');
 
-  const filtered = resource.data.filter(
-    (account) =>
-      (!status || account.status === status) &&
-      `${account.name || ''} ${account.email || ''} ${account.username || ''}`
-        .toLowerCase()
-        .includes(search.toLowerCase())
-  );
+  const accounts = Array.isArray(resource.data) ? resource.data : [];
+  const totalCount = accounts.length;
+
+  const filtered = accounts.filter((account) => {
+    if (status && account.status !== status) return false;
+    if (roleFilter && account.role !== roleFilter) return false;
+    if (providerFilter && account.auth_provider !== providerFilter) return false;
+    const hay = `${account.name || ''} ${account.email || ''} ${account.username || ''}`.toLowerCase();
+    return hay.includes(search.toLowerCase());
+  });
 
   const handleActionSuccess = (msg) => {
     setLocalMessage(msg);
     reload();
   };
 
+  const handleExecuteConfirm = async () => {
+    if (!confirmAction) return;
+    const { kind, account } = confirmAction;
+    const isReject = kind === 'reject';
+    const isDelete = kind === 'archive';
+    const ok = isDelete
+      ? await resource.mutate(
+          'accounts',
+          'DELETE',
+          { id: account.id },
+          `${t.messages.deletedPrefix} ${account.name} ${t.messages.deletedSuffix}`
+        )
+      : await resource.mutate(
+          'accounts',
+          'PATCH',
+          { id: account.id, status: isReject ? 'rejected' : 'disabled', role: null },
+          isReject
+            ? `${t.messages.rejectedPrefix} ${account.name} ${t.messages.rejectedSuffix}`
+            : `${t.messages.disabledPrefix} ${account.name} ${t.messages.disabledSuffix}`
+        );
+    if (ok) {
+      setLocalMessage('');
+      setConfirmAction(null);
+    }
+  };
+
   return (
     <AdminShell
-      title="Akun staf"
-      description="Tinjau permintaan akses Google, buat akun username/password staf, dan kelola peran dalam satu daftar."
+      title={t.title}
+      description={t.description}
       action={
         <div className="flex items-center gap-2">
           <button
@@ -487,66 +859,129 @@ export default function AccountsPage() {
             }}
           >
             <Plus className="mr-1 inline h-3.5 w-3.5" />
-            Tambah akun staf
+            {t.addStaff}
           </button>
           <button
             type="button"
             className={compactButton}
             disabled={resource.loading || resource.busy}
-            onClick={resource.reload}
+            onClick={() => reload({ force: true })}
           >
-            Muat ulang
+            {t.reload}
           </button>
         </div>
       }
     >
+      {/* Filters Toolbar */}
       <div className="flex flex-wrap items-end gap-2.5">
         <div className="min-w-0 w-full sm:w-64">
-          <CompactField label="Cari akun">
+          <CompactField label={t.filters.searchLabel}>
             <input
               className={compactInput}
               type="search"
-              placeholder="Nama, username, atau email"
+              placeholder={t.filters.searchPlaceholder}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
           </CompactField>
         </div>
-        <div className="w-full sm:w-44">
-          <CompactField label="Status">
-            <AdminSelect className={compactInput} value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="">Semua status</option>
-              {Object.entries(statusLabels).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+        <div className="w-full sm:w-40">
+          <CompactField label={t.filters.statusLabel}>
+            <AdminSelect
+              className={compactInput}
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="">{t.filters.allStatus}</option>
+              {Object.entries(t.statuses).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
               ))}
             </AdminSelect>
           </CompactField>
         </div>
+        <div className="w-full sm:w-36">
+          <CompactField label={t.filters.roleLabel}>
+            <AdminSelect
+              className={compactInput}
+              value={roleFilter}
+              onChange={(event) => setRoleFilter(event.target.value)}
+            >
+              <option value="">{t.filters.allRole}</option>
+              {Object.entries(t.roles).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </AdminSelect>
+          </CompactField>
+        </div>
+        <div className="w-full sm:w-36">
+          <CompactField label={t.filters.providerLabel}>
+            <AdminSelect
+              className={compactInput}
+              value={providerFilter}
+              onChange={(event) => setProviderFilter(event.target.value)}
+            >
+              <option value="">{t.filters.allProvider}</option>
+              <option value="google">{t.providers.google}</option>
+              <option value="local">{t.providers.local}</option>
+            </AdminSelect>
+          </CompactField>
+        </div>
         {!resource.loading && !resource.error && (
-          <span className="pb-2 text-[11px] text-slate-500">
-            {filtered.length} dari {resource.data.length} akun
+          <span className="pb-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            {filtered.length} {t.filters.countSuffix} {totalCount} {t.filters.accountWord}
           </span>
         )}
       </div>
 
-      {localMessage && (
-        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
-          {localMessage}
-        </p>
+      {(resource.loading || resource.error) && <Feedback error={resource.error} loading={resource.loading} />}
+      {(localMessage || resource.message) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2.5 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:text-emerald-200"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span>{localMessage || resource.message}</span>
+          {localMessage && (
+            <button
+              type="button"
+              onClick={() => setLocalMessage('')}
+              aria-label="Tutup notifikasi"
+              className="ml-1 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       )}
-      {(resource.loading || resource.error || resource.message) && <Feedback {...resource} />}
-      {!resource.loading && !resource.error && !filtered.length && <EmptyState>Tidak ada akun yang cocok.</EmptyState>}
+      {!resource.loading && !resource.error && !filtered.length && (
+        <EmptyState>{t.table.empty}</EmptyState>
+      )}
       {!!filtered.length && (
-        <CompactTable label="Daftar akses akun staf" className="min-w-[860px]">
-          <thead className="border-b border-[#F0F2F6] bg-[#F8F9FE]">
+        <CompactTable label={t.table.caption} className="min-w-[860px]">
+          <thead className="border-b border-[#F0F2F6] dark:border-slate-800 bg-[#F8F9FE] dark:bg-slate-800/70">
             <tr>
-              <th scope="col" className="w-12 px-4 py-3 text-left text-xs font-medium text-slate-500">No</th>
-              {['Identitas', 'Tipe login', 'Status', 'Peran', 'Tindakan'].map((label) => (
-                <th scope="col" key={label} className={headClass}>{label}</th>
+              <th scope="col" className="w-12 px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400">
+                {t.table.no}
+              </th>
+              {[
+                t.table.identity,
+                t.table.provider,
+                t.table.status,
+                t.table.role,
+                t.table.actions,
+              ].map((label) => (
+                <th scope="col" key={label} className={headClass}>
+                  {label}
+                </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0F2F6]">
+          <tbody className="divide-y divide-[#F0F2F6] dark:divide-slate-800">
             {filtered.map((account, index) => {
               const own =
                 String(account.id) === String(session?.user?.account?.id) ||
@@ -558,9 +993,18 @@ export default function AccountsPage() {
                   own={own}
                   resource={resource}
                   index={index}
+                  t={t}
+                  onOpenEdit={(acc, isOwn) => {
+                    setLocalMessage('');
+                    setEditTarget({ account: acc, own: isOwn });
+                  }}
                   onOpenResetPassword={(acc) => {
                     setLocalMessage('');
                     setResetTarget(acc);
+                  }}
+                  onRequestConfirm={(payload) => {
+                    setLocalMessage('');
+                    setConfirmAction(payload);
                   }}
                 />
               );
@@ -568,19 +1012,35 @@ export default function AccountsPage() {
           </tbody>
         </CompactTable>
       )}
-      <p className="text-[11px] leading-5 text-slate-500">
-        Akun Google baru menunggu persetujuan admin. Akun username/password hanya dapat dibuat dan direset oleh admin dengan enkripsi bcrypt serta proteksi rate limit. Akses akun Anda sendiri tidak dapat diubah; admin terakhir dilindungi server. Penonaktifan tidak menghapus riwayat.
+      <p className="text-[11px] leading-5 text-slate-500 dark:text-slate-400">
+        {t.footnote}
       </p>
 
       <CreateStaffModal
         open={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onCreated={handleActionSuccess}
+        t={t}
+      />
+      <EditStaffModal
+        account={editTarget?.account || null}
+        own={Boolean(editTarget?.own)}
+        onClose={() => setEditTarget(null)}
+        onSaved={handleActionSuccess}
+        t={t}
       />
       <ResetPasswordModal
         account={resetTarget}
         onClose={() => setResetTarget(null)}
         onResetDone={handleActionSuccess}
+        t={t}
+      />
+      <ConfirmActionModal
+        action={confirmAction}
+        busy={resource.busy}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={handleExecuteConfirm}
+        t={t}
       />
     </AdminShell>
   );

@@ -516,6 +516,8 @@ export default function OperationalDashboard() {
         ...(liveOrders.ready?.orders || []),
       ];
       const availCount = simTables.filter((t) => t.status === 'available').length;
+      const occupiedOnly = simTables.filter((t) => t.status === 'occupied').length;
+      const cleaningCount = simTables.filter((t) => t.status === 'cleaning').length;
       const occCount = simTables.length - availCount;
       return {
         effectiveTables: simTables,
@@ -524,6 +526,8 @@ export default function OperationalDashboard() {
           totalActive: simTables.length,
           available: availCount,
           occupied: occCount,
+          occupiedOnly,
+          cleaning: cleaningCount,
           occupancyPct: simTables.length > 0 ? Math.round((occCount / simTables.length) * 100) : 0,
         },
       };
@@ -531,6 +535,8 @@ export default function OperationalDashboard() {
 
     if (tables.length > 0) {
       const availCount = tables.filter((t) => t.status === 'available').length;
+      const occupiedOnly = tables.filter((t) => t.status === 'occupied').length;
+      const cleaningCount = tables.filter((t) => t.status === 'cleaning').length;
       const occCount = tables.length - availCount;
       return {
         effectiveTables: tables,
@@ -539,6 +545,8 @@ export default function OperationalDashboard() {
           totalActive: tables.length,
           available: availCount,
           occupied: occCount,
+          occupiedOnly,
+          cleaning: cleaningCount,
           occupancyPct: Math.round((occCount / tables.length) * 100),
         },
       };
@@ -826,7 +834,10 @@ export default function OperationalDashboard() {
                     <span className="h-2 w-2 rounded-full bg-yellow-300" /> {summary.tables.available} Meja Tersedia
                   </p>
                   <p className="flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="h-2 w-2 rounded-full bg-white/50" /> {summary.tables.occupied} Meja Terisi
+                    <span className="h-2 w-2 rounded-full bg-white/50" />{' '}
+                    {Number(summary.tables.cleaning || 0) > 0
+                      ? `${summary.tables.occupiedOnly ?? summary.tables.occupied} Terisi · ${summary.tables.cleaning} Dibersihkan`
+                      : `${summary.tables.occupied} Meja Terisi`}
                   </p>
                 </div>
               </div>
