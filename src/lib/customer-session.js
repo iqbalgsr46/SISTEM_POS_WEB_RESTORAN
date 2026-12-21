@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { signIdentity } from './staff-auth-core.mjs';
+import { isAllowedOrigin } from './origin';
 
 export const CUSTOMER_COOKIE_NAME = 'elon_customer_session';
 export const CUSTOMER_OAUTH_COOKIE_NAME = 'elon_customer_oauth';
@@ -165,7 +166,5 @@ export function getCustomerBaseOrigin(request) {
 }
 
 export function validateSameOrigin(request) {
-  const url = new URL(request.url);
-  const expected = new URL(process.env.NEXTAUTH_URL || url.origin).origin;
-  return request.headers.get('origin') === expected;
+  return isAllowedOrigin(request);
 }

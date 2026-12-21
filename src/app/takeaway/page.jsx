@@ -139,7 +139,7 @@ function TakeawayContent() {
       : searchParams.get("view") === "review"
       ? "review"
       : searchParams.get("view") === "cart"
-      ? "cart"
+      ? "checkout"
       : searchParams.get("view") === "tracking"
       ? "tracking"
       : searchParams.get("view") === "notifications"
@@ -482,10 +482,11 @@ function TakeawayContent() {
   const [viewTransitionState, setViewTransitionState] = useState("idle");
 
   const navigateView = (targetView) => {
-    if (targetView === view) return;
+    const resolvedView = targetView === "cart" ? "checkout" : targetView;
+    if (resolvedView === view) return;
     setViewTransitionState("exiting");
     setTimeout(() => {
-      setView(targetView);
+      setView(resolvedView);
       window.scrollTo({ top: 0, behavior: "instant" });
       setViewTransitionState("entering");
       requestAnimationFrame(() => {
@@ -518,10 +519,8 @@ function TakeawayContent() {
   // Sync state dengan URL search params
   useEffect(() => {
     const v = searchParams.get("view");
-    if (v === "checkout") {
+    if (v === "checkout" || v === "cart") {
       setView("checkout");
-    } else if (v === "cart") {
-      setView("cart");
     } else if (v === "tracking") {
       setView("tracking");
     } else if (v === "customize") {
@@ -822,11 +821,8 @@ function TakeawayContent() {
   const pb1Tax = useMemo(() => Math.round(subtotal * 0.1), [subtotal]);
   const totalPayment = useMemo(() => subtotal + pb1Tax, [subtotal, pb1Tax]);
 
-  // Items yang dicentang di keranjang (Shopee style checkbox)
-  const selectedCartItems = useMemo(() => {
-    const selected = cart.filter((it) => selectedCartItemIds.has(it.id));
-    return selected;
-  }, [cart, selectedCartItemIds]);
+  // Seluruh item di keranjang langsung tampil pada Review Pesanan & Pembayaran (tanpa langkah keranjang terpisah).
+  const selectedCartItems = useMemo(() => cart, [cart]);
 
   const selectedTotalItems = useMemo(
     () => selectedCartItems.reduce((acc, it) => acc + it.quantity, 0),
@@ -1108,7 +1104,7 @@ function TakeawayContent() {
                 markAllAsRead();
                 navigateView("notifications");
               }}
-              onCart={() => navigateView("cart")}
+              onCart={() => navigateView("checkout")}
             />
 
             {/* 1. STATUS PESANAN AKTIF & MODE PEMESANAN (Terintegrasi tanpa stroke) */}
@@ -1304,7 +1300,7 @@ function TakeawayContent() {
               }`}
             >
               <div
-                onClick={() => navigateView("cart")}
+                onClick={() => navigateView("checkout")}
                 className="bg-[#FFD400] hover:bg-[#E6BF00] text-gray-950 rounded-full py-2.5 px-3.5 sm:px-4 shadow-[0_8px_24px_rgba(255,212,0,0.35)] flex items-center justify-between cursor-pointer active:scale-[0.98] transition-all select-none"
               >
                 {/* Left: Soft Rounded Friendly Bag Icon & Neatly Padded Text */}
@@ -1740,7 +1736,7 @@ function TakeawayContent() {
               title={langCopy.review.title}
               backLabel={langCopy.review.backToMenu}
               badge={channelBadge}
-              onBack={() => navigateView("cart")}
+              onBack={() => navigateView("menu")}
             />
 
             <div data-ordering="checkout-body" className="flex flex-col">
