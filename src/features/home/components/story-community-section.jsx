@@ -2,8 +2,10 @@
 
 import React from "react";
 import Image from "next/image";
+import { getLandingCopy } from "@/lib/landing-language.mjs";
 
-export function StoryCommunitySection() {
+export function StoryCommunitySection({ lang = "id" }) {
+  const t = getLandingCopy(lang).stories;
   return (
     <section
       id="stories"
@@ -63,15 +65,15 @@ export function StoryCommunitySection() {
           </svg>
         </div>
 
-        {/* Headline Monumental Mie Elon Musk: "EVERY NOODLE TELLS A STORY" */}
+        {/* Headline Monumental Mie Elon Musk */}
         <div className="text-center select-none mb-8 sm:mb-12 md:mb-14">
           <h2
             style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
             className="font-black text-2xl min-[360px]:text-3xl sm:text-3xl md:text-4xl lg:text-[42px] uppercase text-black tracking-tight leading-[0.98]"
           >
-            EVERY NOODLE TELLS
+            {t.line1}
             <br />
-            A STORY
+            {t.line2}
           </h2>
         </div>
 
@@ -83,7 +85,7 @@ export function StoryCommunitySection() {
               <div className="relative aspect-[3/4.25] w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl shadow-black/15 bg-neutral-900 border border-black/10">
                 <Image
                   src="/images/story-elon-1.jpg"
-                  alt="Mukbang Mie Elon Musk Cikarang"
+                  alt={t.photoAlts[0]}
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 33vw, 260px"
@@ -96,7 +98,7 @@ export function StoryCommunitySection() {
               <div className="relative aspect-[3/4.25] w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl shadow-black/25 bg-neutral-900 border border-black/10">
                 <Image
                   src="/images/story-elon-2.jpg"
-                  alt="Mie Elon Musk Pedas Tarikan Mie"
+                  alt={t.photoAlts[1]}
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 33vw, 280px"
@@ -128,7 +130,7 @@ export function StoryCommunitySection() {
               <div className="relative aspect-[3/4.25] w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl shadow-black/15 bg-neutral-900 border border-black/10">
                 <Image
                   src="/images/story-elon-3.jpg"
-                  alt="Menikmati Mie Elon Musk Bersama Teman"
+                  alt={t.photoAlts[2]}
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 33vw, 260px"

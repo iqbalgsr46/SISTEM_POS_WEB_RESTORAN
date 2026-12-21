@@ -8,27 +8,31 @@ import { HeroSection } from "@/features/home/components/hero-section";
 import { FeaturedShowcaseSection } from "@/features/home/components/featured-showcase-section";
 import { IndulgenceComboSection } from "@/features/home/components/indulgence-combo-section";
 import { StoryCommunitySection } from "@/features/home/components/story-community-section";
-import { marqueeItems, biteIntoHappinessItems } from "@/data/restaurant-data";
+import { useOrderingLanguage } from "@/lib/ordering-language";
+import { getLandingCopy } from "@/lib/landing-language.mjs";
 
 export default function HomePage() {
+  const { lang } = useOrderingLanguage();
+  const t = getLandingCopy(lang);
+
   return (
     <main className="min-h-screen flex flex-col bg-elon-yellow relative scrollbar-yellow">
-      {/* 1. Header / Navbar Sticky Sesuai Referensi CRISPR */}
+      {/* 1. Header / Navbar Sticky */}
       <SiteHeader />
 
       {/* Wrapper overflow-x-clip agar marquee miring tidak menimbulkan horizontal scroll */}
       <div className="relative w-full flex flex-col overflow-x-clip">
 
       {/* 2. Hero Section: Kubah garis HANYA berisi doodle merah. Headline dan foto piring mie di luar garis */}
-      <HeroSection />
+      <HeroSection lang={lang} />
 
       {/* 3. Area Bodi & Footer */}
       <div className="relative w-full flex flex-col">
 
-        {/* 3.1 Running Marquee Ticker 1 (BITE INTO HAPPINESS) Miring & Bergambar Mie Elon Musk */}
+        {/* 3.1 Running Marquee Ticker 1 Miring & Bergambar Mie Elon Musk */}
         <div className="relative z-20 -mt-6 min-[400px]:-mt-8 sm:-mt-10 md:-mt-12 lg:-mt-14 mb-2 sm:mb-4">
           <MarqueeBanner
-            items={biteIntoHappinessItems}
+            items={t.marqueeTop}
             speed="normal"
             tilt={true}
             imageSrc="/images/menu/full-stack.png"
@@ -37,18 +41,18 @@ export default function HomePage() {
 
         {/* 3.2 Featured 3-Column Showcase Cards */}
         <div className="relative z-10">
-          <FeaturedShowcaseSection />
+          <FeaturedShowcaseSection lang={lang} />
         </div>
 
-        {/* 3.3 Indulgence Combo Section ("YOUR FAVORITE INDULGENCE" Sesuai Gambar 1) */}
+        {/* 3.3 Indulgence Combo Section */}
         <div className="relative z-10">
-          <IndulgenceComboSection />
+          <IndulgenceComboSection lang={lang} />
         </div>
 
         {/* 3.4 Running Marquee Ticker 2 (Reverse Direction) Miring Berlawanan */}
         <div className="relative z-20 -mt-6 sm:-mt-8 md:-mt-10 mb-4 sm:mb-6">
           <MarqueeBanner
-            items={marqueeItems}
+            items={t.marqueeBottom}
             reverse={true}
             speed="slow"
             tilt={true}
@@ -58,20 +62,20 @@ export default function HomePage() {
           />
         </div>
 
-        {/* 3.5 Story Community Section ("EVERY BURGER TELLS A STORY" Sesuai Referensi) */}
+        {/* 3.5 Story Community Section */}
         <div className="relative z-10">
-          <StoryCommunitySection />
+          <StoryCommunitySection lang={lang} />
         </div>
 
         {/* 3.6 Mega Footer */}
         <div className="relative z-10 w-[340px] sm:w-[540px] md:w-[720px] lg:w-[860px] mx-auto border-b-[1.5px] border-orange-500/40">
-          <SiteFooter />
+          <SiteFooter lang={lang} />
         </div>
       </div>
 
-      {/* 4. Sub-footer Copyright Sesuai Referensi CRISPR */}
+      {/* 4. Sub-footer Copyright */}
       <div className="relative z-10 w-[340px] sm:w-[540px] md:w-[720px] lg:w-[860px] mx-auto py-4 px-3 text-xs font-bold text-black flex items-center justify-start select-none">
-        <p>© 2026 Mie Elon Musk Cikarang. All rights reserved.</p>
+        <p>{t.footer.copyright}</p>
       </div>
 
       </div>

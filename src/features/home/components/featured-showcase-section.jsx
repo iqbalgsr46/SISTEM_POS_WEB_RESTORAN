@@ -4,8 +4,10 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { highlightCards } from "@/data/restaurant-data";
+import { getLandingCopy } from "@/lib/landing-language.mjs";
 
-export function FeaturedShowcaseSection() {
+export function FeaturedShowcaseSection({ lang = "id" }) {
+  const t = getLandingCopy(lang).featured;
   return (
     <section
       id="highlight"
@@ -24,7 +26,7 @@ export function FeaturedShowcaseSection() {
             >
               <Image
                 src="/images/doodle-noodle-lift.png"
-                alt="Doodle Mie Elon Musk Diangkat Sumpit"
+                alt={t.doodleAlt}
                 width={616}
                 height={980}
                 className="w-full h-auto object-contain opacity-35 select-none"
@@ -32,28 +34,28 @@ export function FeaturedShowcaseSection() {
               />
             </div>
 
-            {/* JUDUL UTAMA 3 BARIS: FONT FREDOKA BOLD, TEKS HITAM SOLID & MIRING PERSIS REFERENSI (media_1790312504163.png) */}
+            {/* JUDUL UTAMA 3 BARIS: FONT FREDOKA BOLD, TEKS HITAM SOLID & MIRING */}
             <h2
               style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
-              className="font-bold text-[26px] min-[360px]:text-[29px] min-[380px]:text-[31px] min-[410px]:text-[33.5px] sm:text-[34px] md:text-[40px] lg:text-[46px] uppercase text-black leading-[0.92] tracking-tight select-none relative z-10 transform -rotate-[3deg] sm:-rotate-[3.5deg] max-w-full"
+              className="font-bold text-[24px] min-[360px]:text-[27px] min-[380px]:text-[29px] min-[410px]:text-[32px] sm:text-[34px] md:text-[40px] lg:text-[46px] uppercase text-black leading-[0.92] tracking-tight select-none relative z-10 transform -rotate-[3deg] sm:-rotate-[3.5deg] max-w-full"
             >
-              <span className="block whitespace-nowrap">SIZZLING PEDAS TO</span>
-              <span className="block whitespace-nowrap">MIE ELON MUSK CIKARANG</span>
-              <span className="block whitespace-nowrap">BRINGS ART</span>
+              <span className="block whitespace-nowrap">{t.titleLine1}</span>
+              <span className="block whitespace-nowrap">{t.titleLine2}</span>
+              <span className="block whitespace-nowrap">{t.titleLine3}</span>
             </h2>
           </div>
 
-          {/* SUB-JUDUL FREDOKA DUA BARIS & DESKRIPSI (PERSIS REFERENSI media_1790313146025.png) */}
+          {/* SUB-JUDUL FREDOKA DUA BARIS & DESKRIPSI */}
           <div className="mt-4 sm:mt-6 md:mt-7 flex flex-col items-center relative z-10">
             <h3
               style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
               className="font-bold text-lg sm:text-xl md:text-2xl uppercase tracking-tight text-black leading-tight text-center"
             >
-              BOLD FLAVORS, FRESH <br />
-              CREATIONS
+              {t.subLine1} <br />
+              {t.subLine2}
             </h3>
             <p className="mt-2 text-xs sm:text-sm md:text-base font-semibold text-neutral-800 max-w-lg leading-relaxed px-4 text-center">
-              Spicy, rich, or fresh — our noodles are packed with flavor.
+              {t.desc}
             </p>
           </div>
         </div>
@@ -102,7 +104,7 @@ export function FeaturedShowcaseSection() {
               <Link
                 key={card.id}
                 href="/takeaway"
-                aria-label={`Pesan ${card.title} via Takeaway`}
+                aria-label={`${t.cardAriaPrefix} ${card.title} ${t.cardAriaSuffix}`}
                 className="group relative rounded-[20px] min-[360px]:rounded-[24px] min-[400px]:rounded-[28px] sm:rounded-[34px] md:rounded-[38px] p-0 overflow-hidden shadow-md sm:shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1.5 cursor-pointer aspect-square select-none flex items-center justify-center bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
               >
                 {/* Poster Menu Penuh (Elon Dark Matter, Full Stack, Fusion Cheese Bites) Pas & Proporsional */}
@@ -128,7 +130,7 @@ export function FeaturedShowcaseSection() {
             style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
             className="inline-flex items-center justify-center rounded-full bg-[#FF380C] hover:bg-[#E52E06] text-white font-bold text-[11px] min-[360px]:text-[12px] sm:text-[13px] md:text-sm px-5 min-[360px]:px-5.5 sm:px-6.5 md:px-7 py-2 min-[360px]:py-2.5 sm:py-2.5 md:py-3 uppercase tracking-normal leading-none select-none border-0 border-none shadow-none hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF380C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFC903]"
           >
-            GRAB A BITE
+            {t.ctaLabel}
           </Link>
         </div>
       </div>

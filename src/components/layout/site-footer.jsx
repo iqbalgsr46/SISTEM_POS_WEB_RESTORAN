@@ -2,8 +2,11 @@
 
 import React from "react";
 import Image from "next/image";
+import { getLandingCopy } from "@/lib/landing-language.mjs";
 
-export function SiteFooter() {
+export function SiteFooter({ lang = "id" }) {
+  const f = getLandingCopy(lang).footer;
+
   return (
     <footer className="relative w-full pt-10 sm:pt-14 md:pt-16 pb-6 sm:pb-8 px-2 sm:px-6 md:px-8 select-none">
       {/* 1. Baris Atas: Slogan Kiri & 3 Kolom Tautan Navigasi Kanan */}
@@ -14,8 +17,8 @@ export function SiteFooter() {
             style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
             className="font-black text-2xl sm:text-3xl md:text-[34px] lg:text-[38px] uppercase tracking-[-0.015em] text-black leading-[1.05]"
           >
-            PEDAS GURIH, SENSASI <br />
-            JUARA, SETIAP SAAT.
+            {f.sloganLine1} <br />
+            {f.sloganLine2}
           </h2>
         </div>
 
@@ -32,10 +35,10 @@ export function SiteFooter() {
 
           {/* Kolom 2: Informasi & Layanan */}
           <div className="flex flex-col space-y-2 text-xs sm:text-sm font-bold text-black">
-            <a href="#stories" className="hover:opacity-70 transition-opacity">Tentang Kami</a>
-            <a href="#hero" className="hover:opacity-70 transition-opacity">Outlet Cikarang</a>
-            <a href="#hero" className="hover:opacity-70 transition-opacity">100% Halal MUI</a>
-            <a href="#hero" className="hover:opacity-70 transition-opacity">Kebijakan Privasi</a>
+            <a href="#stories" className="hover:opacity-70 transition-opacity">{f.aboutUs}</a>
+            <a href="#hero" className="hover:opacity-70 transition-opacity">{f.outletLabel}</a>
+            <a href="#hero" className="hover:opacity-70 transition-opacity">{f.halalLabel}</a>
+            <a href="#hero" className="hover:opacity-70 transition-opacity">{f.privacyLabel}</a>
           </div>
 
           {/* Kolom 3: Media Sosial */}
@@ -48,13 +51,13 @@ export function SiteFooter() {
         </div>
       </div>
 
-      {/* 2. Baris Bawah: Typography Raksasa Wordmark "ELON MUSK" + Logo Resmi */}
-      <div className="mt-8 sm:mt-12 md:mt-16 flex items-center gap-3 sm:gap-5 md:gap-6 w-full overflow-hidden">
+      {/* 2. Baris Bawah: Typography Raksasa Wordmark "MIE ELON MUSK" + Logo Resmi */}
+      <div className="mt-8 sm:mt-12 md:mt-16 flex items-center gap-2.5 min-[400px]:gap-3 sm:gap-4 md:gap-5 lg:gap-6 w-full overflow-hidden">
         {/* Logo Resmi Mie Elon Musk */}
-        <div className="shrink-0 h-14 w-14 min-[360px]:h-16 min-[360px]:w-16 sm:h-24 sm:w-24 md:h-32 md:w-32 lg:h-36 lg:w-36 overflow-hidden rounded-full bg-white ring-2 sm:ring-4 ring-white shadow-[0_4px_16px_rgba(0,0,0,0.16)] flex items-center justify-center">
+        <div className="shrink-0 h-12 w-12 min-[360px]:h-14 min-[360px]:w-14 min-[400px]:h-16 min-[400px]:w-16 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-36 lg:w-36 overflow-hidden rounded-full bg-white ring-2 sm:ring-4 ring-white shadow-[0_4px_16px_rgba(0,0,0,0.16)] flex items-center justify-center">
           <Image
             src="/images/logo-mie-elon-musk-bw.jpg"
-            alt="Logo Mie Elon Musk"
+            alt={f.logoAlt}
             width={200}
             height={200}
             unoptimized
@@ -62,13 +65,13 @@ export function SiteFooter() {
           />
         </div>
 
-        {/* Wordmark Raksasa ELON MUSK */}
-        <h1
+        {/* Wordmark Raksasa MIE ELON MUSK */}
+        <p
           style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
-          className="font-black text-[26px] min-[360px]:text-[32px] min-[400px]:text-[38px] sm:text-[68px] md:text-[90px] lg:text-[112px] uppercase text-black leading-none tracking-tight select-none whitespace-nowrap"
+          className="font-black text-[22px] min-[360px]:text-[24px] min-[400px]:text-[26px] sm:text-[42px] md:text-[58px] lg:text-[74px] uppercase text-black leading-none tracking-tight select-none whitespace-nowrap"
         >
-          ELON MUSK
-        </h1>
+          {f.wordmark}
+        </p>
       </div>
     </footer>
   );

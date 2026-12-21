@@ -3,8 +3,10 @@
 import React from "react";
 import Image from "next/image";
 import { Star } from "lucide-react";
+import { getLandingCopy } from "@/lib/landing-language.mjs";
 
-export function HeroSection() {
+export function HeroSection({ lang = "id" }) {
+  const t = getLandingCopy(lang).hero;
   return (
     <section
       id="hero"
@@ -492,8 +494,8 @@ export function HeroSection() {
             style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
             className="font-bold text-[22px] min-[360px]:text-[26px] min-[400px]:text-[30px] sm:text-[36px] md:text-[44px] lg:text-[52px] uppercase tracking-tight text-black leading-[0.92] select-none"
           >
-            <span className="block whitespace-nowrap">PEDAS GURIH, CRISPY</span>
-            <span className="block whitespace-nowrap">MIE ELON MUSK MENU</span>
+            <span className="block whitespace-nowrap">{t.line1}</span>
+            <span className="block whitespace-nowrap">{t.line2}</span>
           </h1>
         </div>
 
@@ -510,7 +512,7 @@ export function HeroSection() {
           <div className="relative w-full h-full flex items-center justify-center scale-105 min-[400px]:scale-110 sm:scale-105 md:scale-105 lg:scale-105 hover:scale-[1.08] transition-transform duration-500">
             <Image
               src="/images/menu/full-stack.png"
-              alt="Mie Elon Musk Full Stack - Mie Komplit Spesial Cikarang"
+              alt={t.plateAlt}
               fill
               priority
               quality={100}
@@ -527,13 +529,13 @@ export function HeroSection() {
               <Star className="w-2 h-2 sm:w-2.5 sm:h-2.5 fill-amber-300" />
             </div>
             <span className="text-[6.5px] min-[400px]:text-[7px] sm:text-[8px] font-black uppercase tracking-wider text-white leading-none mt-0.5 sm:mt-1">
-              100% RESMI
+              {t.badgeTop}
             </span>
             <span className="text-[8.5px] min-[400px]:text-[9.5px] sm:text-[11px] font-black uppercase text-[#FFC903] leading-tight font-display">
-              HALAL MUI
+              {t.badgeMain}
             </span>
             <span className="text-[5.5px] min-[400px]:text-[6px] sm:text-[7px] font-extrabold uppercase text-neutral-300 tracking-tighter">
-              LEVEL 0 - 8
+              {t.badgeSub}
             </span>
           </div>
         </div>

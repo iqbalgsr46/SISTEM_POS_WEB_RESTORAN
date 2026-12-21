@@ -2,8 +2,10 @@
 
 import React from "react";
 import Image from "next/image";
+import { getLandingCopy } from "@/lib/landing-language.mjs";
 
-export function IndulgenceComboSection() {
+export function IndulgenceComboSection({ lang = "id" }) {
+  const t = getLandingCopy(lang).combo;
   return (
     <section
       id="indulgence"
@@ -39,19 +41,19 @@ export function IndulgenceComboSection() {
 
 
 
-        {/* 1. Teks Monumental Berada DI BELAKANG Foto Makanan (Sesuai Permintaan & Gambar 1) */}
+        {/* 1. Teks Monumental Berada DI BELAKANG Foto Makanan */}
         <div className="relative text-center select-none z-0">
           <h3
             style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
             className="font-black text-2xl min-[360px]:text-3xl sm:text-xl md:text-2xl lg:text-3xl uppercase text-black tracking-tight leading-none mb-1 sm:mb-2"
           >
-            YOUR FAVORITE
+            {t.kicker}
           </h3>
           <h2
             style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
-            className="font-black text-[46px] min-[360px]:text-[56px] min-[400px]:text-[66px] sm:text-[50px] md:text-[60px] lg:text-[70px] uppercase text-black tracking-tight leading-[0.88]"
+            className="font-black text-[42px] min-[360px]:text-[50px] min-[400px]:text-[60px] sm:text-[50px] md:text-[60px] lg:text-[70px] uppercase text-black tracking-tight leading-[0.88]"
           >
-            INDULGENCE
+            {t.headline}
           </h2>
         </div>
 
@@ -59,7 +61,7 @@ export function IndulgenceComboSection() {
         <div className="relative z-10 w-full max-w-[340px] min-[360px]:max-w-[380px] min-[400px]:max-w-[440px] sm:max-w-[420px] md:max-w-[460px] lg:max-w-[500px] mx-auto -mt-2 min-[360px]:-mt-3 min-[400px]:-mt-4 sm:-mt-4 md:-mt-6 lg:-mt-7 pointer-events-none select-none flex justify-center">
           <Image
             src="/images/mie-elon-musk-combo-nobg.png"
-            alt="Mie Elon Musk Kombo Favorit - Mie Pedas, Dimsum & Minuman Segar"
+            alt={t.imageAlt}
             width={732}
             height={600}
             priority
