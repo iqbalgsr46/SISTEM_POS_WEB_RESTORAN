@@ -36,6 +36,7 @@ test('admin shell provides keyboard/mobile controls and no decorative emoji', ()
   assert.match(shell, /lg:ml-64/);
   assert.match(shell, /signOut\(\{ callbackUrl: '\/staff\/login' \}\)/);
   assert.doesNotMatch(shell, /\p{Extended_Pictographic}/u);
+  assert.doesNotMatch(shell, /omnichannel\s+pos/i);
 });
 
 test('compact routes use legible scoped controls and explicit mutation safeguards', () => {

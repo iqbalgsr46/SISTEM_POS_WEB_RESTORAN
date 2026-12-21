@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Centralized Premium Motion Tokens for Mie Elon Musk Omnichannel POS Dashboard.
+ * Centralized Premium Motion Tokens for Mie Elon Musk Dashboard.
  * Easing: cubic-bezier(0.22, 1, 0.36, 1)
  * Durations: Micro-interaction 120-200ms | Component 200-350ms | Entrance 450ms | Chart 800-1400ms
  */

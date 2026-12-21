@@ -168,7 +168,7 @@ export async function buildPenjualanWorkbook({
   logoBuffer = null,
 }) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Mie Elon Musk Omnichannel POS';
+  wb.creator = 'Mie Elon Musk';
   wb.lastModifiedBy = sanitizeExcelText(exportedBy);
   wb.created = new Date();
 
@@ -229,7 +229,7 @@ export async function buildPenjualanWorkbook({
   ws.getCell('C1').value = 'MIE ELON MUSK';
   ws.getCell('C1').font = { name: 'Calibri', size: 17, bold: true, color: { argb: COLORS.GOLD_BRAND } };
   ws.getCell('C1').alignment = { vertical: 'bottom', horizontal: 'left' };
-  ws.getCell('C3').value = 'OMNICHANNEL POS · SALES ANALYTICS';
+  ws.getCell('C3').value = 'SALES ANALYTICS';
   ws.getCell('C3').font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: COLORS.WHITE } };
   ws.getCell('C3').alignment = { vertical: 'top', horizontal: 'left' };
 

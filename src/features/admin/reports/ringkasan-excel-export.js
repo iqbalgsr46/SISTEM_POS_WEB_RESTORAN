@@ -233,7 +233,7 @@ export async function buildRingkasanWorkbook({
   logoBuffer = null,
 }) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Mie Elon Musk Omnichannel POS';
+  wb.creator = 'Mie Elon Musk';
   wb.lastModifiedBy = sanitizeExcelText(exportedBy);
   wb.created = new Date();
 
@@ -312,7 +312,7 @@ export async function buildRingkasanWorkbook({
   brandCell.alignment = { vertical: 'bottom', horizontal: 'left' };
 
   const subBrand = ws.getCell('C3');
-  subBrand.value = 'OMNICHANNEL POS · FINANCIAL ANALYTICS';
+  subBrand.value = 'FINANCIAL ANALYTICS';
   subBrand.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: COLORS.WHITE } };
   subBrand.alignment = { vertical: 'top', horizontal: 'left' };
 

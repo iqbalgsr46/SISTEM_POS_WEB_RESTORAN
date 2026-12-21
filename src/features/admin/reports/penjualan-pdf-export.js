@@ -162,7 +162,7 @@ export function buildPenjualanPdfBytes({
     textCenter('M', MARGIN + 26, 534, 14, true, PDF_COLORS.DARK);
   }
   text('MIE ELON MUSK', MARGIN + 58, 542, 12.5, true, PDF_COLORS.GOLD);
-  text('OMNICHANNEL POS · SALES', MARGIN + 58, 527, 7.5, true, PDF_COLORS.WHITE);
+  text('SALES ANALYTICS', MARGIN + 58, 527, 7.5, true, PDF_COLORS.WHITE);
 
   fillRect(MARGIN + 206, 512, 332, 52, PDF_COLORS.SOFT_EMERALD);
   strokeRect(MARGIN + 206, 512, 332, 52, PDF_COLORS.BORDER, 0.5);
@@ -553,7 +553,7 @@ export function buildPenjualanPdfBytes({
   const pageIds = pages.map((pageCmds, idx) => {
     const footer = [
       `${PDF_COLORS.BORDER} RG 0.6 w ${MARGIN} 32 m ${PAGE_W - MARGIN} 32 l S`,
-      `BT /F1 7.5 Tf ${PDF_COLORS.MUTED} rg ${MARGIN} 19 Td (${sanitizePdfText('Mie Elon Musk Omnichannel POS - Laporan Penjualan Resmi')}) Tj ET`,
+      `BT /F1 7.5 Tf ${PDF_COLORS.MUTED} rg ${MARGIN} 19 Td (${sanitizePdfText('Mie Elon Musk - Laporan Penjualan Resmi')}) Tj ET`,
       `BT /F1 7.5 Tf ${PDF_COLORS.MUTED} rg ${PAGE_W - MARGIN - 68} 19 Td (${sanitizePdfText(`Halaman ${idx + 1} dari ${totalPages}`)}) Tj ET`,
     ];
     const streamStr = [...pageCmds, ...footer].join('\n');

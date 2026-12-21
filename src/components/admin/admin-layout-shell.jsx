@@ -128,7 +128,6 @@ function AdminLayoutShellInner({ children, account }) {
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold leading-tight tracking-tight text-white">Mie Elon Musk</span>
-            <span className="mt-0.5 block truncate text-[11px] font-medium text-slate-400">Omnichannel POS</span>
           </span>
         </Link>
         <button type="button" onClick={toggleSidebar} aria-label={s.closeNavMobile} className={`flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 lg:hidden ${focusClass}`}>

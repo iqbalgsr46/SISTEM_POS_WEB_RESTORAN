@@ -69,7 +69,7 @@ function styleBanner(ws, colCount, wb, logoBuffer, { reportDate, isSimulation, e
     }
   }
   ws.mergeCells(1, 2, 1, colCount);
-  ws.getCell(1, 2).value = 'MIE ELON MUSK — OMNICHANNEL POS';
+  ws.getCell(1, 2).value = 'MIE ELON MUSK';
   ws.getCell(1, 2).font = { name: 'Calibri', size: 15, bold: true, color: { argb: COLORS.GOLD_BRAND } };
   ws.getCell(1, 2).alignment = { vertical: 'middle', horizontal: 'left' };
 
@@ -181,7 +181,7 @@ function addFooterRow(ws, rowIdx, colCount) {
   ws.getRow(rowIdx).height = 18;
   ws.mergeCells(rowIdx, 1, rowIdx, colCount);
   const c = ws.getCell(rowIdx, 1);
-  c.value = `Mie Elon Musk Omnichannel POS • Executive Dashboard Report • Dicetak ${formatWibNow()}`;
+  c.value = `Mie Elon Musk • Executive Dashboard Report • Dicetak ${formatWibNow()}`;
   c.font = { name: 'Calibri', size: 8.5, italic: true, color: { argb: COLORS.MUTED } };
   c.alignment = { vertical: 'middle', horizontal: 'right' };
 }
@@ -232,7 +232,7 @@ export async function buildDashboardWorkbook({
 }) {
   const snap = normalizeSnapshot({ report, tables, mode, snapshotTime });
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Mie Elon Musk Omnichannel POS';
+  wb.creator = 'Mie Elon Musk';
   wb.created = new Date();
 
   const bannerMeta = {
@@ -769,7 +769,7 @@ export function buildDashboardPdfBytes({
   fillRect(MARGIN, PAGE_H - MARGIN - 64, CONTENT_W, 2.5, C.GOLD);
   if (logoJpeg) cmds.push(`q 44 0 0 44 ${MARGIN + 12} ${PAGE_H - MARGIN - 53} cm /Im1 Do Q`);
   const hx = logoJpeg ? MARGIN + 66 : MARGIN + 14;
-  text('MIE ELON MUSK - OMNICHANNEL POS', hx, PAGE_H - MARGIN - 20, 12.5, true, C.GOLD);
+  text('MIE ELON MUSK', hx, PAGE_H - MARGIN - 20, 12.5, true, C.GOLD);
   text(snap.isSimulation ? 'LAPORAN DASHBOARD OPERASIONAL & ANALITIK [SIMULASI]' : 'LAPORAN DASHBOARD OPERASIONAL & ANALITIK', hx, PAGE_H - MARGIN - 36, 10.5, true, C.WHITE);
   text(`Hari Ini (${snap.reportDate}) | Snapshot: ${snap.snapshotTime} | Diekspor: ${exportedBy} | ${formatWibNow()}`, hx, PAGE_H - MARGIN - 51, 7.8, false, '0.8 0.84 0.88');
 
@@ -926,7 +926,7 @@ export function buildDashboardPdfBytes({
   const pageIds = pages.map((pageCmds, idx) => {
     const footer = [
       `${C.BORDER} RG 0.6 w ${MARGIN} 32 m ${PAGE_W - MARGIN} 32 l S`,
-      `BT /F1 7.5 Tf ${C.MUTED} rg ${MARGIN} 19 Td (${sanitizePdfText('Mie Elon Musk Omnichannel POS - Laporan Dashboard Resmi')}) Tj ET`,
+      `BT /F1 7.5 Tf ${C.MUTED} rg ${MARGIN} 19 Td (${sanitizePdfText('Mie Elon Musk - Laporan Dashboard Resmi')}) Tj ET`,
       `BT /F1 7.5 Tf ${C.MUTED} rg ${PAGE_W - MARGIN - 72} 19 Td (${sanitizePdfText(`Halaman ${idx + 1} dari ${totalPages}`)}) Tj ET`,
     ];
     const streamBytes = enc.encode([...pageCmds, ...footer].join('\n'));

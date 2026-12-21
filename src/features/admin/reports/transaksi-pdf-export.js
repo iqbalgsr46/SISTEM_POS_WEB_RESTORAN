@@ -211,7 +211,7 @@ export function buildTransaksiPdfBytes({
     cmds.push(`q 44 0 0 44 ${MARGIN + 12} ${PAGE_H - MARGIN - 53} cm /Im1 Do Q`);
   }
   const hx = logoJpeg ? MARGIN + 66 : MARGIN + 14;
-  text('MIE ELON MUSK - OMNICHANNEL POS', hx, PAGE_H - MARGIN - 20, 12.5, true, PDF_COLORS.GOLD);
+  text('MIE ELON MUSK', hx, PAGE_H - MARGIN - 20, 12.5, true, PDF_COLORS.GOLD);
   text(isSim ? 'LAPORAN TRANSAKSI [MODE SIMULASI]' : 'LAPORAN TRANSAKSI', hx, PAGE_H - MARGIN - 36, 11, true, PDF_COLORS.WHITE);
   text(`Periode: ${presetLabel} (${periodLabel}) | Diekspor: ${exportedBy} | ${formatWibNow()}`, hx, PAGE_H - MARGIN - 51, 7.8, false, '0.8 0.84 0.88');
 
@@ -635,7 +635,7 @@ export function buildTransaksiPdfBytes({
   const pageIds = pages.map((pageCmds, idx) => {
     const footer = [
       `${PDF_COLORS.BORDER} RG 0.6 w ${MARGIN} 32 m ${PAGE_W - MARGIN} 32 l S`,
-      `BT /F1 7.5 Tf ${PDF_COLORS.MUTED} rg ${MARGIN} 19 Td (${sanitizePdfText('Mie Elon Musk Omnichannel POS - Laporan Transaksi Resmi')}) Tj ET`,
+      `BT /F1 7.5 Tf ${PDF_COLORS.MUTED} rg ${MARGIN} 19 Td (${sanitizePdfText('Mie Elon Musk - Laporan Transaksi Resmi')}) Tj ET`,
       `BT /F1 7.5 Tf ${PDF_COLORS.MUTED} rg ${PAGE_W - MARGIN - 72} 19 Td (${sanitizePdfText(`Halaman ${idx + 1} dari ${totalPages}`)}) Tj ET`,
     ];
     const streamStr = [...pageCmds, ...footer].join('\n');

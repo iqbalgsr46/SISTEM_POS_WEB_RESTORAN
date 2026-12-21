@@ -168,7 +168,7 @@ function styleBanner(ws, colCount, wb, logoBuffer, { period, filters, meta, expo
     }
   }
   ws.mergeCells(1, 2, 1, colCount);
-  ws.getCell(1, 2).value = 'MIE ELON MUSK — OMNICHANNEL POS';
+  ws.getCell(1, 2).value = 'MIE ELON MUSK';
   ws.getCell(1, 2).font = { name: 'Calibri', size: 15, bold: true, color: { argb: COLORS.GOLD_BRAND } };
   ws.getCell(1, 2).alignment = { vertical: 'middle', horizontal: 'left' };
 
@@ -229,7 +229,7 @@ function addFooterRow(ws, rowIdx, colCount) {
   ws.getRow(rowIdx).height = 18;
   ws.mergeCells(rowIdx, 1, rowIdx, colCount);
   const c = ws.getCell(rowIdx, 1);
-  c.value = `Mie Elon Musk Omnichannel POS • Dicetak ${formatWibNow()} • Zona Waktu Asia/Jakarta (WIB)`;
+  c.value = `Mie Elon Musk • Dicetak ${formatWibNow()} • Zona Waktu Asia/Jakarta (WIB)`;
   c.font = { name: 'Calibri', size: 8.5, italic: true, color: { argb: COLORS.MUTED } };
   c.alignment = { vertical: 'middle', horizontal: 'right' };
 }
@@ -243,7 +243,7 @@ export async function buildTransaksiWorkbook({
   logoBuffer = null,
 }) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Mie Elon Musk Omnichannel POS';
+  wb.creator = 'Mie Elon Musk';
   wb.created = new Date();
 
   const k = data?.kpis || {};

@@ -54,7 +54,7 @@ export async function exportAnalyticsExcel({
   rows = [],
 }) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Mie Elon Musk Omnichannel POS';
+  wb.creator = 'Mie Elon Musk';
   wb.created = new Date();
 
   const sheetName = String(tabTitle || 'Laporan').slice(0, 31).replace(/[\\/*?:[\]]/g, '');
@@ -66,7 +66,7 @@ export async function exportAnalyticsExcel({
   const colCount = Math.max(2, columns.length);
   ws.mergeCells(1, 1, 1, colCount);
   const titleCell = ws.getCell(1, 1);
-  titleCell.value = 'MIE ELON MUSK — OMNICHANNEL POS';
+  titleCell.value = 'MIE ELON MUSK';
   titleCell.font = { bold: true, size: 14, color: { argb: 'FFFFC903' } };
   titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -291,7 +291,7 @@ export function exportAnalyticsPdf({
 
   // Page 1 Header Banner
   drawRect(marginX, y - 28, contentW, 38, '0.04 0.06 0.10');
-  drawText('MIE ELON MUSK - OMNICHANNEL POS', marginX + 12, y - 6, 12, true, '1 0.79 0.01');
+  drawText('MIE ELON MUSK', marginX + 12, y - 6, 12, true, '1 0.79 0.01');
   drawText(`${tabTitle}  |  Periode: ${period?.start || '-'} s/d ${period?.end || '-'} (WIB)`, marginX + 12, y - 21, 8.5, false, '0.9 0.92 0.96');
   y -= 44;
 
