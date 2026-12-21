@@ -5,10 +5,7 @@ import { Banknote, MapPin, Phone, QrCode, Store, User } from "lucide-react";
 import OrderingSubpageHeader from "./ordering-subpage-header";
 import OrderingQrisSimulationModal from "./ordering-qris-simulation-modal";
 import { useOrderingLanguage } from "@/lib/ordering-language";
-
-const IS_QRIS_SIMULATION_ENABLED =
-  process.env.NEXT_PUBLIC_QRIS_SIMULATION === "true" ||
-  process.env.NODE_ENV !== "production";
+import { IS_QRIS_SIMULATION_ENABLED } from "@/lib/qris-simulation";
 
 /**
  * Shared Step 3 (Data Pelanggan & Pembayaran) view for Takeaway and Dine-In flows.
@@ -30,6 +27,7 @@ export default function OrderingPaymentView({
   totalPayment,
   isSubmittingOrder,
   paymentError,
+  onClearPaymentError,
   onBack,
   onSubmitOrder,
 }) {
@@ -71,6 +69,7 @@ export default function OrderingPaymentView({
       return;
     }
     if (paymentMethod === "qris" && IS_QRIS_SIMULATION_ENABLED) {
+      onClearPaymentError?.();
       setQrisModalSession((s) => s + 1);
       setQrisModalOpen(true);
       return;
@@ -328,7 +327,9 @@ export default function OrderingPaymentView({
         error={paymentError}
         copy={p}
         onConfirmPaid={onSubmitOrder}
-        onClose={() => setQrisModalOpen(false)}
+        onClose={() => {
+          if (!isSubmittingOrder) setQrisModalOpen(false);
+        }}
       />
     </div>
   );

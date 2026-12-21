@@ -13,6 +13,7 @@ import OrderingQrisSimulationModal from "@/components/ordering-qris-simulation-m
 import PosLiveClock from "@/components/pos/pos-live-clock";
 import PosShiftModal from "@/components/pos/pos-shift-modal";
 import { formatDisplayMenuName, ORDERING_COPY } from "@/lib/ordering-language";
+import { IS_QRIS_SIMULATION_ENABLED } from "@/lib/qris-simulation";
 import styles from "./pos.module.css";
 import {
   Search,
@@ -36,9 +37,6 @@ import {
 } from "lucide-react";
 
 const DEFAULT_PLACEHOLDER = "/images/silver-mountain-placeholder.svg";
-const IS_QRIS_SIMULATION_ENABLED =
-  process.env.NEXT_PUBLIC_QRIS_SIMULATION === "true" ||
-  process.env.NODE_ENV !== "production";
 
 function isCashPaymentMethod(method) {
   const upper = String(method || "").toUpperCase();
@@ -358,6 +356,7 @@ export default function PosPage({ initialCart = [] } = {}) {
   // Cart & Catalog State
   const [categories, setCategories] = useState([]);
   const [cart, setCart] = useState(initialCart);
+  const submitOrderLockRef = useRef(false);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [dishes, setDishes] = useState([]);
   const [menuLoading, setMenuLoading] = useState(true);
@@ -892,10 +891,13 @@ export default function PosPage({ initialCart = [] } = {}) {
     setCashTendered(0);
     setCustomerName("");
     setTableNumber("");
+    setQrisModalError("");
     showToast("Keranjang dikosongkan");
   };
 
   const submitCashierOrder = async () => {
+    if (submitOrderLockRef.current || isSubmittingOrder) return;
+    submitOrderLockRef.current = true;
     const trimmedCustomerName = customerName.trim();
     setIsSubmittingOrder(true);
     setQrisModalError("");
@@ -975,6 +977,7 @@ export default function PosPage({ initialCart = [] } = {}) {
       if (qrisModalOpen) setQrisModalError(errMsg);
       showToast(errMsg);
     } finally {
+      submitOrderLockRef.current = false;
       setIsSubmittingOrder(false);
     }
   };
@@ -2278,7 +2281,10 @@ export default function PosPage({ initialCart = [] } = {}) {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setPaymentMethod("CASH")}
+                onClick={() => {
+                  setPaymentMethod("CASH");
+                  setQrisModalError("");
+                }}
                 className={`h-10 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors active:scale-[0.98] cursor-pointer ${
                   paymentMethod === "CASH"
                     ? "bg-[#FFD600] text-[#17181F] border-[#FFD600]"
@@ -2290,7 +2296,10 @@ export default function PosPage({ initialCart = [] } = {}) {
               </button>
               <button
                 type="button"
-                onClick={() => setPaymentMethod("QRIS")}
+                onClick={() => {
+                  setPaymentMethod("QRIS");
+                  setQrisModalError("");
+                }}
                 className={`h-10 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors active:scale-[0.98] cursor-pointer ${
                   paymentMethod === "QRIS"
                     ? "bg-[#FFD600] text-[#17181F] border-[#FFD600]"

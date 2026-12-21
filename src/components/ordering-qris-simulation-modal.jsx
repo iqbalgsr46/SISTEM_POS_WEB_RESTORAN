@@ -81,14 +81,15 @@ export default function OrderingQrisSimulationModal({
   const [qrVersion, setQrVersion] = useState(1);
 
   const isExpired = secondsLeft <= 0;
+  const showExpiredState = isExpired && !isSubmitting;
 
   useEffect(() => {
-    if (!open || isExpired) return;
+    if (!open || isExpired || isSubmitting) return;
     const timer = setInterval(() => {
       setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [open, isExpired]);
+  }, [open, isExpired, isSubmitting]);
 
   useEffect(() => {
     if (!open) return;
@@ -107,8 +108,19 @@ export default function OrderingQrisSimulationModal({
   if (!open) return null;
 
   const handleRegenerate = () => {
+    if (isSubmitting) return;
     setQrVersion((v) => v + 1);
     setSecondsLeft(QR_DURATION_SECONDS);
+  };
+
+  const handleConfirmPaid = () => {
+    if (isSubmitting || isExpired) return;
+    onConfirmPaid?.();
+  };
+
+  const handleExpireNow = () => {
+    if (isSubmitting || isExpired) return;
+    setSecondsLeft(0);
   };
 
   // True transparent ticket notch cutouts at the dashed tear line
@@ -193,7 +205,7 @@ export default function OrderingQrisSimulationModal({
 
               <svg
                 viewBox={`0 0 ${GRID_SIZE} ${GRID_SIZE}`}
-                className={`w-full h-full transition-opacity ${isExpired ? "opacity-15 blur-[1px]" : "opacity-100"}`}
+                className={`w-full h-full transition-opacity ${showExpiredState ? "opacity-15 blur-[1px]" : "opacity-100"}`}
                 aria-label={copy.qrisSimMockAria}
                 role="img"
               >
@@ -231,7 +243,7 @@ export default function OrderingQrisSimulationModal({
                 </text>
               </svg>
 
-              {isExpired && (
+              {showExpiredState && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
                   <span className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-2">
                     <Clock className="w-5 h-5" />
@@ -246,7 +258,7 @@ export default function OrderingQrisSimulationModal({
 
             {/* Minimal Countdown Row */}
             <div className="mt-4 h-5 flex items-center justify-center gap-1.5 text-[13px]">
-              {!isExpired && (
+              {!showExpiredState && (
                 <>
                   <Clock className="w-4 h-4 text-gray-800 stroke-[2]" />
                   <span className="text-gray-600 font-medium">{copy.qrisSimExpiresIn}</span>
@@ -279,11 +291,12 @@ export default function OrderingQrisSimulationModal({
 
         {/* Bottom Ticket Action Section */}
         <div className="bg-white px-5 pt-2 pb-5">
-          {isExpired ? (
+          {showExpiredState ? (
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={handleRegenerate}
-              className="w-full py-3.5 px-4 rounded-2xl bg-[#FFCC00] hover:bg-[#F2C200] text-black text-[14px] font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="w-full py-3.5 px-4 rounded-2xl bg-[#FFCC00] hover:bg-[#F2C200] disabled:bg-gray-200 disabled:text-gray-400 text-black text-[14px] font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               <RefreshCw className="w-4 h-4 stroke-[2.2]" />
               <span>{copy.qrisSimRegenerate}</span>
@@ -292,17 +305,17 @@ export default function OrderingQrisSimulationModal({
             <button
               type="button"
               disabled={isSubmitting}
-              onClick={onConfirmPaid}
+              onClick={handleConfirmPaid}
               className="w-full py-3.5 px-4 rounded-2xl bg-[#FFCC00] hover:bg-[#F2C200] disabled:bg-gray-200 disabled:text-gray-400 text-black text-[14px] font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-2xs"
             >
               <CheckCircle2 className="w-[18px] h-[18px] stroke-[2.2]" />
-              <span>{isSubmitting ? copy.processing : copy.qrisSimPaySuccess}</span>
+              <span>{isSubmitting ? (copy.processing || "Memproses...") : copy.qrisSimPaySuccess}</span>
             </button>
           )}
 
           {/* Clean Secondary Action Links */}
           <div className="mt-4 flex items-center justify-center">
-            {isExpired ? (
+            {showExpiredState ? (
               <button
                 type="button"
                 disabled={isSubmitting}
@@ -316,7 +329,7 @@ export default function OrderingQrisSimulationModal({
                 <button
                   type="button"
                   disabled={isSubmitting}
-                  onClick={() => setSecondsLeft(0)}
+                  onClick={handleExpireNow}
                   className="flex-1 text-center text-[12.5px] font-semibold text-gray-900 hover:text-black cursor-pointer py-1 disabled:opacity-50"
                 >
                   {copy.qrisSimExpireNow}

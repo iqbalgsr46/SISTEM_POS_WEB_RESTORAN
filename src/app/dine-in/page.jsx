@@ -164,6 +164,7 @@ function DineInContent() {
   const [menuRetry, setMenuRetry] = useState(0);
   useCatalogRefresh(setMenuRetry);
   const loadedMenuModeRef = useRef(null);
+  const submitOrderLockRef = useRef(false);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [paymentError, setPaymentError] = useState("");
   const [submittedOrder, setSubmittedOrder] = useState(null);
@@ -854,7 +855,7 @@ function DineInContent() {
 
   // Buka pelacakan hanya setelah backend berhasil menyimpan pesanan.
   const handleProceedPayment = async () => {
-    if (isSubmittingOrder) return;
+    if (submitOrderLockRef.current || isSubmittingOrder) return;
     if (selectedCartItems.length === 0) {
       setPaymentError(langCopy.payment.emptyCartError);
       return;
@@ -863,6 +864,7 @@ function DineInContent() {
       setPaymentError(langCopy.payment.nameRequiredError);
       return;
     }
+    submitOrderLockRef.current = true;
     setPaymentError("");
     setIsSubmittingOrder(true);
     try {
@@ -940,6 +942,7 @@ function DineInContent() {
       console.error("Payment error:", err);
       setPaymentError(err.message || "Pesanan belum dapat disimpan. Silakan coba kembali.");
     } finally {
+      submitOrderLockRef.current = false;
       setIsSubmittingOrder(false);
     }
   };
@@ -1967,13 +1970,19 @@ function DineInContent() {
             extraNotes={extraNotes}
             onChangeExtraNotes={setExtraNotes}
             paymentMethod={paymentMethod}
-            onChangePaymentMethod={setPaymentMethod}
+            onChangePaymentMethod={(method) => {
+              setPaymentMethod(method);
+              if (paymentError) setPaymentError("");
+            }}
             totalCartItems={selectedTotalItems}
             subtotal={selectedSubtotal}
             pb1Tax={selectedPb1Tax}
             totalPayment={selectedTotalPayment}
             isSubmittingOrder={isSubmittingOrder}
             paymentError={paymentError}
+            onClearPaymentError={() => {
+              if (paymentError) setPaymentError("");
+            }}
             onBack={() => {
               setPaymentError("");
               navigateView("checkout");
