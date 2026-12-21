@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
 import { useEffect, useRef, useState } from 'react';
-import { Archive, BarChart3, Bell, ChefHat, Grid, LayoutGrid, LogOut, Menu, Moon, Search, ShoppingBag, Store, Sun, Users, UtensilsCrossed, X } from 'lucide-react';
+import { Archive, BarChart3, ChefHat, Grid, LayoutGrid, LogOut, Menu, Moon, Search, ShoppingBag, Store, Sun, Users, UtensilsCrossed, X } from 'lucide-react';
 import { adminNavigation, isAdminRouteActive } from './admin-navigation.mjs';
 import { AdminLanguageProvider, useAdminLanguage } from './admin-language';
 import { AdminAutoTranslator } from './admin-auto-translate';
+import AdminNotificationsMenu from './admin-notifications-menu';
 
 const icons = { dashboard: LayoutGrid, orders: ShoppingBag, menu: UtensilsCrossed, tables: Grid, accounts: Users, reports: BarChart3, archive: Archive };
 const focusClass = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC903] focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950';
@@ -220,7 +221,7 @@ function AdminLayoutShellInner({ children, account }) {
             >
               {darkMode ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
             </button>
-            <Link href="/admin/accounts" title={s.accountApprovalTitle} aria-label={s.accountApprovalTitle} className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC903]"><Bell size={14} aria-hidden="true" /></Link>
+            <AdminNotificationsMenu accountKey={email || name} />
             {avatar('h-8 w-8 shrink-0')}
           </div>
         </header>
