@@ -19,7 +19,7 @@ export async function GET(request) {
     return NextResponse.redirect(new URL('/login?error=config', baseOrigin));
   }
 
-  const next = safeNextUrl(url.searchParams.get('next'), '/profile');
+  const next = safeNextUrl(url.searchParams.get('next'), '/takeaway');
   const state = randomBytes(32).toString('hex');
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');

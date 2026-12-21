@@ -146,7 +146,7 @@ export function verifyCustomerOAuthCookieValue(raw) {
     return {
       state: payload.state,
       verifier: payload.verifier,
-      next: typeof payload.next === 'string' ? payload.next : '/profile',
+      next: typeof payload.next === 'string' ? payload.next : '/takeaway',
     };
   } catch {
     return null;
@@ -155,7 +155,9 @@ export function verifyCustomerOAuthCookieValue(raw) {
 
 export function getCustomerOAuthRedirectUri(request) {
   const baseOrigin = new URL(process.env.NEXTAUTH_URL || request.url).origin;
-  return `${baseOrigin}/api/customer/google/callback`;
+  // Reuse the already-registered Google OAuth callback URI; [...nextauth] dispatches
+  // back to the isolated customer callback handler when elon_customer_oauth state matches.
+  return `${baseOrigin}/api/auth/callback/google`;
 }
 
 export function getCustomerBaseOrigin(request) {

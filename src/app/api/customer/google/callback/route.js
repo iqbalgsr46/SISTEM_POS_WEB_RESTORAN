@@ -101,7 +101,7 @@ export async function GET(request) {
       claims: { purpose: 'customer_auth' },
     });
 
-    const destination = new URL(safeNextUrl(saved.next, '/profile'), baseOrigin);
+    const destination = new URL(safeNextUrl(saved.next, '/takeaway'), baseOrigin);
     const response = redirectWithClearOAuth(destination);
     response.cookies.set(CUSTOMER_COOKIE_NAME, createCustomerCookieValue(customer), customerCookieOptions());
     return response;

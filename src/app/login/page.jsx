@@ -1,22 +1,68 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, History, Loader2, QrCode, Sparkles, Zap } from "lucide-react";
 import { CustomerAuthShell } from "@/components/auth/customer-auth-shell";
 import { useCustomerAuth } from "@/components/providers/customer-auth-provider";
 import { safeNextUrl } from "@/lib/safe-next-url";
+import { saveOrderingLanguage, useOrderingLanguage } from "@/lib/ordering-language";
 
-const ERROR_MESSAGES = {
-  cancelled: "Login Google dibatalkan. Kamu tetap bisa melanjutkan pemesanan tanpa login.",
-  invalid_state: "Sesi login Google sudah berakhir atau tidak valid. Silakan coba lagi.",
-  token_exchange: "Gagal memverifikasi login dengan Google. Pastikan redirect URI Google sudah sesuai.",
-  profile: "Gagal mengambil informasi profil dari Google. Silakan coba lagi.",
-  unverified_email: "Email pada akun Google ini belum terverifikasi.",
-  forbidden: "Akun ini tidak dapat digunakan sebagai akun pelanggan.",
-  config: "Konfigurasi Google Login belum lengkap. Hubungi pengelola website.",
-  server: "Terjadi gangguan pada layanan login. Silakan coba beberapa saat lagi.",
+const COPY = {
+  id: {
+    badge: "Akun Pelanggan",
+    back: "Kembali",
+    title: "Masuk Pelanggan",
+    subtitle: "Masuk cepat dengan Google untuk pengalaman pesan takeaway yang lebih praktis.",
+    perks: [
+      { key: "history", text: "Riwayat pesanan tersimpan otomatis" },
+      { key: "fast", text: "Checkout lebih cepat tanpa ketik ulang" },
+      { key: "promo", text: "Info promo & menu terbaru (opsional)" },
+    ],
+    googleBtn: "Lanjutkan dengan Google",
+    googleConnecting: "Menghubungkan ke Google...",
+    or: "atau",
+    guestBtn: "Pesan Takeaway Tanpa Login",
+    guestBtnNext: "Lanjutkan Tanpa Login",
+    dineInHint: "Untuk Dine-In, cukup scan barcode QR langsung di meja.",
+    errors: {
+      cancelled: "Login Google dibatalkan. Kamu tetap bisa memesan Takeaway tanpa login.",
+      invalid_state: "Sesi login Google berakhir atau tidak valid. Silakan coba lagi.",
+      token_exchange: "Gagal memverifikasi login dengan Google. Silakan coba lagi.",
+      profile: "Gagal mengambil profil dari Google. Silakan coba lagi.",
+      unverified_email: "Email pada akun Google ini belum terverifikasi.",
+      forbidden: "Akun ini tidak dapat digunakan sebagai akun pelanggan.",
+      config: "Konfigurasi Google Login belum lengkap. Hubungi pengelola outlet.",
+      server: "Terjadi gangguan pada layanan login. Silakan coba beberapa saat lagi.",
+    },
+  },
+  en: {
+    badge: "Customer Account",
+    back: "Back",
+    title: "Customer Sign In",
+    subtitle: "Sign in quickly with Google for a faster takeaway ordering experience.",
+    perks: [
+      { key: "history", text: "Automatic order history saved" },
+      { key: "fast", text: "Faster checkout without retyping details" },
+      { key: "promo", text: "Latest promos & menu updates (optional)" },
+    ],
+    googleBtn: "Continue with Google",
+    googleConnecting: "Connecting to Google...",
+    or: "or",
+    guestBtn: "Order Takeaway as Guest",
+    guestBtnNext: "Continue Without Signing In",
+    dineInHint: "For Dine-In, simply scan the QR code at your table.",
+    errors: {
+      cancelled: "Google sign-in was cancelled. You can still order Takeaway as a guest.",
+      invalid_state: "Google sign-in session expired or is invalid. Please try again.",
+      token_exchange: "Could not verify Google sign-in. Please try again.",
+      profile: "Could not retrieve your Google profile. Please try again.",
+      unverified_email: "Your Google account email is not verified.",
+      forbidden: "This account cannot be used as a customer account.",
+      config: "Google Login is not fully configured. Please contact the outlet.",
+      server: "Login service is temporarily unavailable. Please try again shortly.",
+    },
+  },
 };
 
 function GoogleIcon() {
@@ -30,25 +76,28 @@ function GoogleIcon() {
   );
 }
 
-export function CustomerGoogleAuthView({ mode = "login" }) {
+const PERK_ICONS = {
+  history: History,
+  fast: Zap,
+  promo: Sparkles,
+};
+
+export function CustomerGoogleAuthView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { customer, loading: authLoading } = useCustomerAuth();
+  const { lang } = useOrderingLanguage();
+  const t = COPY[lang] || COPY.id;
 
   const nextParam = searchParams.get("next");
   const errorCode = searchParams.get("error");
   const redirectTarget = safeNextUrl(nextParam, "/");
-  const oauthNext = safeNextUrl(nextParam, "/profile");
+  const oauthNext = safeNextUrl(nextParam, "/takeaway");
   const [starting, setStarting] = useState(false);
-
-  const isRegister = mode === "register";
-  const alternateHref = isRegister
-    ? nextParam ? `/login?next=${encodeURIComponent(redirectTarget)}` : "/login"
-    : nextParam ? `/register?next=${encodeURIComponent(redirectTarget)}` : "/register";
 
   useEffect(() => {
     if (!authLoading && customer) {
-      router.replace(safeNextUrl(nextParam, "/profile"));
+      router.replace(safeNextUrl(nextParam, "/takeaway"));
     }
   }, [authLoading, customer, nextParam, router]);
 
@@ -66,68 +115,73 @@ export function CustomerGoogleAuthView({ mode = "login" }) {
     router.push("/takeaway");
   };
 
-  const errorMessage = errorCode ? ERROR_MESSAGES[errorCode] || ERROR_MESSAGES.server : "";
+  const errorMessage = errorCode ? t.errors[errorCode] || t.errors.server : "";
 
   return (
     <CustomerAuthShell
-      title={isRegister ? "DAFTAR AKUN" : "MASUK AKUN"}
-      subtitle="Gunakan akun Google terverifikasi untuk menyimpan riwayat pesanan dan mempercepat checkout."
+      title={t.title}
+      subtitle={t.subtitle}
       backHref={nextParam ? redirectTarget : "/"}
+      backLabel={t.back}
+      badgeLabel={t.badge}
+      lang={lang}
+      onSelectLang={saveOrderingLanguage}
     >
       {errorMessage && (
         <div
           role="alert"
           className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      <div className="rounded-2xl bg-[#FAF7F2] border border-black/5 px-4 py-3 flex items-start gap-2.5">
-        <ShieldCheck className="w-4 h-4 text-[#527926] shrink-0 mt-0.5" />
-        <p className="text-xs leading-relaxed text-neutral-700">
-          Tanpa password dan tanpa kode OTP. Email diverifikasi langsung oleh Google agar data akun tetap valid.
-        </p>
-      </div>
+      {/* 3 Manfaat Singkat */}
+      <ul className="rounded-2xl bg-[#FAF7F2] border border-black/5 px-4 py-3.5 space-y-2.5">
+        {t.perks.map(({ key, text }) => {
+          const Icon = PERK_ICONS[key];
+          return (
+            <li key={key} className="flex items-center gap-2.5 text-xs font-medium text-neutral-800">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFD600]/30 text-[#161616]">
+                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+              <span>{text}</span>
+            </li>
+          );
+        })}
+      </ul>
 
+      {/* Tombol Utama: Google */}
       <button
         type="button"
         onClick={handleGoogleSignIn}
         disabled={starting || authLoading}
-        className="w-full h-11 px-4 rounded-full border border-neutral-200 bg-white hover:bg-neutral-50 hover:border-neutral-300 flex items-center justify-center gap-2.5 text-sm font-semibold text-neutral-800 shadow-xs transition active:scale-[0.98] disabled:opacity-60 disabled:cursor-wait cursor-pointer"
+        className="w-full h-11 px-4 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 hover:border-neutral-400 flex items-center justify-center gap-2.5 text-sm font-bold text-neutral-900 shadow-xs transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD600] disabled:opacity-60 disabled:cursor-wait cursor-pointer"
       >
         {starting ? <Loader2 className="w-4 h-4 animate-spin text-[#4285F4]" /> : <GoogleIcon />}
-        <span>{starting ? "Menghubungkan ke Google..." : "Lanjutkan dengan Google"}</span>
+        <span>{starting ? t.googleConnecting : t.googleBtn}</span>
       </button>
 
-      <div className="pt-1 space-y-3 text-center">
-        <p className="text-xs text-neutral-600">
-          {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
-          <Link
-            href={alternateHref}
-            className="font-semibold text-[#161616] underline decoration-[#F5A623] decoration-2 underline-offset-2 hover:text-black"
-          >
-            {isRegister ? "Masuk" : "Daftar sekarang"}
-          </Link>
-        </p>
-
+      {/* Pemisah & CTA Takeaway Tanpa Login */}
+      <div className="space-y-3 text-center">
         <div className="flex items-center gap-3">
           <div className="h-px flex-1 bg-neutral-200" />
-          <span className="text-[11px] font-medium text-neutral-400">atau</span>
+          <span className="text-[11px] font-medium text-neutral-400">{t.or}</span>
           <div className="h-px flex-1 bg-neutral-200" />
         </div>
 
         <button
           type="button"
           onClick={handleContinueWithoutLogin}
-          className="w-full h-10 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold transition active:scale-[0.98] cursor-pointer"
+          className="w-full h-10 rounded-full bg-[#161616] hover:bg-black text-[#FFD600] text-xs font-bold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD600] cursor-pointer"
         >
-          Lanjutkan tanpa login
+          {nextParam ? t.guestBtnNext : t.guestBtn}
         </button>
 
-        <p className="text-[11px] text-neutral-500 leading-relaxed">
-          Nomor WhatsApp bersifat opsional dan dapat disimpan kapan saja di halaman profil untuk pengisian otomatis saat checkout.
+        <p className="inline-flex items-center justify-center gap-1.5 text-[11px] text-neutral-500 leading-relaxed">
+          <QrCode className="w-3.5 h-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+          <span>{t.dineInHint}</span>
         </p>
       </div>
     </CustomerAuthShell>
@@ -137,7 +191,7 @@ export function CustomerGoogleAuthView({ mode = "login" }) {
 export default function CustomerLoginPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-[#FAF7F2]" />}>
-      <CustomerGoogleAuthView mode="login" />
+      <CustomerGoogleAuthView />
     </Suspense>
   );
 }

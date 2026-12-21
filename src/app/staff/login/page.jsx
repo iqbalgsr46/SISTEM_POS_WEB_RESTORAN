@@ -46,10 +46,12 @@ export default function LoginPage() {
     }
   }, []);
 
-  // Langsung arahkan ke halaman ruang kerja jika akun sudah disetujui (kecuali baru saja logout)
+  // Langsung arahkan ke halaman ruang kerja jika akun sudah disetujui (kecuali baru saja logout atau sedang ada error OAuth)
   useEffect(() => {
-    const isLoggedOut = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('logged_out');
-    if (!isLoggedOut && status === 'authenticated' && account?.status === 'approved') {
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const isLoggedOut = Boolean(params?.has('logged_out'));
+    const hasError = Boolean(params?.has('error'));
+    if (!isLoggedOut && !hasError && status === 'authenticated' && account?.status === 'approved') {
       router.replace(targetWorkspace);
     }
   }, [status, account?.status, targetWorkspace, router]);

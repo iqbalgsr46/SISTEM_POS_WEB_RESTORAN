@@ -1,22 +1,36 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useCustomerAuth } from "@/components/providers/customer-auth-provider";
 import {
-  isPushNotificationSupported,
   requestNotificationPermission,
   showLocalNotification,
   subscribeToPushNotifications,
 } from "@/lib/notifications";
 import { playReadyNotificationChime } from "@/lib/notification-sound";
 
-const STORAGE_KEY = "mie_elon_musk_order_notifications";
+const LEGACY_STORAGE_KEY = "mie_elon_musk_order_notifications";
+
+function getScopedStorageKey(customerId) {
+  return customerId
+    ? `${LEGACY_STORAGE_KEY}:user:${customerId}`
+    : `${LEGACY_STORAGE_KEY}:guest`;
+}
 
 export function useOrderNotifications() {
+  const { customer, loading: authLoading } = useCustomerAuth();
+  const storageKey = getScopedStorageKey(customer?.id ?? null);
+  const storageKeyRef = useRef(storageKey);
+
   const [notifications, setNotifications] = useState([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState("default");
   const [activeToast, setActiveToast] = useState(null);
   const toastTimerRef = useRef(null);
+
+  useEffect(() => {
+    storageKeyRef.current = storageKey;
+  }, [storageKey]);
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current) {
@@ -32,34 +46,33 @@ export function useOrderNotifications() {
     };
   }, []);
 
-  // Load saved notifications
+  // Load saved notifications strictly scoped to the active customer account (or guest)
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || authLoading) return;
 
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      // Remove legacy un-scoped shared key so old notifications never leak into new accounts
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      const saved = localStorage.getItem(storageKey);
       if (saved) {
-        setNotifications(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        setNotifications(Array.isArray(parsed) ? parsed : []);
+      } else {
+        setNotifications([]);
       }
     } catch (e) {
       console.warn("Gagal load notifikasi:", e);
+      setNotifications([]);
     }
+
+    // Clear any stale in-app toast when switching accounts
+    dismissToast();
 
     // Check notification permission
     if ("Notification" in window) {
       setPermissionStatus(Notification.permission);
     }
-  }, []);
-
-  // Save notifications to localStorage
-  const saveNotifications = useCallback((items) => {
-    setNotifications(items);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch (e) {
-      console.warn("Gagal simpan notifikasi:", e);
-    }
-  }, []);
+  }, [storageKey, authLoading, dismissToast]);
 
   // Tambah notifikasi baru
   const addNotification = useCallback(
@@ -79,11 +92,12 @@ export function useOrderNotifications() {
         url,
       };
 
+      const activeKey = storageKeyRef.current;
       setNotifications((prev) => {
         const updated = [newNotif, ...prev].slice(0, 20); // Simpan max 20
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        } catch (e) {}
+          localStorage.setItem(activeKey, JSON.stringify(updated));
+        } catch {}
         return updated;
       });
 
@@ -111,36 +125,35 @@ export function useOrderNotifications() {
   );
 
   // Tandai sudah dibaca
-  const markAsRead = useCallback(
-    (id) => {
-      setNotifications((prev) => {
-        const updated = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        } catch (e) {}
-        return updated;
-      });
-    },
-    []
-  );
-
-  // Tandai semua sudah dibaca
-  const markAllAsRead = useCallback(() => {
+  const markAsRead = useCallback((id) => {
+    const activeKey = storageKeyRef.current;
     setNotifications((prev) => {
-      const updated = prev.map((n) => ({ ...n, read: true }));
+      const updated = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch (e) {}
+        localStorage.setItem(activeKey, JSON.stringify(updated));
+      } catch {}
       return updated;
     });
   }, []);
 
-  // Hapus semua notifikasi
+  // Tandai semua sudah dibaca
+  const markAllAsRead = useCallback(() => {
+    const activeKey = storageKeyRef.current;
+    setNotifications((prev) => {
+      const updated = prev.map((n) => ({ ...n, read: true }));
+      try {
+        localStorage.setItem(activeKey, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  }, []);
+
+  // Hapus semua notifikasi milik akun aktif
   const clearAll = useCallback(() => {
     setNotifications([]);
     try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (e) {}
+      localStorage.removeItem(storageKeyRef.current);
+    } catch {}
   }, []);
 
   // Minta izin push notification
