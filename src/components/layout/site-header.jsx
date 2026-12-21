@@ -96,7 +96,7 @@ export function SiteHeader() {
           <div
             role="group"
             aria-label={h.langSwitchLabel}
-            className="inline-flex h-9 items-center rounded-full border border-black/15 bg-black/5 p-0.5 text-[11px] font-bold"
+            className="inline-flex h-9 items-center rounded-full border border-black/15 bg-white/90 p-0.5 text-[11px] font-bold shadow-sm"
           >
             {["id", "en"].map((code) => {
               const active = lang === code;
@@ -106,10 +106,10 @@ export function SiteHeader() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setLanguage(code)}
-                  className={`h-full rounded-full px-2.5 uppercase transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black ${
+                  className={`h-full rounded-full px-2.5 uppercase cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black ${
                     active
-                      ? "bg-neutral-900 text-elon-yellow shadow-sm"
-                      : "text-neutral-800 hover:text-black"
+                      ? "bg-neutral-900 text-[#FFC903]"
+                      : "text-neutral-900 hover:bg-black/5"
                   }`}
                 >
                   {code}
