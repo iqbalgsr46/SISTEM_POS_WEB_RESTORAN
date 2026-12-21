@@ -438,10 +438,9 @@ export default function PosPage({ initialCart = [] } = {}) {
   const [syncError, setSyncError] = useState("");
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState("");
-  const [orderFilter, setOrderFilter] = useState("all");
+  const [orderFilter, setOrderFilter] = useState("unprocessed");
   const [orderDateScope, setOrderDateScope] = useState("today"); // "today" | "all" | "custom"
   const [customOrderDate, setCustomOrderDate] = useState("");
-  const [orderSearch, setOrderSearch] = useState("");
   const [historySearch, setHistorySearch] = useState("");
   const [historyMethodFilter, setHistoryMethodFilter] = useState("all");
   const [historyStatusFilter, setHistoryStatusFilter] = useState("all");
@@ -733,10 +732,22 @@ export default function PosPage({ initialCart = [] } = {}) {
     prevOrdersCountRef.current = activeCustomerOrdersCount;
   }, [activeCustomerOrdersCount]);
 
+  const queueOrders = useMemo(() => {
+    const todayYmd = getJakartaTodayYmd();
+    return liveOrders.filter(
+      (o) =>
+        toJakartaYmd(o.createdAt) === todayYmd ||
+        o.status === "COOKING" ||
+        o.status === "READY"
+    );
+  }, [liveOrders]);
+
   const filteredLiveOrders = useMemo(() => {
-    const q = orderSearch.trim().toLowerCase();
-    return liveOrders.filter((o) => {
-      if (orderFilter === "active" && !(o.status === "COOKING" || o.status === "READY")) {
+    return queueOrders.filter((o) => {
+      if (
+        (orderFilter === "unprocessed" || orderFilter === "active") &&
+        !(o.status === "COOKING" || o.status === "READY")
+      ) {
         return false;
       }
       if (orderFilter === "unpaid") {
@@ -748,22 +759,9 @@ export default function PosPage({ initialCart = [] } = {}) {
       }
       if (orderFilter === "Dine-In" && !isDineInOrder(o)) return false;
       if (orderFilter === "Takeaway" && !isTakeawayOrder(o)) return false;
-
-      if (q) {
-        const hay = [
-          o.ticketNumber,
-          o.customerName,
-          o.tableNumber ? `meja ${o.tableNumber}` : "",
-          o.source,
-          ...(o.items || []).map((it) => it.name),
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       return true;
     });
-  }, [liveOrders, orderFilter, orderSearch]);
+  }, [queueOrders, orderFilter]);
 
   const filteredHistoryOrders = useMemo(() => {
     const q = historySearch.trim().toLowerCase();
@@ -1590,92 +1588,50 @@ export default function PosPage({ initialCart = [] } = {}) {
               </div>
             </header>
 
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { id: "all", label: `Semua (${liveOrders.length})` },
-                  { id: "active", label: `Sedang Proses (${activeCustomerOrdersCount})` },
-                  { id: "unpaid", label: `Tunai Belum Bayar (${unpaidCount})` },
-                  {
-                    id: "Dine-In",
-                    label: `Dine-In (${liveOrders.filter(isDineInOrder).length})`,
-                  },
-                  {
-                    id: "Takeaway",
-                    label: `Takeaway (${liveOrders.filter(isTakeawayOrder).length})`,
-                  },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setOrderFilter(f.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                      orderFilter === f.id
-                        ? "bg-[#FFD600] text-[#17181F]"
-                        : "bg-[#21212F] text-[#A1A1B0] border border-[#30313D] hover:bg-[#292A35] hover:text-[#F8F9FC]"
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex-1 min-w-[200px]">
-                  <Search className="w-3.5 h-3.5 text-[#A1A1B0] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={orderSearch}
-                    onChange={(e) => setOrderSearch(e.target.value)}
-                    placeholder="Cari tiket / nama / meja..."
-                    className="w-full h-9 bg-[#21212F] text-xs text-[#F8F9FC] placeholder-[#A1A1B0] pl-8 pr-7 rounded-xl border border-[#30313D] focus:border-[#FFD600]/80 focus:outline-none focus-visible:outline-none"
-                  />
-                  {orderSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setOrderSearch("")}
-                      aria-label="Hapus pencarian pesanan"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[#A1A1B0] hover:text-[#F8F9FC] cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                <select
-                  aria-label="Rentang tanggal pesanan"
-                  value={orderDateScope}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    setOrderDateScope(next);
-                    if (next === "custom" && !customOrderDate) {
-                      setCustomOrderDate(getJakartaTodayYmd());
-                    }
-                  }}
-                  className="h-9 pl-3 pr-7 rounded-xl bg-[#21212F] border border-[#30313D] text-xs font-medium text-[#F8F9FC] focus:border-[#FFD600]/80 focus:outline-none focus-visible:outline-none cursor-pointer"
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                {
+                  id: "unprocessed",
+                  label: `Belum Diproses (${queueOrders.filter((o) => o.status === "COOKING" || o.status === "READY").length})`,
+                },
+                { id: "all", label: `Semua (${queueOrders.length})` },
+                {
+                  id: "unpaid",
+                  label: `Tunai Belum Bayar (${queueOrders.filter((o) => isCashPaymentMethod(o.paymentMethod) && String(o.paymentStatus || "").toUpperCase() !== "PAID" && o.status !== "CANCELLED").length})`,
+                },
+                {
+                  id: "Dine-In",
+                  label: `Dine-In (${queueOrders.filter(isDineInOrder).length})`,
+                },
+                {
+                  id: "Takeaway",
+                  label: `Takeaway (${queueOrders.filter(isTakeawayOrder).length})`,
+                },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setOrderFilter(f.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    orderFilter === f.id
+                      ? "bg-[#FFD600] text-[#17181F]"
+                      : "bg-[#21212F] text-[#A1A1B0] border border-[#30313D] hover:bg-[#292A35] hover:text-[#F8F9FC]"
+                  }`}
                 >
-                  <option value="today">Hari Ini</option>
-                  <option value="all">Semua Tanggal</option>
-                  <option value="custom">Pilih Tanggal</option>
-                </select>
-
-                {orderDateScope === "custom" && (
-                  <input
-                    type="date"
-                    aria-label="Tanggal pesanan"
-                    value={customOrderDate}
-                    onChange={(e) => setCustomOrderDate(e.target.value)}
-                    className="h-9 px-2.5 rounded-xl bg-[#21212F] border border-[#30313D] text-xs text-[#F8F9FC] focus:border-[#FFD600]/80 focus:outline-none focus-visible:outline-none"
-                  />
-                )}
-              </div>
+                  {f.label}
+                </button>
+              ))}
             </div>
 
             <div className="space-y-3 pb-8">
               {filteredLiveOrders.length === 0 ? (
                 <div className="bg-[#21212F] rounded-2xl border border-[#30313D] p-12 text-center text-[#A1A1B0] space-y-2">
                   <UtensilsCrossed className="w-8 h-8 mx-auto text-[#A1A1B0]/70" />
-                  <p className="text-xs font-medium">Tidak ada pesanan pada filter ini.</p>
+                  <p className="text-xs font-medium">
+                    {orderFilter === "unprocessed"
+                      ? "Semua pesanan sudah diproses."
+                      : "Tidak ada pesanan pada filter ini."}
+                  </p>
                 </div>
               ) : (
                 filteredLiveOrders.map((order) => {
