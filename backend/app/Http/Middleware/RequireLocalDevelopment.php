@@ -10,8 +10,14 @@ class RequireLocalDevelopment
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Replace this guard with authenticated staff policies in the login phase.
-        abort_unless(app()->environment('local', 'testing'), 503, 'Akses operasional menunggu integrasi autentikasi staf.');
+        if (! app()->environment('local', 'testing')) {
+            $secret = config('staff.secret');
+            abort_unless(
+                is_string($secret) && strlen($secret) >= 32,
+                503,
+                'Akses operasional menunggu integrasi autentikasi staf.'
+            );
+        }
 
         return $next($request);
     }

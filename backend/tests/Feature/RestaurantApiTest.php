@@ -262,8 +262,13 @@ class RestaurantApiTest extends TestCase
     public function test_operational_api_is_disabled_in_production_until_staff_auth_is_ready(): void
     {
         $this->app->instance('env', 'production');
+        config(['staff.secret' => '']);
         $this->getJson('/api/orders')->assertServiceUnavailable();
         $this->postJson('/api/orders', $this->payload())->assertServiceUnavailable();
         $this->assertSame(0, Order::count());
+
+        config(['staff.secret' => str_repeat('s', 64)]);
+        $this->getJson('/api/orders')->assertUnauthorized();
+        $this->getJson('/api/menu')->assertOk();
     }
 }

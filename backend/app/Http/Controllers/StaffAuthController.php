@@ -232,8 +232,15 @@ class StaffAuthController extends Controller
             abort_unless($actor && $actor->status === 'approved' && $actor->role === 'admin', 403);
             $account = $accounts->firstWhere('id', $data['id']);
             abort_unless($account, 404);
+            $bootstrapAdmins = config('staff.bootstrap_admins', ['ikbalgsr46@gmail.com']);
+            $targetEmail = strtolower(trim((string) $account->email));
             $removing = $archive || $data['status'] !== 'approved' || ($data['role'] ?? null) !== 'admin';
             abort_if($account->id === $actor->id && $removing, 409, 'Tidak dapat mencabut akses atau menurunkan peran akun sendiri.');
+            abort_if(
+                $targetEmail !== '' && in_array($targetEmail, $bootstrapAdmins, true) && $account->id !== $actor->id && $removing,
+                403,
+                'Akun Super Admin utama tidak dapat dinonaktifkan atau diturunkan perannya.'
+            );
             abort_if(
                 $account->status === 'approved' && $account->role === 'admin' && $removing
                     && $accounts->where('status', 'approved')->where('role', 'admin')->count() <= 1,
@@ -282,9 +289,10 @@ class StaffAuthController extends Controller
         ]);
         abort_unless($request->input('email_verified') === true, 422);
         $account = DB::transaction(function () use ($data) {
+            $normalizedEmail = strtolower(trim((string) $data['email']));
             $existing = StaffAccount::withTrashed()->where('google_sub', $data['sub'])->lockForUpdate()->first();
-            $bootstrapAdmins = ['ikbalgsr46@gmail.com', 'msopianm12@gmail.com'];
-            $isBootstrap = in_array($data['email'], $bootstrapAdmins, true);
+            $bootstrapAdmins = config('staff.bootstrap_admins', ['ikbalgsr46@gmail.com']);
+            $isBootstrap = in_array($normalizedEmail, $bootstrapAdmins, true);
             if ($existing) {
                 if ($existing->trashed()) {
                     return $existing;
@@ -295,11 +303,11 @@ class StaffAuthController extends Controller
 
                 return $existing;
             }
-            abort_if(StaffAccount::withTrashed()->where('email', $data['email'])->exists(), 409, 'Email already linked.');
+            abort_if(StaffAccount::withTrashed()->whereRaw('LOWER(email) = ?', [$normalizedEmail])->exists(), 409, 'Email already linked.');
 
             return StaffAccount::create([
                 'google_sub' => $data['sub'],
-                'email' => $data['email'],
+                'email' => $normalizedEmail,
                 'auth_provider' => 'google',
                 'name' => $data['name'],
                 'status' => $isBootstrap ? 'approved' : 'pending',
