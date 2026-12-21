@@ -3,10 +3,11 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from './auth-options';
 import { staffBackend } from './staff-backend';
 import { getCustomerSessionFromCookies } from './customer-session';
+import { isAllowedOrigin } from './origin';
 export async function proxyToBackend(request, resource) {
  const url = new URL(request.url);
  const mutation = !['GET','HEAD'].includes(request.method);
- if (mutation && request.headers.get('origin') !== new URL(process.env.NEXTAUTH_URL || url.origin).origin)
+ if (mutation && !isAllowedOrigin(request))
   return NextResponse.json({message:'Origin rejected'}, {status:403});
  try {
    const session = await getServerSession(authOptions);

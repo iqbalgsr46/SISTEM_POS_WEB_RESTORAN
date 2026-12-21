@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { canAccess } from '@/lib/staff-auth-core.mjs';
+import { isAllowedOrigin } from '@/lib/origin';
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -9,10 +10,8 @@ import crypto from 'node:crypto';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
-  const url = new URL(request.url);
   const origin = request.headers.get('origin');
-  const expectedOrigin = new URL(process.env.NEXTAUTH_URL || url.origin).origin;
-  if (origin && origin !== expectedOrigin) {
+  if (origin && !isAllowedOrigin(request)) {
     return NextResponse.json({ message: 'Origin rejected' }, { status: 403 });
   }
 
