@@ -497,7 +497,7 @@ export function HeroSection() {
           </h1>
         </div>
 
-        {/* LAYER 2 (DEPAN): FOTO PIRING MIE GACOAN - BERDIRI PROPORSIONAL TANPA MENUTUPI TEKS BRAND */}
+        {/* LAYER 2 (DEPAN): FOTO PIRING MIE ELON MUSK - BERDIRI PROPORSIONAL TANPA MENUTUPI TEKS BRAND */}
         <div className="relative w-full max-w-sm min-[400px]:max-w-md sm:max-w-[390px] md:max-w-[420px] lg:max-w-[450px] aspect-square -mt-[28px] min-[375px]:-mt-[36px] min-[410px]:-mt-[42px] sm:-mt-[50px] md:-mt-[58px] lg:-mt-[64px] z-20 flex items-center justify-center">
           
           {/* Bayangan Halus Realistis di Bawah Piring */}
@@ -506,11 +506,11 @@ export function HeroSection() {
             aria-hidden="true"
           />
 
-          {/* Gambar Piring Mie Gacoan Naik Menutupi Sebagian Teks Menu (Proporsional di Layar Laptop & Mobile) */}
+          {/* Gambar Piring Mie Elon Musk Naik Menutupi Sebagian Teks Menu (Proporsional di Layar Laptop & Mobile) */}
           <div className="relative w-full h-full flex items-center justify-center scale-105 min-[400px]:scale-110 sm:scale-105 md:scale-105 lg:scale-105 hover:scale-[1.08] transition-transform duration-500">
             <Image
-              src="/images/gacoan-hero.png"
-              alt="Mie Gacoan Cikarang Komplit dengan Pangsit Goreng Mekar"
+              src="/images/menu/full-stack.png"
+              alt="Mie Elon Musk Full Stack - Mie Komplit Spesial Cikarang"
               fill
               priority
               quality={100}

@@ -57,8 +57,8 @@ export function SiteHeader() {
     <header
       className={`sticky top-0 z-50 w-full transition-colors duration-200 select-none ${
         isScrolled
-          ? "bg-gacoan-yellow/95 backdrop-blur-md shadow-sm py-3.5"
-          : "bg-gacoan-yellow py-4 sm:py-5"
+          ? "bg-elon-yellow/95 backdrop-blur-md shadow-sm py-3.5"
+          : "bg-elon-yellow py-4 sm:py-5"
       }`}
     >
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between">
@@ -68,12 +68,12 @@ export function SiteHeader() {
           className="flex items-center gap-2 group focus:outline-none"
           aria-label="Mie Elon Musk Cikarang - Beranda"
         >
-          {/* Logo MIE Hitam Transparan Asli */}
+          {/* Logo MIE Hitam Transparan */}
           <Image
             src="/images/logo-mie-black.png"
-            alt="Logo Mie Gacoan"
-            width={760}
-            height={684}
+            alt="Logo Mie Elon Musk"
+            width={912}
+            height={896}
             className="h-7 sm:h-8 w-auto object-contain transition-transform group-hover:scale-105"
             priority
           />
@@ -110,7 +110,7 @@ export function SiteHeader() {
             id="header-navigation"
             aria-label="Navigasi utama"
             aria-hidden={!open}
-            className={`absolute right-0 top-full mt-3 w-[290px] max-w-[calc(100vw-32px)] origin-top-right rounded-2xl bg-gacoan-yellow p-3 text-neutral-800 shadow-[0_16px_48px_rgba(0,0,0,0.14)] transition-[opacity,transform,visibility] duration-300 ease-out motion-reduce:transition-none ${open ? "visible scale-100 translate-y-0 opacity-100" : "invisible scale-95 -translate-y-2 opacity-0 pointer-events-none"}`}
+            className={`absolute right-0 top-full mt-3 w-[290px] max-w-[calc(100vw-32px)] origin-top-right rounded-2xl bg-elon-yellow p-3 text-neutral-800 shadow-[0_16px_48px_rgba(0,0,0,0.14)] transition-[opacity,transform,visibility] duration-300 ease-out motion-reduce:transition-none ${open ? "visible scale-100 translate-y-0 opacity-100" : "invisible scale-95 -translate-y-2 opacity-0 pointer-events-none"}`}
           >
             <p className="px-3 pt-2 pb-2 text-xs font-medium text-neutral-700">MENU</p>
 
@@ -122,7 +122,7 @@ export function SiteHeader() {
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-black/5 focus-visible:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 transition-colors"
                 >
-                  <span className="w-9 h-9 rounded-full bg-neutral-900 text-gacoan-yellow flex items-center justify-center text-xs font-black shrink-0 overflow-hidden">
+                  <span className="w-9 h-9 rounded-full bg-neutral-900 text-elon-yellow flex items-center justify-center text-xs font-black shrink-0 overflow-hidden">
                     {customer.avatarUrl && !avatarFailed ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img

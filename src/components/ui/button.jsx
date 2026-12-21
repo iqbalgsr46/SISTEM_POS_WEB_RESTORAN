@@ -8,21 +8,21 @@ export const Button = React.forwardRef(
 
     const variants = {
       primary:
-        "bg-gacoan-black text-white hover:bg-neutral-800 shadow-pop hover:shadow-pop-hover hover:translate-x-[2px] hover:translate-y-[2px]",
+        "bg-elon-black text-white hover:bg-neutral-800 shadow-pop hover:shadow-pop-hover hover:translate-x-[2px] hover:translate-y-[2px]",
       yellow:
-        "bg-gacoan-yellow text-gacoan-black border-2 border-gacoan-black hover:bg-gacoan-yellow-light shadow-pop hover:shadow-pop-hover hover:translate-x-[2px] hover:translate-y-[2px]",
+        "bg-elon-yellow text-elon-black border-2 border-elon-black hover:bg-elon-yellow-light shadow-pop hover:shadow-pop-hover hover:translate-x-[2px] hover:translate-y-[2px]",
       red:
-        "bg-gacoan-red text-white hover:bg-gacoan-red-dark shadow-pop hover:shadow-pop-hover hover:translate-x-[2px] hover:translate-y-[2px]",
+        "bg-elon-red text-white hover:bg-elon-red-dark shadow-pop hover:shadow-pop-hover hover:translate-x-[2px] hover:translate-y-[2px]",
       orange:
-        "bg-gacoan-orange text-white hover:bg-orange-700 shadow-pop hover:shadow-pop-hover hover:translate-x-[2px] hover:translate-y-[2px]",
+        "bg-elon-orange text-white hover:bg-orange-700 shadow-pop hover:shadow-pop-hover hover:translate-x-[2px] hover:translate-y-[2px]",
       pill:
-        "rounded-full border-2 border-gacoan-black bg-white text-gacoan-black hover:bg-gacoan-black hover:text-white font-black",
+        "rounded-full border-2 border-elon-black bg-white text-elon-black hover:bg-elon-black hover:text-white font-black",
       pillDark:
-        "rounded-full bg-gacoan-black text-white border-2 border-gacoan-black hover:bg-transparent hover:text-gacoan-black font-black",
+        "rounded-full bg-elon-black text-white border-2 border-elon-black hover:bg-transparent hover:text-elon-black font-black",
       outline:
-        "border-2 border-gacoan-black text-gacoan-black bg-transparent hover:bg-gacoan-black hover:text-white",
+        "border-2 border-elon-black text-elon-black bg-transparent hover:bg-elon-black hover:text-white",
       ghost:
-        "bg-transparent text-gacoan-black hover:bg-black/10",
+        "bg-transparent text-elon-black hover:bg-black/10",
     };
 
     const sizes = {

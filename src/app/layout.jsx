@@ -30,16 +30,16 @@ export const viewport = {
 export const metadata = {
   title: "Mie Elon Musk Cikarang - Sensasi Pedas No. 1 di Cikarang",
   description:
-    "Website resmi redesign Mie Gacoan Cikarang (Jababeka & Lippo Cikarang). Cek daftar menu mie pedas level 0-8, dimsum krispi lumer, es segar khas gacoan, dan info outlet resmi.",
+    "Website resmi Mie Elon Musk Cikarang (Jababeka & Lippo Cikarang). Cek daftar menu mie pedas level 0-8, snack krispi lumer, minuman segar khas Mie Elon Musk, dan info outlet resmi.",
   keywords: [
-    "Mie Gacoan Cikarang",
-    "Mie Gacoan Jababeka",
-    "Mie Gacoan Lippo Cikarang",
-    "Menu Mie Gacoan",
-    "Gacoan Level Pedas",
-    "Dimsum Udang Keju Cikarang",
+    "Mie Elon Musk Cikarang",
+    "Mie Elon Musk Jababeka",
+    "Mie Elon Musk Lippo Cikarang",
+    "Menu Mie Elon Musk",
+    "Mie Elon Musk Level Pedas",
+    "Fusion Cheese Bites Cikarang",
   ],
-  authors: [{ name: "Mie Gacoan Cikarang Team" }],
+  authors: [{ name: "Mie Elon Musk Cikarang Team" }],
 };
 
 import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provider";
@@ -49,7 +49,7 @@ import { CustomerAuthProvider } from "@/components/providers/customer-auth-provi
 export default function RootLayout({ children }) {
   return (
     <html lang="id" className={`${outfit.variable} ${fredoka.variable} ${inter.variable}`}>
-      <body className="font-sans antialiased text-gacoan-black selection:bg-gacoan-black selection:text-gacoan-yellow">
+      <body className="font-sans antialiased text-elon-black selection:bg-elon-black selection:text-elon-yellow">
         <AuthProvider>
           <CustomerAuthProvider>
             <SmoothScrollProvider>

@@ -127,7 +127,7 @@ export default function KiosLobbyPage() {
       name: customizingItem.name,
       price: customizingItem.price,
       qty: 1,
-      image: customizingItem.image || "/images/card-gacoan-nobg.png",
+      image: customizingItem.image || "/images/menu/full-stack.png",
       level: customizingItem.canCustomLevel !== false ? customLevel : null,
       variant: customVariant,
       notes: "",
@@ -239,7 +239,7 @@ export default function KiosLobbyPage() {
             {/* Hero Graphic */}
             <div className="relative w-72 h-72 md:w-80 md:h-80 z-10 my-4 animate-bounce duration-1000">
               <Image
-                src="/images/hero-gacoan-composite.png"
+                src="/images/menu/full-stack.png"
                 alt="Mie Elon Musk Hero"
                 fill
                 className="object-contain drop-shadow-2xl"
@@ -453,7 +453,7 @@ export default function KiosLobbyPage() {
                   >
                     <div className="w-full h-24 relative mb-2 flex items-center justify-center">
                       <Image
-                        src={item.image || "/images/card-gacoan-nobg.png"}
+                        src={item.image || "/images/menu/full-stack.png"}
                         alt={item.name}
                         width={95}
                         height={95}
@@ -529,7 +529,7 @@ export default function KiosLobbyPage() {
               <div className="text-center my-4">
                 <div className="w-28 h-28 relative mx-auto mb-2">
                   <Image
-                    src={customizingItem.image || "/images/card-gacoan-nobg.png"}
+                    src={customizingItem.image || "/images/menu/full-stack.png"}
                     alt={customizingItem.name}
                     fill
                     className="object-contain"

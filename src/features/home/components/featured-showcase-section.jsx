@@ -16,14 +16,14 @@ export function FeaturedShowcaseSection({ onOpenOrder }) {
           
           {/* KONTAINER KHUSUS JUDUL & DOODLE MERAH MELEDAK (PERSIS REFERENSI media_1790479134334.png) */}
           <div className="relative w-full flex items-center justify-center isolate pt-2 sm:pt-4 md:pt-6 pb-2 sm:pb-3">
-            {/* ILUSTRASI DOODLE MERAH MIE GACOAN MELEDAK DI BELAKANG TEKS (CLONING KONSEP BURGER DENGAN TEMA MIE GACOAN) */}
+            {/* ILUSTRASI DOODLE MERAH MIE ELON MUSK DI BELAKANG TEKS */}
             <div
               className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[46%] w-[160px] min-[360px]:w-[185px] min-[400px]:w-[215px] sm:w-[200px] md:w-[220px] lg:w-[240px] pointer-events-none z-0 flex items-center justify-center select-none"
               aria-hidden="true"
             >
               <Image
                 src="/images/doodle-noodle-lift.png"
-                alt="Doodle Mie Gacoan Diangkat Sumpit"
+                alt="Doodle Mie Elon Musk Diangkat Sumpit"
                 width={616}
                 height={980}
                 className="w-full h-auto object-contain opacity-35 select-none"

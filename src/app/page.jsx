@@ -23,7 +23,7 @@ export default function HomePage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col bg-gacoan-yellow relative scrollbar-yellow">
+    <main className="min-h-screen flex flex-col bg-elon-yellow relative scrollbar-yellow">
       {/* 1. Header / Navbar Sticky Sesuai Referensi CRISPR */}
       <SiteHeader />
 
@@ -36,13 +36,13 @@ export default function HomePage() {
       {/* 3. Area Bodi & Footer */}
       <div className="relative w-full flex flex-col">
 
-        {/* 3.1 Running Marquee Ticker 1 (BITE INTO HAPPINESS) Miring & Bergambar Mie Gacoan */}
+        {/* 3.1 Running Marquee Ticker 1 (BITE INTO HAPPINESS) Miring & Bergambar Mie Elon Musk */}
         <div className="relative z-20 -mt-6 min-[400px]:-mt-8 sm:-mt-10 md:-mt-12 lg:-mt-14 mb-2 sm:mb-4">
           <MarqueeBanner
             items={biteIntoHappinessItems}
             speed="normal"
             tilt={true}
-            imageSrc="/images/gacoan-hero.png"
+            imageSrc="/images/menu/full-stack.png"
           />
         </div>
 
@@ -64,7 +64,7 @@ export default function HomePage() {
             speed="slow"
             tilt={true}
             tiltReverse={true}
-            imageSrc="/images/gacoan-hero.png"
+            imageSrc="/images/menu/full-stack.png"
             className="bg-neutral-950"
           />
         </div>
@@ -82,7 +82,7 @@ export default function HomePage() {
 
       {/* 4. Sub-footer Copyright Sesuai Referensi CRISPR */}
       <div className="relative z-10 w-[340px] sm:w-[540px] md:w-[720px] lg:w-[860px] mx-auto py-4 px-3 text-xs font-bold text-black flex items-center justify-start select-none">
-        <p>© 2026 PT Pesta Pora Abadi (Mie Elon Musk Cikarang). All rights reserved.</p>
+        <p>© 2026 Mie Elon Musk Cikarang. All rights reserved.</p>
       </div>
 
       </div>

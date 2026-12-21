@@ -16,16 +16,16 @@ export function OutletLocationSection() {
   return (
     <section
       id="outlets"
-      className="relative w-full bg-gacoan-yellow bg-doodle-pattern py-16 sm:py-24 border-b-2 border-gacoan-black"
+      className="relative w-full bg-elon-yellow bg-doodle-pattern py-16 sm:py-24 border-b-2 border-elon-black"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <span className="inline-block px-3.5 py-1 rounded-full bg-gacoan-black text-gacoan-yellow text-xs font-black uppercase tracking-widest mb-3">
+          <span className="inline-block px-3.5 py-1 rounded-full bg-elon-black text-elon-yellow text-xs font-black uppercase tracking-widest mb-3">
             LOKASI KUNJUNGAN DINE-IN
           </span>
-          <h2 className="font-display font-black text-3xl sm:text-5xl md:text-6xl uppercase tracking-tighter text-gacoan-black leading-[0.95] select-none">
+          <h2 className="font-display font-black text-3xl sm:text-5xl md:text-6xl uppercase tracking-tighter text-elon-black leading-[0.95] select-none">
             OUTLET RESMI <br />
-            <span className="text-gacoan-red">ELON MUSK CIKARANG</span>
+            <span className="text-elon-red">ELON MUSK CIKARANG</span>
           </h2>
           <p className="mt-3 text-sm sm:text-base font-extrabold text-neutral-800">
             Temukan outlet Mie Elon Musk terdekat di area Cikarang untuk pengalaman makan di tempat yang asyik bersama sahabat dan keluarga.
@@ -37,11 +37,11 @@ export function OutletLocationSection() {
           {restaurantInfo.outlets.map((outlet) => (
             <div
               key={outlet.id}
-              className="bg-white rounded-3xl border-4 border-gacoan-black shadow-pop-lg p-6 sm:p-8 flex flex-col justify-between hover:-translate-y-1.5 transition-all duration-300"
+              className="bg-white rounded-3xl border-4 border-elon-black shadow-pop-lg p-6 sm:p-8 flex flex-col justify-between hover:-translate-y-1.5 transition-all duration-300"
             >
               <div>
                 <div className="flex items-center justify-between gap-3 mb-4">
-                  <span className="px-3 py-1 bg-gacoan-red text-white text-xs font-black uppercase tracking-wider rounded-full shadow-sm">
+                  <span className="px-3 py-1 bg-elon-red text-white text-xs font-black uppercase tracking-wider rounded-full shadow-sm">
                     {outlet.badge}
                   </span>
                   <span className="text-xs font-extrabold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full flex items-center gap-1">
@@ -50,13 +50,13 @@ export function OutletLocationSection() {
                   </span>
                 </div>
 
-                <h3 className="font-display font-black text-2xl uppercase tracking-tight text-gacoan-black mb-3">
+                <h3 className="font-display font-black text-2xl uppercase tracking-tight text-elon-black mb-3">
                   {outlet.name}
                 </h3>
 
                 <div className="flex flex-col gap-2.5 text-xs sm:text-sm font-bold text-neutral-700 mb-6">
                   <div className="flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 text-gacoan-red flex-shrink-0 mt-0.5" />
+                    <MapPin className="w-4 h-4 text-elon-red flex-shrink-0 mt-0.5" />
                     <span>{outlet.address}</span>
                   </div>
 
@@ -84,7 +84,7 @@ export function OutletLocationSection() {
                           key={i}
                           className="flex items-center gap-2 text-[11px] font-extrabold text-neutral-800 bg-neutral-50 p-2 rounded-xl border border-neutral-200"
                         >
-                          <Icon className="w-3.5 h-3.5 text-gacoan-red flex-shrink-0" />
+                          <Icon className="w-3.5 h-3.5 text-elon-red flex-shrink-0" />
                           <span>{fac.text}</span>
                         </div>
                       );

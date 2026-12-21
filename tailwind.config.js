@@ -10,7 +10,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        gacoan: {
+        elon: {
           yellow: "#FFC903",
           "yellow-light": "#FFD53D",
           "yellow-dark": "#E5B400",

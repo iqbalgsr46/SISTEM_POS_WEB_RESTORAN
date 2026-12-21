@@ -97,7 +97,7 @@ Contoh POST /api/orders:
       "paymentMethod": "CASH",
       "items": [
         {
-          "menu_item_id": "mie-gacoan",
+          "menu_item_id": "elon-dark-matter",
           "quantity": 2,
           "selected_variants": ["Level 2"],
           "notes": "Tanpa daun bawang"

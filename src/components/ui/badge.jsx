@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 
 export function Badge({ className, variant = "default", children, ...props }) {
   const variants = {
-    default: "bg-gacoan-black text-white",
-    red: "bg-gacoan-red text-white",
-    orange: "bg-gacoan-orange text-white",
-    yellow: "bg-gacoan-yellow text-gacoan-black border border-gacoan-black",
-    outline: "bg-transparent border-2 border-gacoan-black text-gacoan-black",
-    stamp: "border-2 border-dashed border-gacoan-black bg-white/90 text-gacoan-black font-black uppercase rotate-[-3deg]",
+    default: "bg-elon-black text-white",
+    red: "bg-elon-red text-white",
+    orange: "bg-elon-orange text-white",
+    yellow: "bg-elon-yellow text-elon-black border border-elon-black",
+    outline: "bg-transparent border-2 border-elon-black text-elon-black",
+    stamp: "border-2 border-dashed border-elon-black bg-white/90 text-elon-black font-black uppercase rotate-[-3deg]",
   };
 
   return (

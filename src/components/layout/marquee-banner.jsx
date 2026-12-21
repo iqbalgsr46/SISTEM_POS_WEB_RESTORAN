@@ -50,14 +50,14 @@ export function MarqueeBanner({
                 <div className="relative w-6 h-6 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center">
                   <Image
                     src={imageSrc}
-                    alt="Mie Gacoan"
+                    alt="Mie Elon Musk"
                     width={32}
                     height={32}
                     className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
                   />
                 </div>
               ) : (
-                <span className="inline-block w-2 h-2 rounded-full bg-gacoan-yellow shrink-0" />
+                <span className="inline-block w-2 h-2 rounded-full bg-elon-yellow shrink-0" />
               )}
             </div>
           ))}

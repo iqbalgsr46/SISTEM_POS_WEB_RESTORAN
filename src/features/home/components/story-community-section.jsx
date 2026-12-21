@@ -63,7 +63,7 @@ export function StoryCommunitySection() {
           </svg>
         </div>
 
-        {/* Headline Monumental Disesuaikan Mie Gacoan: "EVERY NOODLE TELLS A STORY" */}
+        {/* Headline Monumental Mie Elon Musk: "EVERY NOODLE TELLS A STORY" */}
         <div className="text-center select-none mb-8 sm:mb-12 md:mb-14">
           <h2
             style={{ fontFamily: "var(--font-fredoka), 'Fredoka', cursive, sans-serif" }}
@@ -82,8 +82,8 @@ export function StoryCommunitySection() {
             <div className="transform -rotate-[3.5deg] sm:-rotate-[4.2deg] translate-y-2 sm:translate-y-3 md:translate-y-4 hover:rotate-0 hover:scale-105 transition-all duration-300">
               <div className="relative aspect-[3/4.25] w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl shadow-black/15 bg-neutral-900 border border-black/10">
                 <Image
-                  src="/images/story-gacoan-1-hd.png"
-                  alt="Mukbang Mie Gacoan Cikarang"
+                  src="/images/story-elon-1.jpg"
+                  alt="Mukbang Mie Elon Musk Cikarang"
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 33vw, 260px"
@@ -95,8 +95,8 @@ export function StoryCommunitySection() {
             <div className="transform scale-[1.05] sm:scale-[1.08] -translate-y-1 sm:-translate-y-2 z-10 hover:scale-110 transition-all duration-300">
               <div className="relative aspect-[3/4.25] w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl shadow-black/25 bg-neutral-900 border border-black/10">
                 <Image
-                  src="/images/story-gacoan-2-hd.png"
-                  alt="Mie Gacoan Pedas Tarikan Mie"
+                  src="/images/story-elon-2.jpg"
+                  alt="Mie Elon Musk Pedas Tarikan Mie"
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 33vw, 280px"
@@ -127,8 +127,8 @@ export function StoryCommunitySection() {
             <div className="transform rotate-[3.5deg] sm:rotate-[4.2deg] translate-y-2 sm:translate-y-3 md:translate-y-4 hover:rotate-0 hover:scale-105 transition-all duration-300">
               <div className="relative aspect-[3/4.25] w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl shadow-black/15 bg-neutral-900 border border-black/10">
                 <Image
-                  src="/images/story-gacoan-3-hd.png"
-                  alt="Menikmati Mie Gacoan Bersama Teman"
+                  src="/images/story-elon-3.jpg"
+                  alt="Menikmati Mie Elon Musk Bersama Teman"
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 33vw, 260px"

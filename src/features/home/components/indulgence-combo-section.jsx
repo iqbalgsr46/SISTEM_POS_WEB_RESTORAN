@@ -55,11 +55,11 @@ export function IndulgenceComboSection() {
           </h2>
         </div>
 
-        {/* 2. Foto Makanan Gacoan Favorite (ffoto-gacoan-favorite) Berada DI DEPAN Teks & Menutupi Bagian Bawah Huruf */}
+        {/* 2. Foto Makanan Kombo Mie Elon Musk Berada DI DEPAN Teks & Menutupi Bagian Bawah Huruf */}
         <div className="relative z-10 w-full max-w-[340px] min-[360px]:max-w-[380px] min-[400px]:max-w-[440px] sm:max-w-[420px] md:max-w-[460px] lg:max-w-[500px] mx-auto -mt-2 min-[360px]:-mt-3 min-[400px]:-mt-4 sm:-mt-4 md:-mt-6 lg:-mt-7 pointer-events-none select-none flex justify-center">
           <Image
-            src="/images/ffoto-gacoan-favorite-clean.png"
-            alt="Mie Gacoan Kombo Favorit - Mie Pedas, Dimsum Udang Keju & Es Segar"
+            src="/images/mie-elon-musk-combo-nobg.png"
+            alt="Mie Elon Musk Kombo Favorit - Mie Pedas, Dimsum & Minuman Segar"
             width={732}
             height={600}
             priority
