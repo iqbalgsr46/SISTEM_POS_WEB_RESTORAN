@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from './auth-options';
+import { proxyAuthOptions } from './auth-options';
 import { staffBackend } from './staff-backend';
 import { getCustomerSessionFromCookies } from './customer-session';
 import { isAllowedOrigin } from './origin';
@@ -10,7 +10,7 @@ export async function proxyToBackend(request, resource) {
  if (mutation && !isAllowedOrigin(request))
   return NextResponse.json({message:'Origin rejected'}, {status:403});
  try {
-   const session = await getServerSession(authOptions);
+   const session = await getServerSession(proxyAuthOptions);
    let claims = session?.user?.googleSub
      ? {
          purpose: 'staff',

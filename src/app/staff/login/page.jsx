@@ -27,6 +27,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [credError, setCredError] = useState('');
   const [toastMessage, setToastMessage] = useState('');
+  const [toastTone, setToastTone] = useState('success');
+  const [hadOAuthError, setHadOAuthError] = useState(false);
   const account = session?.user?.account;
 
   const targetWorkspace = {
@@ -36,29 +38,45 @@ export default function LoginPage() {
   }[account?.role] || '/staff/login';
 
   useEffect(() => {
+    router.prefetch('/admin');
+    router.prefetch('/pos');
+    router.prefetch('/kitchen');
+
     const params = new URLSearchParams(window.location.search);
     if (params.has('logged_out')) {
+      setToastTone('success');
       setToastMessage('Anda telah berhasil keluar dari sistem.');
       signOut({ redirect: false });
+      return;
     }
     if (params.has('error')) {
-      setToastMessage('Login ditolak atau konfigurasi Google belum sesuai. Hubungi admin.');
+      const code = params.get('error');
+      setHadOAuthError(true);
+      setToastTone('error');
+      setToastMessage(
+        code === 'OAuthCallback'
+          ? 'Sesi login Google kedaluwarsa atau berpindah domain. Silakan klik Masuk dengan Google lagi.'
+          : 'Login ditolak atau konfigurasi Google belum sesuai. Hubungi admin.'
+      );
+      window.history.replaceState({}, '', window.location.pathname);
     }
-  }, []);
+  }, [router]);
 
   // Langsung arahkan ke halaman ruang kerja jika akun sudah disetujui (kecuali baru saja logout atau sedang ada error OAuth)
   useEffect(() => {
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const isLoggedOut = Boolean(params?.has('logged_out'));
-    const hasError = Boolean(params?.has('error'));
+    const hasError = hadOAuthError || Boolean(params?.has('error'));
     if (!isLoggedOut && !hasError && status === 'authenticated' && account?.status === 'approved') {
       router.replace(targetWorkspace);
     }
-  }, [status, account?.status, targetWorkspace, router]);
+  }, [status, account?.status, targetWorkspace, router, hadOAuthError]);
 
   // Tombol login memulai OAuth Google, lalu kembali ke halaman ini untuk pemeriksaan status akun.
   const handleGoogleSignIn = () => {
     setCredError('');
+    setHadOAuthError(false);
+    setToastMessage('');
     setIsGoogleLoading(true);
     signIn('google', { callbackUrl: '/staff/login' });
   };
@@ -123,8 +141,15 @@ export default function LoginPage() {
 
       {/* Toast Notifikasi Bersih */}
       {toastMessage && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] bg-[#161616] text-white text-xs font-medium px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 border border-white/10 animate-fade-in">
-          <CheckCircle2 className="w-4 h-4 text-[#70B92B] shrink-0" />
+        <div
+          role={toastTone === 'error' ? 'alert' : 'status'}
+          className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] bg-[#161616] text-white text-xs font-medium px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 border border-white/10 animate-fade-in"
+        >
+          {toastTone === 'error' ? (
+            <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-[#70B92B] shrink-0" />
+          )}
           <span>{toastMessage}</span>
         </div>
       )}

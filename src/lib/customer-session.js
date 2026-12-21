@@ -68,7 +68,10 @@ export function getCustomerSessionFromCookies() {
 }
 
 export function customerCookieOptions(maxAge = SESSION_TTL_SECONDS) {
-  const isHttps = (process.env.NEXTAUTH_URL || '').startsWith('https://');
+  const isHttps =
+    process.env.NODE_ENV === 'production' ||
+    process.env.VERCEL === '1' ||
+    (process.env.NEXTAUTH_URL || '').startsWith('https://');
   return {
     httpOnly: true,
     sameSite: 'lax',
@@ -154,15 +157,53 @@ export function verifyCustomerOAuthCookieValue(raw) {
   }
 }
 
+const CANONICAL_VERCEL_ORIGIN = 'https://sistem-pos-web-restoran.vercel.app';
+const CANONICAL_CUSTOM_ORIGIN = 'https://mieelonmusk.my.id';
+const REGISTERED_OAUTH_ORIGINS = new Set([
+  CANONICAL_VERCEL_ORIGIN,
+  CANONICAL_CUSTOM_ORIGIN,
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+]);
+
+export function getCustomerBaseOrigin(request) {
+  if (request) {
+    try {
+      const forwardedHost = request.headers?.get?.('x-forwarded-host') || request.headers?.get?.('host');
+      const forwardedProto = request.headers?.get?.('x-forwarded-proto');
+      const rawHost = String(forwardedHost || new URL(request.url).host || '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      const hostname = rawHost.split(':')[0];
+
+      if (hostname === 'www.mieelonmusk.my.id') {
+        return CANONICAL_CUSTOM_ORIGIN;
+      }
+      if (process.env.VERCEL_ENV === 'production' && hostname.endsWith('.vercel.app')) {
+        return CANONICAL_VERCEL_ORIGIN;
+      }
+
+      const proto = String(forwardedProto || new URL(request.url).protocol.replace(':', '') || 'https')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      const candidate = `${proto === 'http' ? 'http' : 'https'}://${rawHost}`;
+      if (REGISTERED_OAUTH_ORIGINS.has(candidate)) {
+        return candidate;
+      }
+    } catch {
+      // Fall back to NEXTAUTH_URL or request.url below.
+    }
+  }
+  return new URL(process.env.NEXTAUTH_URL || request.url).origin;
+}
+
 export function getCustomerOAuthRedirectUri(request) {
-  const baseOrigin = new URL(process.env.NEXTAUTH_URL || request.url).origin;
+  const baseOrigin = getCustomerBaseOrigin(request);
   // Reuse the already-registered Google OAuth callback URI; [...nextauth] dispatches
   // back to the isolated customer callback handler when elon_customer_oauth state matches.
   return `${baseOrigin}/api/auth/callback/google`;
-}
-
-export function getCustomerBaseOrigin(request) {
-  return new URL(process.env.NEXTAUTH_URL || request.url).origin;
 }
 
 export function validateSameOrigin(request) {

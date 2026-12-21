@@ -1,6 +1,6 @@
 import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
-import { createStaffCallbacks } from './staff-auth-core.mjs';
+import { createProxySessionCallback, createStaffCallbacks } from './staff-auth-core.mjs';
 import { staffBackend } from './staff-backend';
 
 function extractClientIp(req) {
@@ -21,6 +21,9 @@ export const authOptions = {
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      httpOptions: {
+        timeout: 10000,
+      },
       authorization: {
         params: {
           prompt: 'select_account',
@@ -70,4 +73,13 @@ export const authOptions = {
   callbacks: createStaffCallbacks(staffBackend),
   session: { strategy: 'jwt', maxAge: 8 * 60 * 60 },
   secret: process.env.NEXTAUTH_SECRET,
+};
+
+// Lightweight session decode for backend proxy routes: Laravel StaffIdentity validates
+// live DB status & role on every protected endpoint, avoiding double auth/me round-trips.
+export const proxyAuthOptions = {
+  ...authOptions,
+  callbacks: {
+    session: createProxySessionCallback(),
+  },
 };

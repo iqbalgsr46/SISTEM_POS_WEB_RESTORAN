@@ -54,6 +54,8 @@ export function createStaffCallbacks(backend) {
     async jwt({ token, account, profile, user }) {
       if (account?.provider === 'google' && profile?.email_verified === true) {
         token.googleSub = profile.sub;
+        token.accountName = profile.name || profile.email || token.accountName || null;
+        token.accountEmail = profile.email || token.accountEmail || null;
       }
       if (
         account?.provider === 'credentials' &&
@@ -61,6 +63,8 @@ export function createStaffCallbacks(backend) {
         /^local:\d+$/.test(user.staffSub)
       ) {
         token.googleSub = user.staffSub;
+        token.accountName = user.name || token.accountName || null;
+        token.accountEmail = user.email || token.accountEmail || null;
       }
       return token;
     },
@@ -78,5 +82,18 @@ export function createStaffCallbacks(backend) {
       }
       return session;
     },
+  };
+}
+
+export function createProxySessionCallback() {
+  return async function proxySession({ session, token }) {
+    session.user.googleSub = token?.googleSub;
+    session.user.account = token?.googleSub
+      ? {
+          name: token.accountName || null,
+          email: token.accountEmail || null,
+        }
+      : null;
+    return session;
   };
 }
