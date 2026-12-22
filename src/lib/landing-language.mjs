@@ -61,10 +61,41 @@ export const LANDING_COPY = {
     stories: {
       line1: "SETIAP MANGKUK PUNYA",
       line2: "CERITA RASA",
-      photoAlts: [
-        "Mukbang Mie Elon Musk Cikarang",
-        "Mie Elon Musk Pedas Tarikan Mie",
-        "Menikmati Mie Elon Musk Bersama Teman",
+      carouselLabel: "Galeri foto sajian menu Mie Elon Musk",
+      prevLabel: "Geser foto ke kiri",
+      nextLabel: "Geser foto ke kanan",
+      dotLabelPrefix: "Tampilkan galeri posisi",
+      items: [
+        {
+          image: "/images/story-elon-1.jpg",
+          title: "Full Stack & Starlink Blue",
+          alt: "Sajian Full Stack Mie Elon Musk dengan Starlink Blue di meja outlet",
+        },
+        {
+          image: "/images/story-elon-2.jpg",
+          title: "Elon Dark Matter",
+          alt: "Sajian Elon Dark Matter mie hitam creamy mushroom dan ayam panggang Mie Elon Musk",
+        },
+        {
+          image: "/images/story-elon-3.jpg",
+          title: "Tesla Reactor & Caramel Latte",
+          alt: "Sajian Tesla Reactor pedas dengan telur ramen dan es Tesla Caramel Latte",
+        },
+        {
+          image: "/images/story-elon-4.jpg",
+          title: "Mars Colony Curry & SpaceX Orbit Crunch",
+          alt: "Hidangan Mars Colony Curry dan SpaceX Orbit Crunch dinikmati di meja restoran",
+        },
+        {
+          image: "/images/story-elon-5.jpg",
+          title: "Full Stack & Fusion Cheese Bites",
+          alt: "Hidangan Full Stack bersama camilan keju lumer Fusion Cheese Bites dan Grok Choco",
+        },
+        {
+          image: "/images/story-elon-6.jpg",
+          title: "Elon Dark Matter & Rocket Pop Chicken",
+          alt: "Meja sharing Elon Dark Matter, Rocket Pop Chicken, Starlink Blue, dan Mars Strawberry Milk",
+        },
       ],
     },
     footer: {
@@ -141,10 +172,41 @@ export const LANDING_COPY = {
     stories: {
       line1: "EVERY NOODLE TELLS",
       line2: "A STORY",
-      photoAlts: [
-        "Enjoying Mie Elon Musk Cikarang",
-        "Mie Elon Musk Spicy Noodle Pull",
-        "Sharing Mie Elon Musk With Friends",
+      carouselLabel: "Mie Elon Musk dish gallery",
+      prevLabel: "Scroll gallery left",
+      nextLabel: "Scroll gallery right",
+      dotLabelPrefix: "Show gallery view",
+      items: [
+        {
+          image: "/images/story-elon-1.jpg",
+          title: "Full Stack & Starlink Blue",
+          alt: "Full Stack signature noodles served with iced Starlink Blue at the restaurant table",
+        },
+        {
+          image: "/images/story-elon-2.jpg",
+          title: "Elon Dark Matter",
+          alt: "Elon Dark Matter black squid ink noodles with creamy mushroom sauce and grilled chicken",
+        },
+        {
+          image: "/images/story-elon-3.jpg",
+          title: "Tesla Reactor & Caramel Latte",
+          alt: "Spicy Tesla Reactor noodles with soft egg served beside iced Tesla Caramel Latte",
+        },
+        {
+          image: "/images/story-elon-4.jpg",
+          title: "Mars Colony Curry & SpaceX Orbit Crunch",
+          alt: "Mars Colony Curry and SpaceX Orbit Crunch served hot at the dining table",
+        },
+        {
+          image: "/images/story-elon-5.jpg",
+          title: "Full Stack & Fusion Cheese Bites",
+          alt: "Full Stack bowl paired with melty Fusion Cheese Bites and iced Grok Choco",
+        },
+        {
+          image: "/images/story-elon-6.jpg",
+          title: "Elon Dark Matter & Rocket Pop Chicken",
+          alt: "Sharing table with Elon Dark Matter, Rocket Pop Chicken, Starlink Blue, and Mars Strawberry Milk",
+        },
       ],
     },
     footer: {
