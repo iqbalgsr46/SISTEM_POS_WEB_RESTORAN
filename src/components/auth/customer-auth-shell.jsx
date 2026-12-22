@@ -154,16 +154,16 @@ export function CustomerAuthShell({
         </div>
       </div>
 
-      {/* Kluster 3 mangkuk mie */}
-      <div className="hidden md:block absolute top-[18.5%] lg:top-[19%] xl:top-[19.5%] left-[3%] lg:left-[4.5%] xl:left-[5.5%] z-20 pointer-events-none w-[330px] lg:w-[390px] xl:w-[440px] h-[520px] lg:h-[600px] xl:h-[660px]">
-        <div className="absolute top-0 left-[6%] w-[82%] drop-shadow-[0_24px_42px_rgba(0,0,0,0.55)] z-30 transition-transform duration-500 hover:scale-105 pointer-events-auto">
-          <Image src="/images/login-bowl-top.png" alt="Elon Dark Matter" width={360} height={296} priority unoptimized className="w-full h-auto object-contain" />
+      {/* Kluster 3 mangkuk menu asli Mie Elon Musk */}
+      <div className="hidden md:block absolute top-[11.5%] lg:top-[12%] xl:top-[12.5%] left-[3%] lg:left-[4.5%] xl:left-[5.5%] z-20 pointer-events-none w-[330px] lg:w-[390px] xl:w-[440px] h-[520px] lg:h-[600px] xl:h-[660px]">
+        <div className="absolute top-[4%] left-[6%] w-[82%] drop-shadow-[0_24px_42px_rgba(0,0,0,0.55)] z-30 transition-transform duration-500 hover:scale-105 pointer-events-auto">
+          <Image src="/images/menu/elon-dark-matter.png" alt="Elon Dark Matter" width={360} height={277} priority unoptimized className="w-full h-auto object-contain" />
         </div>
-        <div className="absolute top-[46%] left-[42%] w-[58%] drop-shadow-[0_20px_35px_rgba(0,0,0,0.5)] z-20 transition-transform duration-500 hover:scale-105 pointer-events-auto">
-          <Image src="/images/login-bowl-mid.png" alt="Tesla Reactor" width={250} height={205} unoptimized className="w-full h-auto object-contain" />
+        <div className="absolute top-[44%] left-[42%] w-[60%] drop-shadow-[0_20px_35px_rgba(0,0,0,0.5)] z-20 transition-transform duration-500 hover:scale-105 pointer-events-auto">
+          <Image src="/images/menu/tesla-reactor.png" alt="Tesla Reactor" width={260} height={200} unoptimized className="w-full h-auto object-contain" />
         </div>
-        <div className="absolute top-[62%] left-[4%] w-[46%] drop-shadow-[0_18px_32px_rgba(0,0,0,0.45)] z-10 transition-transform duration-500 hover:scale-105 pointer-events-auto">
-          <Image src="/images/login-bowl-bot.png" alt="Mars Colony Curry" width={200} height={208} unoptimized className="w-full h-auto object-contain" />
+        <div className="absolute top-[60%] left-[2%] w-[52%] drop-shadow-[0_18px_32px_rgba(0,0,0,0.45)] z-10 transition-transform duration-500 hover:scale-105 pointer-events-auto">
+          <Image src="/images/menu/mars-colony-curry.png" alt="Mars Colony Curry" width={220} height={170} unoptimized className="w-full h-auto object-contain" />
         </div>
       </div>
 
